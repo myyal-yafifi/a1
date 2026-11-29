@@ -1,0 +1,14 @@
+#!/bin/sh
+# Puts the number of the new commit on the title screen, so you can tell which version is deployed.
+# Turn on once per computer with: git config core.hooksPath .githooks
+set -e
+file=school/1mainschool.html
+number=$(($(git rev-list --count HEAD 2>/dev/null || echo 0) + 1))
+edit="s/\(<span id=\"version-number\">\)[0-9]*/\1$number/"
+
+# Change the staged copy and the working copy separately, so unstaged edits stay out of the commit.
+mode=$(git ls-files -s -- "$file" | cut -d' ' -f1)
+blob=$(git cat-file blob ":$file" | sed "$edit" | git hash-object -w --stdin --no-filters)
+git update-index --cacheinfo "$mode,$blob,$file"
+# -b keeps Windows line endings as they are.
+sed -b -i "$edit" "$file"

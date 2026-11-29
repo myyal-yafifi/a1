@@ -70,6 +70,7 @@
     #title-screen .title-card { max-height: calc(100dvh - 150px - min(140px, 20vh)); padding-block: 16px; }
     /* The three friends sit on the top edge of the menu box: the negative margin closes the grid gap. */
     #title-friends { height: min(140px, 20vh); width: auto; margin-bottom: -10px; image-rendering: pixelated; }
+    .version { position: fixed; right: 8px; bottom: 6px; margin: 0; color: #d3c9df; font-size: .8rem; font-weight: 900; }
     #new-file-button, #settings-button { width: min(460px, 100%); min-height: 44px; border: 2px solid #8e98a4; background: #1b2030; color: #fffaf0; font-weight: 900; cursor: pointer; }
     #new-file-button:hover, #new-file-button:focus-visible, #new-file-button.selected, #settings-button:hover, #settings-button:focus-visible, #settings-button.selected { border-color: #ffe66d; color: #ffe66d; outline: none; }
     #shop-button { position: relative; }
@@ -293,6 +294,7 @@
     </div>
   </div>
   <main class="title-screen" id="title-screen">
+    <p class="version" lang="en" dir="ltr">VERSION <span id="version-number">5</span></p>
     <img id="title-friends" src="friends.png" alt="">
     <div class="title-card">
       <p class="soul-counter" lang="en">&#9829; DARK SOULS: <strong id="soul-count">0</strong></p>
