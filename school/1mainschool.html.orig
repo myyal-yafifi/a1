@@ -1,0 +1,3517 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111323">
+  <title>Nix the Puppeteer</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: "Trebuchet MS", "Segoe UI", sans-serif;
+      color: #fffaf0;
+      background: #111323;
+      font-synthesis: none;
+    }
+
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+
+    body {
+      width: 100%;
+      height: 100vh;
+      height: 100dvh;
+      margin: 0;
+      overflow: hidden;
+      background:
+        radial-gradient(ellipse at 50% 0, #354f69 0, transparent 56%),
+        linear-gradient(160deg, #1d273d, #111323 72%);
+    }
+
+    .title-screen {
+      height: 100vh;
+      height: 100dvh;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      overflow-y: auto;
+      background: radial-gradient(ellipse at 50% 35%, #594158, #1a1725 70%);
+      text-align: center;
+    }
+    .title-card { width: min(460px, 100%); padding: 24px; border: 3px solid #e6decb; background: #10101cf0; box-shadow: 0 8px 0 #090911; }
+    .title-card img { width: 140px; height: auto; image-rendering: pixelated; }
+    .title-card h1 { margin: 10px 0; color: #f7de77; font-size: clamp(1.7rem, 5vw, 2.8rem); line-height: 1.1; }
+    .title-card p { color: #d3c9df; line-height: 1.5; }
+    .language-options { display: grid; gap: 8px; }
+    .language-options button { min-height: 44px; border: 2px solid #8e98a4; background: #1b2030; color: #fffaf0; font-weight: 900; cursor: pointer; }
+    .language-options button:hover, .language-options button:focus-visible, .language-options button.selected { border-color: #ffe66d; color: #ffe66d; outline: none; }
+    #title-screen .title-card { overflow-y: auto; }
+    .tutorial-popup { position: fixed; z-index: 50; inset: 0; display: grid; place-items: center; padding: 16px; background: #0006; }
+    .tutorial-box { width: min(440px, 100%); max-height: 100%; overflow-y: auto; padding: 18px 20px; border: 3px solid #ffe66d; background: #10101cf5; color: #fffaf0; }
+    .tutorial-box h2 { margin: 0 0 8px; color: #f7de77; font-size: 1.1rem; }
+    .tutorial-box p { margin: 0 0 14px; line-height: 1.5; }
+    .tutorial-box button { width: 100%; min-height: 44px; border: 2px solid #ffe66d; background: #1b2030; color: #ffe66d; font-weight: 900; cursor: pointer; }
+    .shop-card { max-height: calc(100dvh - 32px); overflow-y: auto; color: #fffaf0; }
+    .shop-card h1 { margin-top: 0; }
+    .shop-card h2 { margin: 14px 0 6px; color: #f7de77; font-size: 1rem; }
+    .shop-card button { min-height: 38px; border: 2px solid #8e98a4; background: #1b2030; color: #fffaf0; font-weight: 900; cursor: pointer; }
+    .shop-card button:focus-visible, .shop-card button:hover { border-color: #ffe66d; color: #ffe66d; outline: none; }
+    #shop-modes { display: grid; gap: 8px; }
+    #shop-modes button { width: 100%; padding: 8px; }
+    #shop-modes button[aria-pressed="true"] { border-color: #1eae50; background: #0c2b18; }
+    #shop-modes small { display: block; margin-top: 4px; color: #d3c9df; font-weight: 400; }
+    #shop-back { width: 100%; margin-top: 8px; }
+    .title-card p.soul-counter { margin: 0 0 12px; padding: 6px 10px; border: 2px solid #7a5aa8; background: #150b22; color: #d9b8ff; font-weight: 900; letter-spacing: .08em; }
+    #title-screen { align-content: center; justify-items: center; gap: 10px; }
+    #title-screen .title-card img { width: min(100px, 14vh); }
+    #title-screen .title-card h1 { font-size: clamp(1.5rem, 5vh, 2.4rem); }
+    #title-screen .title-card { max-height: calc(100dvh - 150px); padding-block: 16px; }
+    #new-file-button, #settings-button { width: min(460px, 100%); min-height: 44px; border: 2px solid #8e98a4; background: #1b2030; color: #fffaf0; font-weight: 900; cursor: pointer; }
+    #new-file-button:hover, #new-file-button:focus-visible, #new-file-button.selected, #settings-button:hover, #settings-button:focus-visible, #settings-button.selected { border-color: #ffe66d; color: #ffe66d; outline: none; }
+    #shop-button { position: relative; }
+    .binding-row { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 6px; margin-bottom: 6px; font-size: .85rem; }
+    .binding-row button.waiting { border-color: #ffe66d; background: #4a3b00; color: #ffe66d; }
+    #settings-reset, #settings-back { width: 100%; margin-top: 8px; }
+    #title-screen #new-file-button.confirming { border-color: #ff5a5a; background: #3a0d14; color: #ffb3b3; }
+    #shop-button.locked { opacity: .65; cursor: not-allowed; }
+    #shop-button.burning { opacity: 1; animation: shop-burn-button 1.4s ease-out; }
+    .shop-lock { display: inline-block; }
+    #shop-button.denied .shop-lock { animation: lock-shake .4s linear; }
+    #shop-button.burning .shop-lock { animation: lock-burn 1.4s ease-in forwards; }
+    .burn-flame { position: absolute; bottom: 20%; width: 10px; height: 14px; border-radius: 50% 50% 50% 50% / 65% 65% 35% 35%; background: radial-gradient(circle at 50% 70%, #f2d9ff, #a23cff 45%, #1a0526); pointer-events: none; animation: flame-rise .7s ease-out forwards; }
+    .flying-soul { position: fixed; z-index: 40; font-size: 34px; color: #1a0526; text-shadow: 0 0 6px #d9a8ff, 0 0 16px #a23cff, 0 0 28px #7a1fd0; pointer-events: none; }
+    @keyframes lock-shake { 25% { transform: translateX(-6px) rotate(-12deg); } 75% { transform: translateX(6px) rotate(12deg); } }
+    @keyframes lock-burn { 20% { transform: scale(1.5) rotate(-10deg); filter: brightness(1.6) drop-shadow(0 0 8px #ff8a1e); } 55% { transform: scale(1.7) rotate(10deg); filter: sepia(1) saturate(8) hue-rotate(-30deg) drop-shadow(0 0 14px #ff5a1e); } 100% { transform: translateY(14px) scale(.2); filter: brightness(0); opacity: 0; } }
+    @keyframes shop-burn-button { 25%, 65% { border-color: #a23cff; box-shadow: 0 0 22px #a23cff, inset 0 0 18px #ff6a1e; } }
+    @keyframes flame-rise { from { transform: translateY(0) scale(1); opacity: 1; } to { transform: translateY(-34px) scale(.3); opacity: 0; } }
+    .soul-guide { text-align: start; max-height: calc(100dvh - 32px); overflow-y: auto; }
+    .soul-guide h1 { text-align: center; }
+    .soul-guide h2 { margin: 0 0 4px; font-size: 1.1rem; }
+    .soul-guide p { margin: 0; }
+    .soul-entry { display: flex; align-items: start; gap: 14px; margin: 18px 0; }
+    .soul-icon { flex: 0 0 40px; font-size: 2rem; line-height: 1; text-align: center; }
+    .soul-red { color: #f04462; }
+    .soul-yellow { color: #ffe355; }
+    .soul-guide button { width: 100%; min-height: 44px; border: 2px solid #8e98a4; background: #1b2030; color: #fffaf0; font-weight: 900; cursor: pointer; }
+    .soul-guide button:hover, .soul-guide button:focus-visible { border-color: #ffe66d; color: #ffe66d; outline: none; }
+    .game { --menu-height: 230px; position: relative; width: 100%; height: 100%; margin: 0 auto; background: #06060a; }
+    html[lang="ar"] .speaker { letter-spacing: normal; }
+    html[lang="ar"] .command { text-align: right; }
+    header {
+      position: absolute;
+      z-index: 2;
+      top: clamp(10px, 1.5vh, 20px);
+      right: clamp(12px, 2vw, 28px);
+      left: clamp(12px, 2vw, 28px);
+      display: flex;
+      align-items: start;
+      justify-content: space-between;
+      gap: 20px;
+      text-shadow: 0 2px 6px #101323;
+    }
+    .eyebrow { margin: 0 0 6px; color: #a7e4dc; font-size: .72rem; font-weight: 900; letter-spacing: .2em; text-transform: uppercase; }
+    h1 { margin: 0; font-size: clamp(1.4rem, 3vw, 2.4rem); letter-spacing: -.05em; line-height: 1; }
+    .subtitle { margin: 8px 0 0; color: #c6d5e0; font-size: .95rem; }
+    .encounter { flex: 0 0 auto; padding: 10px 14px; border: 2px solid #77909f; background: #182031; color: #f9df84; font-size: .85rem; font-weight: 900; box-shadow: 0 4px 0 #090b15; }
+    .header-controls { display: flex; flex-direction: column; align-items: flex-end; gap: 7px; }
+    .controller-toggle { padding: 8px 12px; border: 2px solid #77909f; background: #182031; color: #fffaf0; font-size: .75rem; font-weight: 900; cursor: pointer; }
+    .controller-toggle:hover, .controller-toggle:focus-visible { border-color: #ffe66d; color: #ffe66d; outline: none; }
+
+    .frame { position: absolute; z-index: 0; inset: 0 0 var(--menu-height); display: grid; place-items: end center; padding: 0; border: 0; overflow: hidden; background: #302939; box-shadow: none; }
+    #battle-background { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
+    #battle { position: relative; display: block; width: min(100%, calc((100dvh - var(--menu-height)) * 16 / 9)); height: auto; max-height: 100%; aspect-ratio: 16 / 9; background: #302939; image-rendering: pixelated; image-rendering: crisp-edges; }
+    .boss-health { position: absolute; z-index: 1; top: clamp(8px, 1.5vh, 18px); left: 50%; width: min(280px, 30vw); height: 28px; transform: translateX(-50%); overflow: hidden; border: 2px solid #f5f2e7; background: #ffaaa4; direction: ltr; pointer-events: none; }
+    .boss-health-fill { position: absolute; inset: 0 auto 0 0; width: 100%; background: #f25450; transition: width .9s ease-out; }
+    .boss-health.hit { animation: boss-health-hit .4s linear 2; }
+    @keyframes boss-health-hit { 25% { transform: translateX(calc(-50% - 7px)); } 75% { transform: translateX(calc(-50% + 7px)); } }
+    .boss-health-value { position: relative; display: grid; height: 100%; place-items: center; color: #000; font-size: .85rem; font-weight: 900; }
+    /* Like Deltarune: the menu sits under the HP bars, with the text box below it. */
+    .battle-ui {
+      position: absolute;
+      z-index: 2;
+      bottom: 0;
+      left: 50%;
+      display: flex;
+      width: min(100%, max(640px, calc((100dvh - var(--menu-height)) * 16 / 9)));
+      height: var(--menu-height);
+      flex-direction: column;
+      gap: 6px;
+      padding: 6px;
+      transform: translateX(-50%);
+    }
+    .battle-ui .commands { order: 1; flex: 0 0 auto; }
+    .battle-ui .tp-bar { order: 2; flex: 0 0 auto; }
+    .battle-ui .text-box { order: 3; flex: 1 1 0; justify-content: safe center; overflow-y: auto; padding-block: 8px; }
+    /* The main commands move under whoever is choosing. */
+    .battle-ui .commands.under-actor { width: calc(100% / 3); margin-left: calc(var(--actor) * 100% / 3); gap: 4px; padding: 6px; }
+    .commands.under-actor .command { padding-inline: 4px; font-size: .8rem; text-align: center; }
+    .commands.under-actor .key { width: 14px; }
+    /* Items and the timing bar need more room, so they take the text box's place. */
+    .battle-ui:has(.item-menu, .timing-panel) .text-box { display: none; }
+    .battle-ui:has(.item-menu, .timing-panel) .commands { flex: 1 1 0; align-content: center; overflow-y: auto; }
+    .battle-ui .item-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .battle-ui .item-option { min-height: 34px; }
+    .battle-ui .item-menu { gap: 4px; padding: 6px; }
+    .battle-ui .item-menu > .command { min-height: 32px; flex: 0 0 auto; padding-block: 4px; }
+    .battle-ui .item-description { min-height: 0; }
+    .text-box, .commands { min-height: 0; border: 2px solid #f5f2e7; background: #08090ff2; box-shadow: 0 4px 0 #06070b; }
+    .text-box { display: flex; flex-direction: column; justify-content: center; padding: 15px 19px; }
+    .speaker { margin: 0 0 8px; color: #f7de77; font-size: .77rem; font-weight: 900; letter-spacing: .14em; text-transform: uppercase; }
+    .message { margin: 0; min-height: 2.8em; font-size: 1rem; line-height: 1.5; }
+    .enemy-health { margin: 8px 0 0; color: #f7de77; font-size: .85rem; font-weight: 900; }
+    .commands { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; padding: 10px; }
+    .commands.item-menu { display: flex; flex-direction: column; align-items: stretch; gap: 7px; }
+    .item-list { display: grid; align-content: start; gap: 4px; max-height: none; overflow-y: visible; overscroll-behavior: contain; padding-right: 4px; scrollbar-color: #f7de77 #1b2030; scrollbar-width: thin; }
+    .item-option { width: 100%; min-height: 38px; flex: 0 0 auto; }
+    .item-option.selected { border-color: #ffe66d; color: #ffe66d; }
+    .item-description { min-height: 2.6em; margin: 0; padding: 6px 8px; border-left: 3px solid #9ce8ff; background: #141724; color: #e6e9f2; font-size: .82rem; line-height: 1.35; }
+    button { font: inherit; }
+    .tp-bar { position: relative; grid-column: 1 / -1; height: 24px; overflow: hidden; border: 2px solid #f5f2e7; background: #261723; box-shadow: 0 4px 0 #06070b; }
+    .tp-fill { position: absolute; inset: 0 auto 0 0; width: 0; background: #b85c14; }
+    .tp-bar.full .tp-fill { background: #8a6d00; }
+    .tp-label { position: relative; display: grid; height: 100%; place-items: center; color: #fffaf0; font-size: .75rem; font-weight: 900; }
+    .command {
+      min-height: 40px;
+      border: 2px solid #8e98a4;
+      background: #1b2030;
+      color: #fffaf0;
+      font-size: .9rem;
+      font-weight: 900;
+      text-align: left;
+      padding: 8px 11px;
+      cursor: pointer;
+    }
+    .command:hover:not(:disabled), .command:focus-visible { border-color: #ffe66d; color: #ffe66d; outline: none; }
+    .command.gamepad-selected { border-color: #ffe66d; color: #ffe66d; }
+    .command:disabled { opacity: .43; cursor: not-allowed; }
+    .command .key { display: inline-block; width: 22px; color: #f7df76; }
+    .timing-panel { display: grid; grid-column: 1 / -1; gap: 8px; align-content: center; }
+    .timing-title { margin: 0; color: #f7de77; font-size: .75rem; font-weight: 900; letter-spacing: .08em; }
+    .timing-meter { position: relative; height: 32px; overflow: hidden; border: 4px solid #000; background: linear-gradient(to right, #ee9d9d 0 45.6%, #ffd8a8 45.6% 83.7%, #90b097 83.7% 100%); }
+    .timing-cursor { position: absolute; top: -2px; bottom: -2px; left: 0; width: 4px; background: #000; box-shadow: 0 0 0 1px #fff; transform: translateX(-50%); }
+    .timing-stop { width: 100%; text-align: center; }
+    .below {
+      position: absolute;
+      z-index: 2;
+      top: clamp(96px, 13vh, 145px);
+      right: clamp(12px, 2vw, 28px);
+      display: flex;
+      flex-direction: column;
+      align-items: end;
+      gap: 4px;
+      width: min(330px, 26vw);
+      margin: 0;
+      color: #fff;
+      font-size: .78rem;
+      text-align: right;
+      text-shadow: 0 2px 5px #101323;
+    }
+    .below p { margin: 0; }
+    .touch-controls { display: none; grid-template-columns: repeat(3, 48px); grid-template-rows: repeat(2, 42px); gap: 5px; justify-content: center; margin: 14px auto 0; touch-action: none; }
+    .touch-controls button { border: 1px solid #8e98a4; background: #20283a; color: white; font-size: 1.2rem; touch-action: none; }
+    .touch-controls button:active { background: #d54d79; }
+    .debug-overlay { position: fixed; z-index: 20; inset: 0; display: grid; place-items: center; padding: 16px; background: #000c; }
+    .debug-panel { width: min(440px, 100%); max-height: 100%; overflow-y: auto; padding: 20px; border: 2px solid #f5f2e7; background: #10101c; }
+    .debug-panel h2 { margin: 0 0 12px; color: #f7de77; }
+    .debug-panel p { margin: 8px 0; line-height: 1.4; }
+    .debug-fields { display: grid; gap: 6px; }
+    .debug-fields label { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 5px 8px; border: 2px solid transparent; }
+    .debug-fields label:focus-within { border-color: #ffe66d; }
+    .debug-fields input { width: 110px; padding: 5px; border: 1px solid #8e98a4; background: #1b2030; color: #fffaf0; font: inherit; }
+    .debug-actions { display: flex; gap: 8px; margin-top: 12px; }
+    .debug-error { color: #ff9a9a; }
+    .debug-toggle { min-height: 40px; border: 2px solid #8e98a4; background: #1b2030; color: #fffaf0; font-weight: 900; cursor: pointer; }
+    .debug-toggle[aria-pressed="true"] { border-color: #1eae50; background: #0c2b18; }
+    .debug-toggle:focus-visible { outline: 3px solid #ffe66d; }
+    [data-dir="up"] { grid-column: 2; grid-row: 1; }
+    [data-dir="left"] { grid-column: 1; grid-row: 2; }
+    [data-dir="down"] { grid-column: 2; grid-row: 2; }
+    [data-dir="right"] { grid-column: 3; grid-row: 2; }
+    #shoot-touch { grid-column: 3; grid-row: 1; font-size: .65rem; font-weight: 900; }
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+
+    @media (min-width: 681px) and (max-width: 1200px) {
+      .boss-health { top: 100px; }
+    }
+
+    @media (max-width: 680px), (pointer: coarse) {
+      body { height: auto; min-height: 100vh; min-height: 100dvh; overflow: auto; }
+      .game { display: grid; height: auto; min-height: 100vh; min-height: 100dvh; grid-template-rows: auto auto auto auto auto; align-content: start; gap: 8px; padding: 8px; }
+      header { position: relative; inset: auto; z-index: 1; align-items: center; gap: 8px; }
+      .eyebrow { margin-bottom: 3px; font-size: .6rem; }
+      h1 { font-size: clamp(1.35rem, 5vw, 2rem); }
+      .subtitle { max-width: 240px; margin-top: 4px; font-size: .78rem; line-height: 1.25; }
+      .encounter { padding: 7px; font-size: .65rem; }
+      .controller-toggle { padding: 7px; font-size: .65rem; }
+      .frame { position: relative; inset: auto; aspect-ratio: 16 / 9; padding: 4px; border: 2px solid #aeb8b2; }
+      #battle-background { display: none; }
+      #battle { width: 100%; height: auto; max-height: 100%; }
+      .boss-health { top: 8px; width: min(220px, 55%); height: 24px; }
+      .battle-ui { position: relative; inset: auto; width: auto; height: auto; gap: 5px; padding: 0; transform: none; }
+      .battle-ui .commands.under-actor { width: 100%; margin-left: 0; }
+      .battle-ui .text-box { flex: 0 0 auto; min-height: 80px; }
+      .battle-ui:has(.item-menu, .timing-panel) .commands { flex: 0 0 auto; }
+      .text-box { padding: 8px; }
+      .speaker { margin-bottom: 4px; font-size: .62rem; }
+      .message { min-height: 0; font-size: .82rem; line-height: 1.3; }
+      .commands { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; padding: 5px; }
+      .commands.item-menu { gap: 4px; }
+      .item-list { max-height: none; }
+      .item-description { font-size: .72rem; }
+      .command { min-height: 32px; padding: 5px; font-size: .72rem; }
+      .command .key { width: 16px; }
+      .below { position: relative; inset: auto; width: auto; align-items: start; text-align: left; flex-direction: column; gap: 2px; font-size: .68rem; }
+      .touch-controls { display: grid; grid-template-columns: repeat(3, 44px); grid-template-rows: repeat(2, 34px); gap: 4px; margin: 0 auto; }
+      .touch-controls button { font-size: 1rem; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="tutorial-popup" id="tutorial-popup" role="dialog" aria-modal="true" aria-labelledby="tutorial-title" aria-describedby="tutorial-text" hidden>
+    <div class="tutorial-box">
+      <h2 id="tutorial-title"></h2>
+      <p id="tutorial-text"></p>
+      <button type="button" id="tutorial-ok"></button>
+    </div>
+  </div>
+  <main class="title-screen" id="title-screen">
+    <div class="title-card">
+      <p class="soul-counter" lang="en">&#9829; DARK SOULS: <strong id="soul-count">0</strong></p>
+      <img src="nix.png" alt="">
+      <h1>Nix the Puppeteer</h1>
+      <p id="language-prompt" hidden><span lang="en">Choose your language</span><br><span lang="nl">Kies je taal</span><br><span lang="ar" dir="rtl">اختر لغتك</span></p>
+      <div class="language-options">
+        <button type="button" id="start-button" class="selected" lang="en">START</button>
+        <button type="button" data-language="en" lang="en" hidden>1 &nbsp; English</button>
+        <button type="button" data-language="nl" lang="nl" hidden>2 &nbsp; Nederlands</button>
+        <button type="button" data-language="ar" lang="ar" hidden>3 &nbsp; العربية</button>
+        <button type="button" id="language-back" lang="en" hidden>BACK</button>
+        <button type="button" id="tutorial-toggle" aria-pressed="false" lang="en">TUTORIAL: OFF</button>
+        <button type="button" id="shop-button" lang="en" class="locked" aria-disabled="true" aria-label="Shop, locked"><span class="shop-lock" aria-hidden="true">&#128274;</span> SHOP</button>
+      </div>
+      <p>↑ ↓ / D-pad &nbsp; • &nbsp; Enter / A / Cross</p>
+    </div>
+    <button type="button" id="new-file-button" lang="en">NEW FILE</button>
+    <button type="button" id="settings-button" lang="en">SETTINGS</button>
+  </main>
+  <main class="title-screen" id="shop" aria-labelledby="shop-title" hidden>
+    <div class="title-card shop-card">
+      <h1 id="shop-title"></h1>
+      <div id="shop-modes"></div>
+      <button type="button" id="shop-back"></button>
+    </div>
+  </main>
+  <main class="title-screen" id="settings" aria-labelledby="settings-title" hidden>
+    <div class="title-card shop-card" lang="en">
+      <h1 id="settings-title">SETTINGS</h1>
+      <p id="settings-help">Press a button below, then the new key or controller button. Esc cancels. The left stick always moves.</p>
+      <div id="settings-rows"></div>
+      <button type="button" id="settings-reset">RESET TO DEFAULT</button>
+      <button type="button" id="settings-back">BACK</button>
+    </div>
+  </main>
+  <main class="title-screen" id="soul-guide" aria-labelledby="guide-title" hidden>
+    <div class="title-card soul-guide">
+      <h1 id="guide-title"></h1>
+      <div class="soul-entry">
+        <span class="soul-icon soul-red" aria-hidden="true">♥</span>
+        <div><h2 id="guide-red-title"></h2><p id="guide-red-text"></p></div>
+      </div>
+      <div class="soul-entry">
+        <span class="soul-icon soul-yellow" aria-hidden="true">♥</span>
+        <div><h2 id="guide-yellow-title"></h2><p id="guide-yellow-text"></p></div>
+      </div>
+      <div class="soul-entry">
+        <span class="soul-icon soul-yellow" aria-hidden="true">&#9733;</span>
+        <div><h2 id="guide-super-title"></h2><p id="guide-super-text"></p></div>
+      </div>
+      <button type="button" id="guide-start"></button>
+    </div>
+  </main>
+  <main class="game" id="game" hidden>
+    <header>
+      <div>
+        <p class="eyebrow">A strange little story</p>
+        <h1 id="game-title">Nix the Puppeteer</h1>
+        <p class="subtitle">Three friends. One very dramatic pit battle.</p>
+      </div>
+      <div class="header-controls">
+        <div class="encounter" id="encounter">ENCOUNTER 01</div>
+        <button class="controller-toggle" id="controller-toggle" type="button" aria-label="Controller controls" aria-pressed="true">CONTROLLER: ON</button>
+      </div>
+    </header>
+
+    <div class="frame">
+      <canvas id="battle-background" aria-hidden="true"></canvas>
+      <canvas id="battle" width="960" height="540" aria-label="Pixel-art turn-based battle in a deep pit. Nix hovers above three friends on invisible platforms. Choose an action below, then dodge the falling stars with the arrow keys or WASD."></canvas>
+      <div class="boss-health" id="boss-health" role="progressbar" aria-valuemin="0">
+        <div class="boss-health-fill" id="boss-health-fill"></div>
+        <span class="boss-health-value" id="boss-health-value"></span>
+      </div>
+    </div>
+
+    <section class="battle-ui" aria-label="Battle controls">
+      <div class="text-box">
+        <p class="speaker" id="speaker">POMPAI'S TURN</p>
+        <p class="message" id="message" aria-live="polite">Choose FIGHT, ITEM, or DEFEND for this turn.</p>
+        <p class="enemy-health" id="enemy-health" lang="ar" dir="rtl" aria-live="polite" hidden>صحة نيكس: <bdi id="enemy-health-value" dir="ltr"></bdi></p>
+        <p class="sr-only" id="break-bar-status" aria-live="polite" hidden></p>
+      </div>
+      <div class="commands" id="commands">
+        <button class="command" type="button" data-action="fight"><span class="key">1</span>FIGHT</button>
+        <button class="command" type="button" data-action="item"><span class="key">2</span>ITEM</button>
+        <button class="command" type="button" data-action="defend"><span class="key">3</span>DEFEND</button>
+      </div>
+      <div class="tp-bar" id="tp-bar" dir="ltr">
+        <div class="tp-fill" id="tp-fill"></div>
+        <span class="tp-label" id="tp-label">TP 0/100</span>
+      </div>
+    </section>
+
+    <div class="touch-controls" aria-label="Dodge controls">
+      <button type="button" data-dir="up" aria-label="Dodge up">↑</button>
+      <button type="button" data-dir="left" aria-label="Dodge left">←</button>
+      <button type="button" data-dir="down" aria-label="Dodge down">↓</button>
+      <button type="button" data-dir="right" aria-label="Dodge right">→</button>
+      <button type="button" id="shoot-touch" hidden>FIRE</button>
+    </div>
+    <div class="below">
+      <p id="controls-hint"><strong>Choose:</strong> 1–3 or click a command &nbsp; <strong>Dodge:</strong> arrows / WASD</p>
+      <p id="controller-hint"><strong>Controller:</strong> D-pad / left stick to move &nbsp; A / Cross to confirm or strike &nbsp; B / Circle to go back</p>
+      <p id="controller-status" aria-live="polite">Click the game and press a controller button to connect.</p>
+      <p id="status">A little kindness can change a battle.</p>
+    </div>
+    <p class="sr-only" id="announcement" aria-live="polite"></p>
+    <div class="debug-overlay" id="debug-overlay" hidden>
+      <form class="debug-panel" id="debug-form" role="dialog" aria-modal="true" aria-labelledby="debug-title" novalidate>
+        <h2 id="debug-title"></h2>
+        <p id="debug-help"></p>
+        <div class="debug-fields" id="debug-fields"></div>
+        <p class="debug-error" id="debug-error" role="alert" hidden></p>
+        <div class="debug-actions">
+          <button class="command" id="debug-apply" type="submit"></button>
+          <button class="command" id="debug-cancel" type="button"></button>
+        </div>
+      </form>
+    </div>
+  </main>
+
+  <script>
+    (() => {
+      const canvas = document.getElementById("battle");
+      const ctx = canvas.getContext("2d");
+      const background = document.getElementById("battle-background");
+      const backgroundCtx = background.getContext("2d");
+      const message = document.getElementById("message");
+      const speaker = document.getElementById("speaker");
+      const status = document.getElementById("status");
+      const announcement = document.getElementById("announcement");
+      const commandBox = document.getElementById("commands");
+      const controllerToggle = document.getElementById("controller-toggle");
+      const controllerHint = document.getElementById("controller-hint");
+      const controllerStatus = document.getElementById("controller-status");
+      const enemyHealth = document.getElementById("enemy-health");
+      const enemyHealthValue = document.getElementById("enemy-health-value");
+      const bossHealth = document.getElementById("boss-health");
+      const bossHealthFill = document.getElementById("boss-health-fill");
+      const bossHealthValue = document.getElementById("boss-health-value");
+      const breakBarStatus = document.getElementById("break-bar-status");
+      const shootTouch = document.getElementById("shoot-touch");
+      const titleScreen = document.getElementById("title-screen");
+      const soulGuide = document.getElementById("soul-guide");
+      const guideStart = document.getElementById("guide-start");
+      const game = document.getElementById("game");
+      const debugOverlay = document.getElementById("debug-overlay");
+      const debugForm = document.getElementById("debug-form");
+      const debugFields = document.getElementById("debug-fields");
+      const debugError = document.getElementById("debug-error");
+      const languageButtons = Array.from(document.querySelectorAll("[data-language]"));
+      const tutorialToggle = document.getElementById("tutorial-toggle");
+      const startButton = document.getElementById("start-button");
+      const languageBack = document.getElementById("language-back");
+      const newFileButton = document.getElementById("new-file-button");
+      const titleItems = () => Array.from(document.querySelectorAll("#title-screen button"))
+        .filter(button => !button.hidden);
+      const tutorialPopup = document.getElementById("tutorial-popup");
+      const tutorialOk = document.getElementById("tutorial-ok");
+      let tutorialEnabled = false;
+      let tutorialOpen = false;
+      let tutorialOpenedAt = 0;
+      const tutorialSeen = new Set();
+      // Each entry is [title, explanation].
+      const tutorialTexts = {
+        en: {
+          ok: "GOT IT (Enter / Space / Cross)",
+          menu: ["YOUR TURN", "Pick FIGHT, ITEM or DEFEND for each friend. Attacks wait until the last friend has chosen. Until then, Esc or Circle undoes your last choice. Attacking gives 15 TP and defending gives 10."],
+          item: ["ITEMS", "Pick a snack, then pick who eats it. Each snack heals every friend by a different amount."],
+          timing: ["ATTACKING", "Stop the moving line with Space, Cross / A or STRIKE. Red does the least damage, yellow more and green the most."],
+          dodge: ["RED SOUL", "The boss attacks! Your heart stays on the floor. Move left and right, and jump with Up, W, Space or Cross / A. Defending friends take half damage."],
+          down: ["A FRIEND IS DOWN", "A friend with 0 HP cannot act. A snack or Pompai's super move can bring them back."],
+          superReady: ["SUPER MOVE READY", "Your TP is full! Hold FIGHT (button, key 1 or Cross / A) for a super move. Pompai heals the team, C.Electro strikes 10 times and Skely doubles the team's attack."],
+          superBar: ["10-HIT SUPER", "Ten lines run through the bar one after another. Hit each one. A line that gets past you does no damage."],
+          hard: ["HARDER ATTACKS", "From now on the attacks are faster and have more bullets. Think about defending and healing."],
+          yellow: ["YELLOW SOUL", "You can shoot now! Hold Space, L1, L2, R1, R2 or FIRE to charge, then let go. Jump with Up, W or Cross / A. Empty the blue bar under Nix for big damage."],
+          scythe: ["THE SCYTHE", "An exclamation mark shows which half of the box the scythe will cut. Get to the other half!"]
+        },
+        nl: {
+          ok: "BEGREPEN (Enter / spatie / kruisje)",
+          menu: ["JOUW BEURT", "Kies VECHT, ITEM of VERDEDIG voor elke vriend. Aanvallen wachten tot de laatste vriend gekozen heeft. Tot dan maakt Esc of rondje je laatste keuze ongedaan. Aanvallen geeft 15 TP, verdedigen 10."],
+          item: ["ITEMS", "Kies een snack en daarna wie hem eet. Elke snack geneest elke vriend een ander aantal HP."],
+          timing: ["AANVALLEN", "Stop de bewegende lijn met spatie, kruisje / A of SLAAN. Rood doet het minst schade, geel meer en groen het meest."],
+          dodge: ["RODE ZIEL", "De baas valt aan! Je hart blijft op de grond. Beweeg naar links en rechts en spring met omhoog, W, spatie of kruisje / A. Verdedigende vrienden krijgen halve schade."],
+          down: ["EEN VRIEND LIGT NEER", "Een vriend met 0 HP kan niets doen. Een snack of de superaanval van Pompai brengt de vriend terug."],
+          superReady: ["SUPERAANVAL KLAAR", "Je TP is vol! Houd VECHT ingedrukt (knop, toets 1 of kruisje / A). Pompai geneest het team, C.Electro slaat 10 keer en Skely verdubbelt de aanval van het team."],
+          superBar: ["SUPER MET 10 SLAGEN", "Tien lijnen lopen na elkaar door de balk. Raak ze allemaal. Een gemiste lijn doet geen schade."],
+          hard: ["ZWAARDERE AANVALLEN", "Vanaf nu zijn de aanvallen sneller met meer kogels. Denk aan verdedigen en genezen."],
+          yellow: ["GELE ZIEL", "Nu kun je schieten! Houd spatie, L1, L2, R1, R2 of VUUR vast om op te laden en laat dan los. Spring met omhoog, W of kruisje / A. Maak de blauwe balk onder Nix leeg voor veel schade."],
+          scythe: ["DE ZEIS", "Een uitroepteken laat zien welke helft van het vak de zeis raakt. Ga naar de andere helft!"]
+        },
+        ar: {
+          ok: "فهمت (Enter / المسافة / ×)",
+          menu: ["دورك", "اختر قاتل أو أداة أو دافع لكل صديق. تنتظر الهجمات حتى يختار آخر صديق. قبل ذلك يمكنك التراجع بزر Esc أو ○. الهجوم يمنح 15 TP والدفاع 10."],
+          item: ["الأدوات", "اختر وجبة ثم من سيأكلها. كل وجبة تشفي كل صديق بمقدار مختلف."],
+          timing: ["الهجوم", "أوقف الخط المتحرك بالمسافة أو × / A. الأحمر أقل ضرراً والأصفر أكثر والأخضر الأكبر."],
+          dodge: ["الروح الحمراء", "الزعيم يهاجم! قلبك على الأرض. تحرك يميناً ويساراً واقفز بالأعلى أو W أو المسافة أو × / A. المدافعون يتلقون نصف الضرر."],
+          down: ["سقط صديق", "الصديق الذي صحته 0 لا يستطيع التصرف. وجبة أو حركة بومباي الخارقة تعيده."],
+          superReady: ["الحركة الخارقة جاهزة", "امتلأ شريط TP! اضغط مطولاً على قاتل. بومباي يشفي الفريق و C.Electro يضرب 10 مرات وسكيلي يضاعف هجوم الفريق."],
+          superBar: ["10 ضربات", "تمر عشرة خطوط تباعاً في الشريط. اضرب كل واحد. الخط الذي يفوتك لا يسبب ضرراً."],
+          hard: ["هجمات أصعب", "من الآن الهجمات أسرع وفيها مقذوفات أكثر. فكر في الدفاع والشفاء."],
+          yellow: ["الروح الصفراء", "يمكنك إطلاق النار! اضغط مطولاً على المسافة أو L1 أو L2 أو R1 أو R2 ثم اترك. اقفز بالأعلى أو W أو × / A. أفرغ الشريط الأزرق تحت نيكس لضرر كبير."],
+          scythe: ["المنجل", "علامة التعجب تبين النصف الذي سيقطعه المنجل. انتقل إلى النصف الآخر!"]
+        }
+      };
+      const shopButton = document.getElementById("shop-button");
+      const shopScreen = document.getElementById("shop");
+      const shopStorageKey = "nixShop";
+      const shopTexts = {
+        en: { title: "GAME MODES", back: "BACK", hitlessTag: "HITLESS", hitlessLost: "You were hit! Hitless mode is over.", modes: { normal: ["NORMAL", "The usual battle."], hitless: ["HITLESS", "Get hit once and you lose."] } },
+        nl: { title: "SPELMODI", back: "TERUG", hitlessTag: "ZONDER SCHADE", hitlessLost: "Je bent geraakt! De modus zonder schade is voorbij.", modes: { normal: ["NORMAAL", "Het gewone gevecht."], hitless: ["ZONDER SCHADE", "Word één keer geraakt en je verliest."] } },
+        ar: { title: "أوضاع اللعب", back: "رجوع", hitlessTag: "بلا إصابة", hitlessLost: "لقد أُصبت! انتهى وضع بلا إصابة.", modes: { normal: ["عادي", "المعركة المعتادة."], hitless: ["بلا إصابة", "إصابة واحدة وتخسر."] } }
+      };
+      const gameModes = ["normal", "hitless"];
+      let shopData = { unlocked: false, language: "en", mode: "normal" };
+
+      // Browser storage can be blocked, so the game must work without it.
+      function loadShop() {
+        try {
+          const saved = JSON.parse(localStorage.getItem(shopStorageKey));
+          if (saved) shopData = { ...shopData, ...saved };
+        } catch (error) {
+          console.warn("Could not load the shop", error);
+        }
+        if (!shopTexts[shopData.language]) shopData.language = "en";
+        if (!gameModes.includes(shopData.mode)) shopData.mode = "normal";
+      }
+
+      function saveShop() {
+        try {
+          localStorage.setItem(shopStorageKey, JSON.stringify(shopData));
+        } catch (error) {
+          console.warn("Could not save the shop", error);
+        }
+      }
+
+      // Modes come from the shop, which opens after the first win.
+      function hitlessMode() {
+        return darkSouls() > 0 && shopData.mode === "hitless";
+      }
+
+      function renderShop() {
+        const lang = shopData.language;
+        const text = shopTexts[lang];
+        shopScreen.dir = lang === "ar" ? "rtl" : "ltr";
+        document.getElementById("shop-title").textContent = text.title;
+        document.getElementById("shop-back").textContent = text.back;
+        document.getElementById("shop-modes").replaceChildren(...gameModes.map(mode => {
+          const [name, description] = text.modes[mode];
+          const button = document.createElement("button");
+          button.type = "button";
+          const selected = shopData.mode === mode;
+          button.setAttribute("aria-pressed", String(selected));
+          button.textContent = selected ? `\u2713 ${name}` : name;
+          const detail = document.createElement("small");
+          detail.textContent = description;
+          button.append(detail);
+          button.addEventListener("click", () => {
+            shopData.mode = mode;
+            saveShop();
+            renderShop();
+            // Redrawing removes the pressed button, so focus its replacement.
+            document.getElementById("shop-modes").children[gameModes.indexOf(mode)].focus();
+          });
+          return button;
+        }));
+      }
+
+      function shopIsLocked() {
+        return shopButton.classList.contains("locked") || shopButton.classList.contains("burning");
+      }
+
+      // Erasing cannot be undone, so it takes a second press to confirm.
+      function pressNewFile() {
+        if (!newFileButton.classList.contains("confirming")) {
+          newFileButton.classList.add("confirming");
+          newFileButton.textContent = "PRESS AGAIN TO ERASE EVERYTHING";
+          return;
+        }
+        try {
+          localStorage.removeItem(shopStorageKey);
+        } catch (error) {
+          console.warn("Could not erase the saved progress", error);
+        }
+        window.location.reload();
+      }
+
+      function cancelNewFile() {
+        newFileButton.classList.remove("confirming");
+        newFileButton.textContent = "NEW FILE";
+      }
+
+      function showShopUnlocked() {
+        shopButton.classList.remove("locked", "burning");
+        shopButton.removeAttribute("aria-disabled");
+        shopButton.removeAttribute("aria-label");
+        shopButton.textContent = "SHOP";
+      }
+
+      // A dark soul flies from the counter into the lock and burns it away.
+      function burnShopLock() {
+        const lock = shopButton.querySelector(".shop-lock");
+        const from = document.getElementById("soul-count").getBoundingClientRect();
+        const to = lock.getBoundingClientRect();
+        const soul = document.createElement("span");
+        soul.className = "flying-soul";
+        soul.setAttribute("aria-hidden", "true");
+        soul.textContent = "\u2665";
+        soul.style.left = `${from.left}px`;
+        soul.style.top = `${from.top - 10}px`;
+        document.body.append(soul);
+        const dx = to.left - from.left;
+        const dy = to.top - from.top;
+        soul.animate([
+          { transform: "translate(0, 0) scale(.4)" },
+          { transform: `translate(${dx / 2 + 90}px, ${dy / 2}px) scale(1.5)`, offset: .5 },
+          { transform: `translate(${dx}px, ${dy + 10}px) scale(1)` }
+        ], { duration: 1100, easing: "ease-in-out", fill: "forwards" });
+        setTimeout(() => {
+          soul.remove();
+          shopButton.classList.add("burning");
+          const flames = [];
+          for (let i = 0; i < 18; i++) {
+            const flame = document.createElement("span");
+            flame.className = "burn-flame";
+            flame.style.left = `calc(50% - 50px + ${Math.random() * 44}px)`;
+            flame.style.animationDelay = `${i * 50}ms`;
+            flame.style.opacity = "0";
+            flames.push(flame);
+          }
+          shopButton.append(...flames);
+        }, 1100);
+        setTimeout(() => {
+          showShopUnlocked();
+          shopData.lockBurned = true;
+          saveShop();
+        }, 2800);
+      }
+
+      function openShop() {
+        if (shopIsLocked()) {
+          shopButton.classList.remove("denied");
+          void shopButton.offsetWidth;
+          shopButton.classList.add("denied");
+          return;
+        }
+        phase = "shop";
+        titleScreen.hidden = true;
+        shopScreen.hidden = false;
+        renderShop();
+        shopScreen.querySelector("button").focus();
+      }
+
+      function closeShop() {
+        phase = "title";
+        shopScreen.hidden = true;
+        titleScreen.hidden = false;
+        shopButton.focus();
+      }
+
+      function moveShopFocus(step) {
+        const buttons = Array.from(shopScreen.querySelectorAll("button"));
+        const index = buttons.indexOf(document.activeElement);
+        const next = buttons[(Math.max(0, index) + step + buttons.length) % buttons.length];
+        next.focus();
+        next.scrollIntoView({ block: "nearest" });
+      }
+
+      // Counts from 0. Saved under its own name so counts from older versions are ignored.
+      function darkSouls() {
+        return Number.isInteger(shopData.darkSouls) && shopData.darkSouls >= 0 ? shopData.darkSouls : 0;
+      }
+
+      function unlockShop() {
+        // One dark soul for every time Nix is beaten. Count before unlocking the shop.
+        shopData.darkSouls = darkSouls() + 1;
+        shopData.unlocked = true;
+        shopData.language = language;
+        saveShop();
+      }
+      const settingsButton = document.getElementById("settings-button");
+      const settingsScreen = document.getElementById("settings");
+      const controlsStorageKey = "nixControls";
+      // Each action: [id, label, key the game understands, default keys, default controller buttons].
+      // A null entry means that device has no such action.
+      const controlActions = [
+        ["up", "Up / jump", "arrowup", ["arrowup", "w"], [12]],
+        ["down", "Down", "arrowdown", ["arrowdown", "s"], [13]],
+        ["left", "Left", "arrowleft", ["arrowleft", "a"], [14]],
+        ["right", "Right", "arrowright", ["arrowright", "d"], [15]],
+        ["action", "Strike / red jump / shoot", " ", [" "], null],
+        ["confirm", "Confirm / strike", "enter", ["enter"], [0]],
+        ["jump", "Jump", null, null, [0]],
+        ["shoot", "Shoot (yellow soul)", null, null, [4, 5, 6, 7]],
+        ["back", "Back / undo", "escape", ["escape"], [1]],
+        ["fight", "Fight / choice 1", "1", ["1"], null],
+        ["item", "Item / choice 2", "2", ["2"], null],
+        ["defend", "Defend / choice 3", "3", ["3"], null],
+        ["choice4", "Choice 4", "4", ["4"], null],
+        ["choice5", "Choice 5", "5", ["5"], null],
+        ["triangle", "Debug menu (hold)", null, null, [3]],
+        ["l1", "Debug value -100", null, null, [4]],
+        ["r1", "Debug value +100", null, null, [5]]
+      ];
+      // These must never share a controller button, or menus could not be used.
+      const menuPadActions = ["up", "down", "left", "right", "confirm", "back"];
+      let keyBindings = {};
+      let padBindings = {};
+      let waitingFor = null;
+
+      function resetBindings() {
+        keyBindings = {};
+        padBindings = {};
+        controlActions.forEach(([id, , , keyDefaults, padDefaults]) => {
+          if (keyDefaults) keyBindings[id] = [...keyDefaults];
+          if (padDefaults) padBindings[id] = [...padDefaults];
+        });
+      }
+
+      function loadControls() {
+        resetBindings();
+        try {
+          const saved = JSON.parse(localStorage.getItem(controlsStorageKey));
+          for (const id in keyBindings) if (Array.isArray(saved?.keys?.[id])) keyBindings[id] = saved.keys[id];
+          for (const id in padBindings) if (Array.isArray(saved?.pad?.[id])) padBindings[id] = saved.pad[id];
+        } catch (error) {
+          console.warn("Could not load the controls", error);
+        }
+      }
+
+      function saveControls() {
+        try {
+          localStorage.setItem(controlsStorageKey, JSON.stringify({ keys: keyBindings, pad: padBindings }));
+        } catch (error) {
+          console.warn("Could not save the controls", error);
+        }
+      }
+
+      // Turns the key that was pressed into the key the game understands.
+      function translateKey(pressedKey) {
+        const bound = controlActions.find(([id]) => keyBindings[id]?.includes(pressedKey));
+        if (bound) return bound[2];
+        const wasDefault = controlActions.some(action => action[3]?.includes(pressedKey));
+        return wasDefault ? "unbound" : pressedKey;
+      }
+
+      // Binding something already in use swaps the two, so nothing is left without a control.
+      function bindControl(device, id, value) {
+        const bindings = device === "keys" ? keyBindings : padBindings;
+        const old = bindings[id];
+        const swappable = device === "keys" || menuPadActions.includes(id);
+        if (swappable) {
+          Object.keys(bindings).forEach(other => {
+            if (other === id || (device === "pad" && !menuPadActions.includes(other))) return;
+            if (!bindings[other].includes(value)) return;
+            const rest = bindings[other].filter(entry => entry !== value);
+            bindings[other] = rest.length ? rest : [...old];
+          });
+        }
+        bindings[id] = [value];
+        saveControls();
+      }
+
+      function keyName(value) {
+        const names = { " ": "Space", arrowup: "Up", arrowdown: "Down", arrowleft: "Left", arrowright: "Right", escape: "Esc", enter: "Enter" };
+        return names[value] || value.toUpperCase();
+      }
+
+      function padName(index) {
+        const names = ["Cross / A", "Circle / B", "Square / X", "Triangle / Y", "L1", "R1", "L2", "R2", "Share", "Options", "L3", "R3", "D-pad up", "D-pad down", "D-pad left", "D-pad right", "Home"];
+        return names[index] || `Button ${index}`;
+      }
+
+      function renderSettings() {
+        const focused = Array.from(settingsScreen.querySelectorAll("button")).indexOf(document.activeElement);
+        const makeButton = (device, id, label, text) => {
+          const button = document.createElement("button");
+          button.type = "button";
+          const waiting = waitingFor?.device === device && waitingFor.id === id;
+          button.textContent = waiting ? "PRESS..." : text;
+          button.classList.toggle("waiting", waiting);
+          button.setAttribute("aria-label", `${label}, ${device === "keys" ? "keyboard" : "controller"}: ${button.textContent}`);
+          button.addEventListener("click", () => {
+            waitingFor = { device, id };
+            renderSettings();
+          });
+          return button;
+        };
+        document.getElementById("settings-rows").replaceChildren(...controlActions.map(([id, label]) => {
+          const row = document.createElement("div");
+          row.className = "binding-row";
+          const name = document.createElement("span");
+          name.textContent = label;
+          const keyCell = keyBindings[id] ? makeButton("keys", id, label, keyBindings[id].map(keyName).join(" / ")) : document.createElement("span");
+          const padCell = padBindings[id] ? makeButton("pad", id, label, padBindings[id].map(padName).join(" / ")) : document.createElement("span");
+          row.append(name, keyCell, padCell);
+          return row;
+        }));
+        settingsScreen.querySelectorAll("button")[focused]?.focus();
+      }
+
+      function openSettings() {
+        phase = "settings";
+        waitingFor = null;
+        titleScreen.hidden = true;
+        settingsScreen.hidden = false;
+        renderSettings();
+        settingsScreen.querySelector("button").focus();
+      }
+
+      function closeSettings() {
+        phase = "title";
+        waitingFor = null;
+        settingsScreen.hidden = true;
+        titleScreen.hidden = false;
+        settingsButton.focus();
+      }
+
+      function moveSettingsFocus(step) {
+        const buttons = Array.from(settingsScreen.querySelectorAll("button"));
+        const index = buttons.indexOf(document.activeElement);
+        const next = buttons[(Math.max(0, index) + step + buttons.length) % buttons.length];
+        next.focus();
+        next.scrollIntoView({ block: "nearest" });
+      }
+      const leaveTexts = { en: "Keep holding to leave...", nl: "Blijf vasthouden om te stoppen...", ar: "استمر بالضغط للمغادرة..." };
+      const translations = {
+        en: {
+          title: "Nix the Puppeteer", discuss: "NIX", eyebrow: "A strange little story", subtitle: "Three friends. One very dramatic pit battle.", encounter: "ENCOUNTER 01",
+          guideTitle: "SOUL GUIDE", guideRedTitle: "RED SOUL", guideRedText: "Gravity holds you on the floor! Move left and right to dodge, and jump with Up, W, Space, the up button, or Cross / A on a controller. Hold longer to jump higher.",
+          guideYellowTitle: "YELLOW SOUL", guideYellowText: "The yellow soul is grounded too: jump with Up, W, the up button, or Cross / A on a controller. Move and hold Space, L1, L2, R1, R2, or FIRE to charge; release to shoot upward at bullets or Nix. A white flash means a full charge. Normal hits count as 1 on Nix's 100-hit bar; fully charged hits count as 10. The yellow soul lasts until the bar is empty.",
+          guideStart: "START BATTLE",
+          controls: "Choose: 1–3 or click a command · Dodge: left / right, jump with up", controllerHint: "Controller: D-pad / left stick to move · A / Cross to confirm or strike · B / Circle to go back",
+          controllerOn: "CONTROLLER: ON", controllerOff: "CONTROLLER: OFF", controllerLabel: "Controller controls",
+          controllerPress: "Click the game and press a controller button to connect.", controllerSecure: "Controller controls need HTTPS, localhost, or a local file.",
+          controllerUnsupported: "This browser does not support controller controls.", controllerBlocked: "Controller access is blocked by the browser or page settings.",
+          controllerConnected: "Controller connected: {id}", controllerLayout: "Unsupported controller layout: {id}",
+          canvasLabel: "Pixel-art battle in a deep pit. Use arrows or WASD to dodge. When the soul is yellow, hold and release Space to shoot upward.",
+          battleControls: "Battle controls", dodgeControls: "Dodge controls", bossHealth: "Nix's HP", up: "Up", down: "Down", left: "Left", right: "Right",
+          names: ["POMPAI", "C.ELECTRO", "SKELY"], weapons: ["wooden wand", "star spark", "sword of element"],
+          itemNames: ["POMPAI SNACK", "ELECTRO SNACK", "SKELY SNACK", "PISTACHE"],
+          itemEffects: ["Heals Pompai by up to 10 HP, C.Electro by up to 85 HP or Skely by up to 90 HP.", "Heals Pompai by up to 75 HP, C.Electro by up to 10 HP or Skely by up to 80 HP.", "Heals Pompai by up to 75 HP, C.Electro by up to 80 HP or Skely by up to 10 HP.", "Heals any friend by up to 50 HP."],
+          attackNames: ["STAR SHOWER", "SIDE SWEEP", "COMET CHASE", "STAR CURTAIN", "SHADOW BLADES", "CROSSING BLADES", "GUNFIRE", "YELLOW SOUL"],
+          attackDescriptions: ["Stars fall from above!", "Stars roll along the floor. Jump over them!", "Comets aim at your heart. Keep moving!", "Rows of stars fall with a moving gap!", "Shadow blades fall in shifting columns!", "Blades cross the arena from opposite sides!", "A gun circles the arena and fires toward the center!", "A yellow sword transforms your soul until Nix's bar is empty! Shoot upward at projectiles or Nix. Hold and release for a bigger shot!"],
+          fight: "FIGHT", item: "ITEM", defend: "DEFEND", back: "BACK", undo: "UNDO", undoDone: "{name}'s action was undone. Choose another action.", items: "ITEMS", availableItems: "Available items",
+          emptyBag: "Your bag is empty.", noItems: "No items remaining.", browse: "Scroll or use ↑ and ↓ to browse. Click an item or press its number to choose it.",
+          itemDescription: "A description appears below the selected item.", chooseAction: "Choose an action for this turn.", turn: "{name}'S TURN",
+          initial: "Choose an action for Pompai. Each friend takes a turn before Nix attacks.",
+          snackChoose: "Choose Pompai for up to 10 HP, C.Electro for up to 85 HP or Skely for up to 90 HP.", snackHint: "Choose who will eat the snack, or go back.",
+          wonEnding: "NIX FLEES INTO THE NIGHT", wonStatus: "The pit is quiet again.", won: "YOU WON",
+          wonMessage: "Nix tumbles backward. The friends share a tiny, victorious fist-bump.", playAgain: "PLAY AGAIN", dodgeStars: "DODGE!",
+          slowShotName: "SLOW FLAMES", slowShotDescription: "Slow black flames drift toward where you are standing. Step out of their path!", scytheName: "SCYTHE",scytheDescription: "A scythe cuts down half the box. Move away from the exclamation mark!", dodgeFor: "{attack}: dodge for 6 seconds!",hardWarning: "Nix's attacks are getting much faster!", roundChoice: "Round {round}: choose your next move.", roundTurn: "Round {round}: {name}'s turn.",
+          shootFor: "Move while holding Space / L1 / L2 / R1 / R2 or FIRE; release to shoot. White flash = 10 hits; empty the bar for 500 extra damage once!", shoot: "FIRE", shotHit: "Your shot deals {damage} damage to Nix!",
+          breakBarProgress: "Nix's break bar: {remaining} of 100 hits remaining.", breakBarEmpty: "Nix's break bar is empty.", breakBarHit: "The bar breaks! Nix takes {bonus} extra damage.",
+          remaining: "Nix's attack ends. Nix has {hp} / {max} HP. {name} gets the first move.",
+          readyAttack: "{name} readies a {weapon}. Stop the marker in the green zone!", timingHint: "Press Space or click STRIKE in the green.",
+          timingTitle: "{name}: {weapon} — STOP IN THE GREEN", timingLabel: "Stop the moving marker in the green zone for a stronger hit", strike: "SPACE / A / CLICK TO STRIKE",
+          perfect: "PERFECT", great: "GREAT", good: "GOOD", miss: "MISS", attackResult: "{name}'s {weapon} — {rating}! {damage} damage.",
+          hpLeft: "{result} Nix has {hp} HP left.", nextTurn: "{result} {name}, you're up!", guideSuperTitle: "TP AND SUPER MOVES", guideSuperText: "The party shares one TP bar. Each attack gives 15 TP and each Defend gives 10 TP. At 100 TP, hold FIGHT (button, key 1, or Cross / A) to use a super move. A short press is still a normal attack. Pompai fully heals the whole team. C.Electro strikes 10 times, and you time every bar. Skely doubles the whole team's attack damage for this round and the 2 rounds after it.", holdTag: "HOLD", superReady: "HOLD FIGHT!", buffTag: "ATTACK x2", superHeal: "{name} fully heals the team!", superQueued: "{name} readies a 10-hit attack!", superBuff: "{name} doubles the team's attack!", superResult: "{name}'s super deals {damage} damage!", attackQueued: "{name} will attack.", braces: "{name} braces. Their incoming damage will be halved this round.",
+          noHealing: "Nobody needs healing yet. The item was not used.", recover: "{name} recovers {hp} HP.",
+          partyHealed: "{item} restores HP: {healed}.", fullHp: "{name} is already at full HP. The snack was not used.",
+          snackEaten: "{name} eats {item} and recovers {hp} HP.", itemDamage: "{name} uses a {item}. Nix takes {damage} damage.", itemUsed: "{item} used.",
+          defendedHit: "{name} defended and took {damage} damage (halved)!", hit: "{name} took {damage} damage!",
+          lostEnding: "THE STARS GO DARK", lostMessage: "Nix lowers their hands. Maybe tomorrow will be kinder.", tryAgain: "TRY AGAIN",
+          defendTag: "DEF", roundLabel: "ROUND {round}",
+          debugTitle: "DEBUG MENU", debugHelp: "Up / down: select · Left / right: ±1 · L1 / R1: ±100 · Cross: apply · Circle: cancel",
+          debugRound: "Round", debugBoss: "Nix HP", debugApply: "APPLY", debugCancel: "CANCEL",
+          debugInvalid: "Enter whole numbers within the shown limits. At least one friend must have HP."
+        },
+        nl: {
+          title: "Nix de poppenspeler", discuss: "NIX", eyebrow: "Een vreemd klein verhaal", subtitle: "Drie vrienden. Een dramatisch gevecht in de put.", encounter: "GEVECHT 01",
+          guideTitle: "ZIELENGIDS", guideRedTitle: "RODE ZIEL", guideRedText: "De zwaartekracht houdt je op de grond! Beweeg naar links en rechts om te ontwijken en spring met pijl omhoog, W, spatie, kruisje / A of de omhoogknop. Houd langer vast om hoger te springen.",
+          guideYellowTitle: "GELE ZIEL", guideYellowText: "De gele ziel blijft ook op de grond: spring met pijl omhoog, W, de omhoogknop of kruisje / A op de controller. Beweeg en houd spatie, L1, L2, R1, R2 of VUUR vast om op te laden; laat los om omhoog op kogels of Nix te schieten. Een witte flits betekent volledig opgeladen. Gewone treffers tellen als 1 op Nix' balk van 100 treffers; volledig opgeladen treffers tellen als 10. De gele ziel blijft tot de balk leeg is.",
+          guideStart: "START GEVECHT",
+          controls: "Kies: 1–3 of klik op een actie · Ontwijk: links / rechts, spring met omhoog", controllerHint: "Controller: D-pad / linker joystick om te bewegen · A / kruisje om te bevestigen of aan te vallen · B / rondje om terug te gaan",
+          controllerOn: "CONTROLLER: AAN", controllerOff: "CONTROLLER: UIT", controllerLabel: "Controllerbesturing",
+          controllerPress: "Klik op het spel en druk op een controllerknop om te verbinden.", controllerSecure: "Controllerbesturing vereist HTTPS, localhost of een lokaal bestand.",
+          controllerUnsupported: "Deze browser ondersteunt geen controllerbesturing.", controllerBlocked: "Controllergebruik wordt geblokkeerd door de browser of pagina-instellingen.",
+          controllerConnected: "Controller verbonden: {id}", controllerLayout: "Niet-ondersteunde controllerindeling: {id}",
+          canvasLabel: "Pixelgevecht in een diepe put. Gebruik pijltjes of WASD om te ontwijken. Houd bij een gele ziel spatie vast en laat los om omhoog te schieten.",
+          battleControls: "Gevechtsbesturing", dodgeControls: "Ontwijkbesturing", bossHealth: "Nix' HP", up: "Omhoog", down: "Omlaag", left: "Links", right: "Rechts",
+          names: ["POMPAI", "C.ELECTRO", "SKELY"], weapons: ["houten toverstaf", "sterrenvonk", "zwaard van het element"],
+          itemNames: ["POMPAI-SNACK", "ELECTRO-SNACK", "SKELY-SNACK", "PISTACHE"],
+          itemEffects: ["Geneest Pompai met maximaal 10 HP, C.Electro met maximaal 85 HP of Skely met maximaal 90 HP.", "Geneest Pompai met maximaal 75 HP, C.Electro met maximaal 10 HP of Skely met maximaal 80 HP.", "Geneest Pompai met maximaal 75 HP, C.Electro met maximaal 80 HP of Skely met maximaal 10 HP.", "Geneest een vriend met maximaal 50 HP."],
+          attackNames: ["STERRENREGEN", "ZIJWAARTSE AANVAL", "KOMETENJACHT", "STERRENGORDIJN", "SCHADUWZWAARDEN", "KRUISENDE ZWAARDEN", "VUURLINIE", "GELE ZIEL"],
+          attackDescriptions: ["Sterren vallen van boven!", "Sterren rollen over de grond. Spring eroverheen!", "Kometen richten op je hart. Blijf bewegen!", "Rijen sterren vallen met een bewegende opening!", "Schaduwzwaarden vallen in wisselende banen!", "Zwaarden kruisen de arena vanaf beide kanten!", "Een wapen draait om de arena en schiet naar het midden!", "Een geel zwaard verandert je ziel tot Nix' balk leeg is! Schiet omhoog op projectielen of Nix. Houd vast en laat los voor een groter schot!"],
+          fight: "VECHT", item: "ITEM", defend: "VERDEDIG", back: "TERUG", undo: "ONGEDAAN MAKEN", undoDone: "De actie van {name} is ongedaan gemaakt. Kies een andere actie.", items: "ITEMS", availableItems: "Beschikbare items",
+          emptyBag: "Je tas is leeg.", noItems: "Geen items meer.", browse: "Scroll of gebruik ↑ en ↓. Klik op een item of druk op het nummer om het te kiezen.",
+          itemDescription: "Onder het geselecteerde item staat een beschrijving.", chooseAction: "Kies een actie voor deze beurt.", turn: "BEURT VAN {name}",
+          initial: "Kies een actie voor Pompai. Elke vriend krijgt een beurt voordat Nix aanvalt.",
+          snackChoose: "Kies Pompai voor maximaal 10 HP, C.Electro voor maximaal 85 HP of Skely voor maximaal 90 HP.", snackHint: "Kies wie de snack eet, of ga terug.",
+          wonEnding: "NIX VLUCHT DE NACHT IN", wonStatus: "De put is weer rustig.", won: "JE HEBT GEWONNEN",
+          wonMessage: "Nix tuimelt achteruit. De vrienden vieren hun overwinning met een boks.", playAgain: "OPNIEUW SPELEN", dodgeStars: "ONTWIJK!",
+          slowShotName: "TRAGE VLAMMEN", slowShotDescription: "Trage zwarte vlammen drijven naar de plek waar je staat. Ga uit de weg!", scytheName: "ZEIS",scytheDescription: "Een zeis maait door de helft van het vak. Blijf weg van het uitroepteken!", dodgeFor: "{attack}: ontwijk 6 seconden!",hardWarning: "Nix' aanvallen worden veel sneller!", roundChoice: "Ronde {round}: kies je volgende actie.", roundTurn: "Ronde {round}: beurt van {name}.",
+          shootFor: "Beweeg terwijl je spatie / L1 / L2 / R1 / R2 of VUUR vasthoudt; laat los om te schieten. Witte flits = 10 treffers; lege balk = eenmalig 500 extra schade!", shoot: "VUUR", shotHit: "Je schot doet Nix {damage} schade!",
+          breakBarProgress: "Nix' breekbalk: nog {remaining} van 100 treffers.", breakBarEmpty: "Nix' breekbalk is leeg.", breakBarHit: "De balk breekt! Nix krijgt {bonus} extra schade.",
+          remaining: "Nix' aanval is voorbij. Nix heeft {hp} / {max} HP. {name} begint.",
+          readyAttack: "{name} maakt {weapon} klaar. Stop de aanwijzer in het groen!", timingHint: "Druk op spatie of klik op SLAAN in het groen.",
+          timingTitle: "{name}: {weapon} — STOP IN HET GROEN", timingLabel: "Stop de bewegende aanwijzer in het groene vlak voor een sterkere aanval", strike: "SPATIE / A / KLIK OM TE SLAAN",
+          perfect: "PERFECT", great: "GEWELDIG", good: "GOED", miss: "MIS", attackResult: "{name} gebruikt {weapon} — {rating}! {damage} schade.",
+          hpLeft: "{result} Nix heeft nog {hp} HP.", nextTurn: "{result} {name}, jij bent aan de beurt!", guideSuperTitle: "TP EN SUPERAANVALLEN", guideSuperText: "Het team deelt een TP-balk. Elke aanval geeft 15 TP en elke verdediging 10 TP. Houd bij 100 TP VECHT ingedrukt (knop, toets 1 of kruisje / A) voor een superaanval. Kort drukken is nog een gewone aanval. Pompai geneest het hele team volledig. C.Electro slaat 10 keer en je timet elke balk. Skely verdubbelt de aanvalsschade van het team in deze ronde en de 2 rondes erna.", holdTag: "HOUD VAST", superReady: "HOUD VECHT VAST!", buffTag: "AANVAL x2", superHeal: "{name} geneest het hele team!", superQueued: "{name} bereidt 10 slagen voor!", superBuff: "{name} verdubbelt de aanval van het team!", superResult: "De superaanval van {name} doet {damage} schade!", attackQueued: "{name} gaat aanvallen.", braces: "{name} verdedigt. De ontvangen schade wordt deze ronde gehalveerd.",
+          noHealing: "Niemand heeft genezing nodig. Het item is niet gebruikt.", recover: "{name} krijgt {hp} HP terug.",
+          partyHealed: "{item} herstelt HP: {healed}.", fullHp: "{name} heeft al maximale HP. De snack is niet gebruikt.",
+          snackEaten: "{name} eet {item} en krijgt {hp} HP terug.", itemDamage: "{name} gebruikt {item}. Nix krijgt {damage} schade.", itemUsed: "{item} gebruikt.",
+          defendedHit: "{name} verdedigde en kreeg {damage} schade (gehalveerd)!", hit: "{name} kreeg {damage} schade!",
+          lostEnding: "DE STERREN DOVEN", lostMessage: "Nix laat de handen zakken. Misschien is morgen beter.", tryAgain: "OPNIEUW PROBEREN",
+          defendTag: "VERD", roundLabel: "RONDE {round}",
+          debugTitle: "DEBUGMENU", debugHelp: "Omhoog / omlaag: kies · Links / rechts: ±1 · L1 / R1: ±100 · Kruisje: toepassen · Rondje: annuleren",
+          debugRound: "Ronde", debugBoss: "Nix HP", debugApply: "TOEPASSEN", debugCancel: "ANNULEREN",
+          debugInvalid: "Vul gehele getallen binnen de grenzen in. Ten minste één vriend moet HP hebben."
+        },
+        ar: {
+          title: "نيكس محرك الدمى", discuss: "نيكس", eyebrow: "حكاية صغيرة غريبة", subtitle: "ثلاثة أصدقاء. معركة مثيرة في الحفرة.", encounter: "المواجهة 01",
+          guideTitle: "دليل الأرواح", guideRedTitle: "الروح الحمراء", guideRedText: "الجاذبية تبقيك على الأرض! تحرك يميناً ويساراً للمراوغة، واقفز بالسهم العلوي أو W أو المسافة أو × / A أو زر الأعلى. اضغط مدة أطول لتقفز أعلى.",
+          guideYellowTitle: "الروح الصفراء", guideYellowText: "الروح الصفراء على الأرض أيضاً: اقفز بالسهم العلوي أو W أو زر الأعلى أو × / A على يد التحكم. تحرك واضغط مطولاً على المسافة أو L1 / L2 / R1 / R2 أو زر الإطلاق للشحن، ثم اتركه لإطلاق النار للأعلى على المقذوفات أو نيكس. الوميض الأبيض يعني اكتمال الشحن. تحسب الإصابة العادية نقطة واحدة في شريط نيكس ذي 100 نقطة، وتحسب الإصابة المشحونة بالكامل 10 نقاط. تبقى الروح صفراء حتى يفرغ الشريط.",
+          guideStart: "ابدأ المعركة",
+          controls: "الاختيار: 1–3 أو انقر على أمر · المراوغة: يمين / يسار، والقفز بالأعلى", controllerHint: "يد التحكم: الأسهم أو العصا اليسرى للحركة · A / × للتأكيد أو الضرب · B / ○ للعودة",
+          controllerOn: "يد التحكم: مفعلة", controllerOff: "يد التحكم: معطلة", controllerLabel: "التحكم بيد اللعب",
+          controllerPress: "انقر على اللعبة واضغط زراً في يد التحكم للاتصال.", controllerSecure: "تحتاج يد التحكم إلى HTTPS أو localhost أو ملف محلي.",
+          controllerUnsupported: "هذا المتصفح لا يدعم يد التحكم.", controllerBlocked: "المتصفح أو إعدادات الصفحة تمنع استخدام يد التحكم.",
+          controllerConnected: "يد التحكم متصلة: {id}", controllerLayout: "تخطيط يد التحكم غير مدعوم: {id}",
+          canvasLabel: "معركة بكسلية في حفرة عميقة. استخدم الأسهم أو WASD للمراوغة. عندما تصبح الروح صفراء اضغط المسافة واتركها للإطلاق للأعلى.",
+          battleControls: "أوامر المعركة", dodgeControls: "أزرار المراوغة", bossHealth: "صحة نيكس", up: "أعلى", down: "أسفل", left: "يسار", right: "يمين",
+          names: ["بومباي", "C.ELECTRO", "سكيلي"], weapons: ["عصا سحرية خشبية", "شرارة نجمة", "سيف العنصر"],
+          itemNames: ["وجبة بومباي", "وجبة إلكترو", "وجبة سكيلي", "فستق"],
+          itemEffects: ["تعيد حتى 10 نقاط صحة لبومباي أو 85 لـ C.Electro أو 90 لسكيلي.", "تعيد حتى 75 نقطة صحة لبومباي أو 10 لـ C.Electro أو 80 لسكيلي.", "تعيد حتى 75 نقطة صحة لبومباي أو 80 لـ C.Electro أو 10 لسكيلي.", "تعيد حتى 50 نقطة صحة لأي صديق."],
+          attackNames: ["وابل النجوم", "هجوم جانبي", "مطاردة المذنبات", "ستارة النجوم", "شفرات الظل", "الشفرات المتقاطعة", "إطلاق النار", "الروح الصفراء"],
+          attackDescriptions: ["تتساقط النجوم من الأعلى!", "تتدحرج النجوم على الأرض. اقفز فوقها!", "تستهدف المذنبات قلبك. واصل الحركة!", "تتساقط صفوف النجوم وفيها فجوة متحركة!", "تتساقط شفرات الظل في مسارات متغيرة!", "تعبر الشفرات الساحة من الجانبين وتتقاطع!", "يدور مسدس حول الساحة ويطلق النار نحو المركز!", "يحوّل سيف أصفر روحك حتى يفرغ شريط نيكس! أطلق للأعلى على المقذوفات أو نيكس. اضغط مطولاً ثم اترك الزر لطلقة أكبر!"],
+          fight: "قاتل", item: "أداة", defend: "دافع", back: "رجوع", undo: "تراجع", undoDone: "تم التراجع عن حركة {name}. اختر حركة أخرى.", items: "الأدوات", availableItems: "الأدوات المتاحة",
+          emptyBag: "حقيبتك فارغة.", noItems: "لم تتبق أدوات.", browse: "مرر أو استخدم ↑ و↓ للتصفح. انقر على أداة أو اضغط رقمها لاختيارها.",
+          itemDescription: "يظهر وصف أسفل الأداة المحددة.", chooseAction: "اختر أمراً لهذا الدور.", turn: "دور {name}",
+          initial: "اختر أمراً لبومباي. يأخذ كل صديق دوره قبل أن يهاجم نيكس.",
+          snackChoose: "اختر بومباي لاستعادة حتى 10 نقاط صحة أو C.Electro لاستعادة حتى 85 أو سكيلي لاستعادة حتى 90.", snackHint: "اختر من سيأكل الوجبة أو ارجع.",
+          wonEnding: "يهرب نيكس في الليل", wonStatus: "عاد الهدوء إلى الحفرة.", won: "لقد فزت",
+          wonMessage: "يتراجع نيكس. يحتفل الأصدقاء بانتصارهم بقبضة صغيرة.", playAgain: "العب مجدداً", dodgeStars: "راوغ!",
+          slowShotName: "اللهب البطيء", slowShotDescription: "لهب أسود بطيء ينجرف نحو المكان الذي تقف فيه. ابتعد عن مساره!", scytheName: "المنجل",scytheDescription: "منجل يشق نصف الساحة. ابتعد عن علامة التعجب!", dodgeFor: "{attack}: راوغ لمدة 6 ثوانٍ!",hardWarning: "هجمات نيكس أصبحت أسرع بكثير!", roundChoice: "الجولة {round}: اختر حركتك التالية.", roundTurn: "الجولة {round}: دور {name}.",
+          shootFor: "تحرك أثناء الضغط على المسافة أو L1 / L2 / R1 / R2 أو زر الإطلاق، ثم اتركه. الوميض الأبيض يعني 10 ضربات؛ إفراغ الشريط يسبب 500 ضرر إضافي مرة واحدة!", shoot: "إطلاق", shotHit: "تُلحق طلقتك {damage} نقطة ضرر بنيكس!",
+          breakBarProgress: "شريط نيكس: تبقت {remaining} من 100 ضربة.", breakBarEmpty: "شريط نيكس فارغ.", breakBarHit: "تحطم الشريط! يتلقى نيكس {bonus} نقطة ضرر إضافية.",
+          remaining: "ينتهي هجوم نيكس. صحته \u2066{hp} / {max}\u2069. يبدأ {name} الدور.",
+          readyAttack: "يجهز {name} هجوم {weapon}. أوقف المؤشر في المنطقة الخضراء!", timingHint: "اضغط المسافة أو انقر على الضرب في المنطقة الخضراء.",
+          timingTitle: "{name}: {weapon} — أوقف المؤشر في الأخضر", timingLabel: "أوقف المؤشر المتحرك في المنطقة الخضراء لضربة أقوى", strike: "المسافة / A / انقر للضرب",
+          perfect: "مثالي", great: "رائع", good: "جيد", miss: "أخطأت", attackResult: "هجوم {name} ({weapon}) — {rating}! الضرر {damage}.",
+          hpLeft: "{result} بقيت لنيكس {hp} نقطة صحة.", nextTurn: "{result} حان دور {name}!", guideSuperTitle: "نقاط TP والحركات الخارقة", guideSuperText: "للفريق شريط TP مشترك. كل هجوم يمنح 15 وكل دفاع يمنح 10. عند 100 اضغط مطولاً على قاتل (الزر أو المفتاح 1 أو × / A) لاستخدام حركة خارقة. الضغطة القصيرة هجوم عادي. بومباي يشفي الفريق كله تماماً. C.Electro يضرب 10 مرات وتوقّت كل شريط. سكيلي يضاعف ضرر هجوم الفريق في هذه الجولة والجولتين التاليتين.", holdTag: "اضغط مطولاً", superReady: "اضغط مطولاً على قاتل!", buffTag: "الهجوم x2", superHeal: "{name} يشفي الفريق كله!", superQueued: "{name} يجهز 10 ضربات!", superBuff: "{name} يضاعف هجوم الفريق!", superResult: "حركة {name} الخارقة تسبب {damage} ضرراً!", attackQueued: "سيهاجم {name}.", braces: "يتأهب {name} للدفاع. ينخفض الضرر الوارد إلى النصف في هذه الجولة.",
+          noHealing: "لا يحتاج أحد للشفاء. لم تُستخدم الأداة.", recover: "يستعيد {name} {hp} نقطة صحة.",
+          partyHealed: "تعيد {item} الصحة: {healed}.", fullHp: "صحة {name} ممتلئة بالفعل. لم تُستخدم الوجبة.",
+          snackEaten: "يأكل {name} {item} ويستعيد {hp} نقطة صحة.", itemDamage: "يستخدم {name} {item}. يتلقى نيكس {damage} نقطة ضرر.", itemUsed: "تم استخدام {item}.",
+          defendedHit: "دافع {name} وتلقى {damage} نقطة ضرر (نصف الضرر)!", hit: "تلقى {name} {damage} نقطة ضرر!",
+          lostEnding: "تنطفئ النجوم", lostMessage: "يخفض نيكس يديه. ربما يكون الغد أفضل.", tryAgain: "حاول مجدداً",
+          defendTag: "دفاع", roundLabel: "الجولة {round}",
+          debugTitle: "قائمة الاختبار", debugHelp: "أعلى / أسفل: اختر · يسار / يمين: ±1 · L1 / R1: ±100 · ×: تطبيق · ○: إلغاء",
+          debugRound: "الجولة", debugBoss: "صحة نيكس", debugApply: "تطبيق", debugCancel: "إلغاء",
+          debugInvalid: "أدخل أعداداً صحيحة ضمن الحدود. يجب أن يملك صديق واحد على الأقل نقاط صحة."
+        }
+      };
+      let language = "en";
+      let titleIndex = 0;
+      // Nix's ink attacks: [name, description] in each language, and time between waves.
+      const inkAttacks = {
+        intervals: [380, 850, 1000, 1300, 1100, 1700, 1500],
+        en: [["INK DRIP", "Ink drips gather above, then fall. Step aside!"], ["BOUNCING SHELLS", "Shells bounce across the floor. Run under or jump over!"], ["QUICK DRAW", "Nix aims at your height. Leave the line before the shot!"], ["INK BOMB", "Ink bombs splash when they land!"], ["RISING SHADOWS", "Shadows shoot up from the marked spots!"], ["SHADOW WALL", "Stay down for a high wall, jump through the gap in the others!"], ["DARK BURST", "Dark orbs explode in every direction!"]],
+        nl: [["INKTDRUPPELS", "Boven vormen zich druppels die vallen. Ga opzij!"], ["STUITERENDE HULZEN", "Hulzen stuiteren over de grond. Ren eronder of spring eroverheen!"], ["SNELSCHOT", "Nix richt op jouw hoogte. Verlaat de lijn voor het schot!"], ["INKTBOM", "Inktbommen spatten uiteen als ze landen!"], ["OPRIJZENDE SCHADUWEN", "Schaduwen schieten omhoog uit de gemarkeerde plekken!"], ["SCHADUWMUUR", "Blijf laag bij een hoge muur, spring bij de andere door de opening!"], ["DUISTERE UITBARSTING", "Donkere bollen ontploffen in alle richtingen!"]],
+        ar: [["قطرات الحبر", "تتجمع قطرات الحبر في الأعلى ثم تسقط. ابتعد!"], ["الأغلفة المرتدة", "ترتد الأغلفة على الأرض. اركض تحتها أو اقفز فوقها!"], ["الطلقة السريعة", "يصوب نيكس على ارتفاعك. ابتعد عن الخط قبل الطلقة!"], ["قنبلة الحبر", "تتناثر قنابل الحبر عند سقوطها!"], ["الظلال الصاعدة", "تنطلق الظلال من الأماكن المحددة!"], ["جدار الظل", "ابق أسفل الجدار العالي، واقفز عبر الفتحة في غيره!"], ["الانفجار المظلم", "تنفجر الكرات المظلمة في كل الاتجاهات!"]]
+      };
+      function t(key, values = {}) {
+        const text = translations[language][key];
+        if (typeof text !== "string") throw new Error(`Missing translation: ${language}.${key}`);
+        return text.replace(/\{(\w+)\}/g, (match, name) => {
+          if (!(name in values)) throw new Error(`Missing translation value: ${key}.${name}`);
+          return values[name];
+        });
+      }
+      const keys = new Set();
+      let controllerEnabled = true;
+      let gamepadSyncInputs = false;
+      let gamepadIndex = -1;
+      let gamepadInputs = new Set();
+      let gamepadActivity = new Map();
+      let gamepadX = 0;
+      let gamepadY = 0;
+      let gamepadMenuIndex = 0;
+      let debugHoldStart = null;
+      let debugHoldTriggered = false;
+      let debugOpen = false;
+      let debugInputs = [];
+      let debugInputIndex = 0;
+      let debugPreviousFocus = null;
+      const width = canvas.width;
+      const height = canvas.height;
+      const discussImage = new Image();
+      discussImage.src = "nix.png";
+      discussImage.onerror = () => console.error("Could not load nix.png");
+      const skelyImage = new Image();
+      skelyImage.src = "skely.png";
+      skelyImage.onerror = () => console.error("Could not load skely.png");
+      const skelyAlternateImage = new Image();
+      skelyAlternateImage.src = "skely-idle-2.png";
+      skelyAlternateImage.onerror = () => console.error("Could not load skely-idle-2.png");
+      const skelyAttackImage = new Image();
+      skelyAttackImage.src = "skely-attack.png";
+      skelyAttackImage.onerror = () => console.error("Could not load skely-attack.png");
+      const skelyItemImage = new Image();
+      skelyItemImage.src = "skely-item.png";
+      skelyItemImage.onerror = () => console.error("Could not load skely-item.png");
+      const skelyDefendImage = new Image();
+      skelyDefendImage.src = "skely-defend.png";
+      skelyDefendImage.onerror = () => console.error("Could not load skely-defend.png");
+      const lumaImage = new Image();
+      lumaImage.src = "luma.png";
+      lumaImage.onerror = () => console.error("Could not load luma.png");
+      const lumaAttackImage = new Image();
+      lumaAttackImage.src = "luma-attack.png";
+      lumaAttackImage.onerror = () => console.error("Could not load luma-attack.png");
+      const lumaDefendImage = new Image();
+      lumaDefendImage.src = "luma-defend.png";
+      lumaDefendImage.onerror = () => console.error("Could not load luma-defend.png");
+      const lumaItemImage = new Image();
+      lumaItemImage.src = "luma-item.png";
+      lumaItemImage.onerror = () => console.error("Could not load luma-item.png");
+      const pompaiImages = {
+        idle: new Image(),
+        attack: new Image(),
+        item: new Image(),
+        defend: new Image()
+      };
+      Object.entries(pompaiImages).forEach(([pose, image]) => {
+        image.src = pose === "idle" ? "pompai.png" : `pompai-${pose}.png`;
+        image.onerror = () => console.error(`Could not load Pompai's ${pose} pose`);
+      });
+      const palette = {
+        ".": null, "k": "#202033", "p": "#dfb3df", "P": "#a65ca7", "v": "#713d84",
+        "w": "#f8f1e8", "b": "#63d9cc", "B": "#178b91", "D": "#11546e",
+        "c": "#b6f8ef", "y": "#ffe85d", "Y": "#e8b83e", "r": "#ef5474",
+        "R": "#a92e58", "s": "#d99bc0", "S": "#8f467b", "o": "#fff3c1",
+        "f": "#454545", "g": "#07583f", "G": "#14532d", "H": "#1eae50",
+        "m": "#d31252", "O": "#526b4a", "q": "#808080", "x": "#b3b3b3", "W": "#f7f7f7"
+      };
+      const sprites = {
+        pompai: [
+          ".....ffffffffff.....",
+          "....fggggggggggf....",
+          "...fggmmmmmmmmggf...",
+          "..fggmmmmmmmmmmggf..",
+          "...fggmmmmmmmmggf...",
+          "....fggggggggggf....",
+          "....fffWWWWxWfff....",
+          "...ffWWxWWWWWWWWWff...",
+          "..ffWWWWWWWWxWWWWWff..",
+          ".ffWWWWWWWWWWWWWWff.",
+          "ffWWWWWWxWWWWWWWWWff",
+          "ffWWxWWWWWWWxWWWWWff",
+          "ffWWWWWWWWWWWWxWWWff",
+          ".ffWWWWWWWWWWWWWff.",
+          "..ffWWWWxWWWWWWWWff..",
+          "...fffWWWWWWWWfff...",
+          "....ffWWWWWWff....",
+          ".....ffggggff.....",
+          ".....fggggggf.....",
+          ".....fmmmmmmf....."
+        ],
+        moss: [
+          "....PP..PP....",
+          "...pPPPpPPPp...",
+          "..pPPPPPPPPp..",
+          ".ppPwwPPwwPpp.",
+          ".pPPwkwPPkwPPp",
+          "..pPPPPPPPPp..",
+          "...PPPsPPPp...",
+          "..PPPPPPPPP...",
+          ".PPPPPPPPPPPp.",
+          "PPPPPPPPPPPPPp",
+          "PPPPPPPPPPPPPp",
+          ".PPPPPPPPPPPp.",
+          "..PPPPPPPPP...",
+          "...PP...PP....",
+          "..kkk...kkk..."
+        ],
+        luma: [
+          ".....ccccc.....",
+          "....ccccccc....",
+          "...ccccccccc...",
+          "..cccycccccycc..",
+          "..cccwckckwccc..",
+          "...ccccccccc...",
+          "....ccccccc....",
+          "...cbbbbbbbcc...",
+          "..ccbbbbbbbccc..",
+          ".ccbbbbbbbbbbbcc",
+          "ccbbbbbbbbbbbbbcc",
+          "..cbbbbbbbbbbb..",
+          "...bbbb.bbbb....",
+          "..ddddd.ddddd...",
+          ".dddddd.dddddd.."
+        ],
+        skely: [
+          "..........G.........",
+          "......G..GGGG.......",
+          ".....G.GGGGG.G......",
+          "....G........G......",
+          "...G...fffff..G.....",
+          "..G...fWWWWWf.G.....",
+          ".G...fWWWWWWWf.G....",
+          "G...fWWWWWWWWWf....G",
+          "G..fWWWWWqWWWWWf...G",
+          ".G.fWWqqqqqqqWWf...G",
+          "G..fWWWWWqWWWWWf...G",
+          ".G.fWWWWWWWWWWWf...G",
+          "..G.fWWWWWWWWWf..G..",
+          "...G.fWWWWWWWf...G..",
+          "...G...fffff...G....",
+          "....G...ffff...G....",
+          "...G....fGff........",
+          "..G.....fGff........",
+          ".G......fGff........",
+          "..G.....fGff........"
+        ]
+      };
+      const party = [
+        { name: "POMPAI", hp: 300, max: 300, color: "#cb91d9", icon: "✦", attack: "wooden wand", damage: { red: 50, yellow: 65, green: 80 }, defending: false },
+        { name: "C.ELECTRO", hp: 240, max: 240, color: "#ffe45b", icon: "✦", attack: "star spark", damage: { red: 65, yellow: 85, green: 95 }, defending: false },
+        { name: "SKELY", hp: 360, max: 360, color: "#1eae50", icon: "✦", attack: "sword of element", damage: { red: 45, yellow: 55, green: 70 }, defending: false }
+      ];
+      const foe = { hp: 3600, max: 3600 };
+      const inventory = {
+        pompaiSnack: {
+          name: "POMPAI SNACK",
+          quantity: 1,
+          effect: "Heals Pompai by up to 10 HP, C.Electro by up to 85 HP or Skely by up to 90 HP.",
+          type: "snack",
+          heals: [10, 85, 90]
+        },
+        electroSnack: {
+          name: "ELECTRO SNACK",
+          quantity: 1,
+          effect: "Heals Pompai by up to 75 HP, C.Electro by up to 10 HP or Skely by up to 80 HP.",
+          type: "snack",
+          heals: [75, 10, 80]
+        },
+        skelySnack: {
+          name: "SKELY SNACK",
+          quantity: 1,
+          effect: "Heals Pompai by up to 75 HP, C.Electro by up to 80 HP or Skely by up to 10 HP.",
+          type: "snack",
+          heals: [75, 80, 10]
+        },
+        pistache: {
+          name: "PISTACHE",
+          quantity: 3,
+          effect: "Heals any friend by up to 50 HP.",
+          type: "snack",
+          heals: [50, 50, 50]
+        }
+      };
+      let pendingSnackId = "pompaiSnack";
+      const actorsActed = new Set();
+      const actionHistory = [];
+      const pendingAttacks = [];
+      const superCost = 100;
+      const superHits = 10;
+      const superHoldTime = 700;
+      let tp = 0;
+      let attackBuffRounds = 0;
+      let superHit = 0;
+      let superBars = [];
+      const leaveHoldTime = 1500;
+      let leaveHold = 0;
+      let backKeyHeld = false;
+      // Debug option: every attack uses the ten-line bar.
+      let attackAllLines = false;
+      let realSuper = false;
+      const impactDelay = 1000;
+      const impactDuration = 1200;
+      let impact = null;
+      // Hits wait here until everyone has attacked, then they all land together.
+      const teamHits = [];
+      const teamPause = 700;
+      // Where each friend's damage number appears around Nix, in party order.
+      const hitNumberSpots = [[-110, 80], [105, 45], [115, 115]];
+      let superTotal = 0;
+      const superConfirmTime = 1000;
+      const superUseTime = 1800;
+      const superLineGap = .3;
+      const superLineSpeed = .7;
+      // How long each friend still holds their super move pose.
+      const superPoseTimers = [0, 0, 0];
+      let fightHold = null;
+      const arena = { x: 280, y: 140, w: 400, h: 260 };
+      const heart = { x: 480, y: 340, speed: 3.2, invulnerable: 0 };
+      const bullets = [];
+      const playerShots = [];
+      const breakBarMax = 100;
+      let breakBarRemaining = breakBarMax;
+      const enemyAttacks = [
+        { name: "STAR SHOWER", description: "Stars fall from above!", interval: 460, color: "#f5b5e3" },
+        { name: "SIDE SWEEP", description: "Stars roll along the floor. Jump over them!", interval: 1000, color: "#85dfee" },
+        { name: "COMET CHASE", description: "Comets aim at your heart. Keep moving!", interval: 800, color: "#ffe277" },
+        { name: "STAR CURTAIN", description: "Rows of stars fall with a moving gap!", interval: 1100, color: "#d0a6ff" },
+        { name: "SHADOW BLADES", description: "Shadow blades fall in shifting columns!", interval: 900, color: "#bca2ff" },
+        { name: "CROSSING BLADES", description: "Blades cross the arena from opposite sides!", interval: 1000, color: "#9bdcf6" },
+        { name: "GUNFIRE", description: "A gun circles the arena and fires toward the center!", interval: 700, color: "#ffbc6b" },
+        { name: "YELLOW SOUL", description: "Shoot upward at projectiles or Nix!", interval: 460, color: "#f5b5e3" }
+      ];
+      const swordStrikeTime = 1400;
+      const yellowIntro = swordStrikeTime + 300;
+      const maxShotCharge = 30 * 1000 / 60;
+      const fireSources = new Set();
+      let chargeStart = null;
+      let phase = "title";
+      let menuMode = "main";
+      let menuLockRemaining = 0;
+      let actorIndex = 0;
+      let round = 1;
+      // Which red soul attack Nix is using. Picked at random each turn.
+      let attackPick = -1;
+      let yellowSwordTurn = false;
+      let scytheTurn = false;
+      const gravity = .28;
+      const jumpSpeed = 7.8;
+      let slowShotTurn = false;
+      let scytheFirstSide = 0;
+      const scytheWarning = 1200;
+      const scytheStrike = 500;
+      const scytheCycle = 2000;
+      let elapsed = 0;
+      let spawnClock = 0;
+      let attackWave = 0;
+      let timingPosition = 0.05;
+      let timingDirection = 1;
+      let timingCursor = null;
+      let attackPoseIndex = -1;
+      let attackPoseTimer = 0;
+      let itemPoseIndex = -1;
+      let itemPoseTimer = 0;
+      let itemMenuItems = [];
+      let itemMenuButtons = [];
+      let itemMenuSelectedIndex = 0;
+      let nextIncomingTarget = 0;
+      let lastTime = 0;
+      let ending = "";
+
+      function yellowSoulActive() {
+        return round >= enemyAttacks.length && breakBarRemaining > 0;
+      }
+
+      function yellowSoulVisible() {
+        return phase === "dodge" && yellowSoulActive() &&
+          (!yellowSwordTurn || elapsed >= swordStrikeTime);
+      }
+
+      // Every entry in enemyAttacks except the last one, the yellow soul.
+      function redAttackCount() {
+        return enemyAttacks.length - 1;
+      }
+
+      // Never the same attack twice in a row.
+      function pickAttack() {
+        const total = redAttackCount() + inkAttacks.intervals.length;
+        let pick = Math.floor(Math.random() * (attackPick < 0 ? total : total - 1));
+        if (attackPick >= 0 && pick >= attackPick) pick++;
+        attackPick = pick;
+      }
+
+      function currentAttack() {
+        if (scytheTurn) return { name: t("scytheName"), description: t("scytheDescription"), interval: 1000, color: "#000000" };
+        if (slowShotTurn) {
+          return {
+            name: yellowSwordTurn ? enemyAttacks[enemyAttacks.length - 1].name : t("slowShotName"),
+            description: yellowSwordTurn ? enemyAttacks[enemyAttacks.length - 1].description : t("slowShotDescription"),
+            interval: 450,
+            color: "#000000"
+          };
+        }
+        if (yellowSwordTurn) return enemyAttacks[enemyAttacks.length - 1];
+        const ink = attackPick - redAttackCount();
+        if (ink < 0) return enemyAttacks[attackPick];
+        const [name, description] = inkAttacks[language][ink];
+        return { name, description, interval: inkAttacks.intervals[ink], color: "#000000" };
+      }
+
+      function say(who, text) {
+        speaker.textContent = who;
+        message.textContent = text;
+        announcement.textContent = text;
+      }
+
+      function selectTitleIndex(index) {
+        const buttons = titleItems();
+        titleIndex = (index + buttons.length) % buttons.length;
+        if (buttons[titleIndex] !== newFileButton) cancelNewFile();
+        document.querySelectorAll("#title-screen button").forEach(button => button.classList.remove("selected"));
+        buttons.forEach((button, buttonIndex) => button.classList.toggle("selected", buttonIndex === titleIndex));
+      }
+
+      // The main menu shows START, TUTORIAL and SHOP; START swaps them for the languages.
+      function showLanguageChoice(choosing) {
+        startButton.hidden = choosing;
+        newFileButton.hidden = choosing;
+        settingsButton.hidden = choosing;
+        tutorialToggle.hidden = choosing;
+        shopButton.hidden = choosing;
+        languageButtons.forEach(button => { button.hidden = !choosing; });
+        languageBack.hidden = !choosing;
+        document.getElementById("language-prompt").hidden = !choosing;
+        selectTitleIndex(0);
+        titleItems()[0].focus();
+      }
+
+      function showSoulGuide(selectedLanguage) {
+        language = selectedLanguage;
+        document.documentElement.lang = language;
+        document.title = t("title");
+        soulGuide.dir = language === "ar" ? "rtl" : "ltr";
+        document.getElementById("guide-title").textContent = t("guideTitle");
+        document.getElementById("guide-red-title").textContent = t("guideRedTitle");
+        document.getElementById("guide-red-text").textContent = t("guideRedText");
+        document.getElementById("guide-yellow-title").textContent = t("guideYellowTitle");
+        document.getElementById("guide-yellow-text").textContent = t("guideYellowText");
+        document.getElementById("guide-super-title").textContent = t("guideSuperTitle");
+        document.getElementById("guide-super-text").textContent = t("guideSuperText");
+        guideStart.textContent = t("guideStart");
+        titleScreen.hidden = true;
+        soulGuide.hidden = false;
+        phase = "guide";
+        guideStart.focus();
+      }
+
+      function startGame(selectedLanguage) {
+        language = selectedLanguage;
+        const translation = translations[language];
+        document.documentElement.lang = language;
+        document.title = t("title");
+        document.getElementById("game-title").textContent = t("title");
+        document.querySelector(".eyebrow").textContent = t("eyebrow");
+        document.querySelector(".subtitle").textContent = t("subtitle");
+        document.getElementById("encounter").textContent = t("encounter");
+        document.getElementById("controls-hint").textContent = t("controls");
+        controllerHint.textContent = t("controllerHint");
+        controllerStatus.textContent = t("controllerPress");
+        controllerToggle.textContent = t(controllerEnabled ? "controllerOn" : "controllerOff");
+        controllerToggle.setAttribute("aria-label", t("controllerLabel"));
+        canvas.setAttribute("aria-label", t("canvasLabel"));
+        document.querySelector(".battle-ui").setAttribute("aria-label", t("battleControls"));
+        document.querySelector(".touch-controls").setAttribute("aria-label", t("dodgeControls"));
+        bossHealth.setAttribute("aria-label", t("bossHealth"));
+        document.querySelectorAll("[data-dir]").forEach(button => button.setAttribute("aria-label", t(button.dataset.dir)));
+        shootTouch.textContent = t("shoot");
+        shootTouch.setAttribute("aria-label", t("shootFor"));
+        const direction = language === "ar" ? "rtl" : "ltr";
+        document.querySelector(".text-box").dir = direction;
+        document.querySelector(".below").dir = direction;
+        party.forEach((member, index) => {
+          member.name = translation.names[index];
+          member.attack = translation.weapons[index];
+        });
+        Object.values(inventory).forEach((item, index) => {
+          item.name = translation.itemNames[index];
+          item.effect = translation.itemEffects[index];
+        });
+        enemyAttacks.forEach((attack, index) => {
+          attack.name = translation.attackNames[index];
+          attack.description = translation.attackDescriptions[index];
+        });
+        titleScreen.hidden = true;
+        soulGuide.hidden = true;
+        game.hidden = false;
+        enemyHealth.hidden = language !== "ar";
+        updateEnemyHealth();
+        updateBreakBarStatus();
+        phase = "menu";
+        keys.clear();
+        setMainMenu();
+        say(t("turn", { name: party[0].name }), t("initial"));
+        status.textContent = t("roundTurn", { round, name: party[0].name });
+        commandBox.querySelector(".command").focus();
+      }
+
+      function updateEnemyHealth() {
+        const value = `${foe.hp} / ${foe.max}`;
+        enemyHealthValue.textContent = value;
+        bossHealthValue.textContent = value;
+        bossHealthFill.style.width = `${100 * foe.hp / foe.max}%`;
+        bossHealth.setAttribute("aria-valuemax", String(foe.max));
+        bossHealth.setAttribute("aria-valuenow", String(foe.hp));
+        bossHealth.setAttribute("aria-valuetext", value);
+      }
+
+      function updateBreakBarStatus() {
+        breakBarStatus.textContent = breakBarRemaining > 0
+          ? t("breakBarProgress", { remaining: breakBarRemaining })
+          : t("breakBarEmpty");
+      }
+
+      function openDebugMenu() {
+        cancelCharge();
+        debugOpen = true;
+        debugPreviousFocus = document.activeElement;
+        Array.from(game.children).forEach(element => {
+          if (element !== debugOverlay) element.inert = true;
+        });
+        debugOverlay.hidden = false;
+        debugForm.dir = language === "ar" ? "rtl" : "ltr";
+        document.getElementById("debug-title").textContent = t("debugTitle");
+        document.getElementById("debug-help").textContent = t("debugHelp");
+        document.getElementById("debug-apply").textContent = t("debugApply");
+        document.getElementById("debug-cancel").textContent = t("debugCancel");
+        debugError.hidden = true;
+        debugFields.replaceChildren();
+        const fields = [
+          { label: t("debugRound"), value: round, min: 1, max: 1000000 },
+          { label: t("debugBoss"), value: foe.hp, min: 1, max: foe.max },
+          ...party.map(member => ({ label: `${member.name} HP`, value: member.hp, min: 0, max: member.max })),
+          { label: "TP %", value: tp, min: 0, max: superCost },
+          { label: "SKELY BUFF", value: attackBuffRounds > 0 ? 1 : 0, min: 0, max: 1, toggle: true },
+          { label: "ELECTRO ATTACK ALL", value: attackAllLines ? 1 : 0, min: 0, max: 1, toggle: true }
+        ];
+        debugInputs = fields.map(field => {
+          if (field.toggle) {
+            const button = createDebugToggle(field);
+            debugFields.appendChild(button);
+            return button;
+          }
+          const label = document.createElement("label");
+          const text = document.createElement("span");
+          text.textContent = `${field.label} (${field.min}–${field.max})`;
+          const input = document.createElement("input");
+          input.type = "number";
+          input.min = field.min;
+          input.max = field.max;
+          input.step = "1";
+          input.value = field.value;
+          input.addEventListener("focus", () => { debugInputIndex = debugInputs.indexOf(input); });
+          label.append(text, input);
+          debugFields.appendChild(label);
+          return input;
+        });
+        debugInputIndex = 0;
+        debugInputs[0].focus();
+      }
+
+      // An on/off button that carries value, min and max like the number fields do.
+      function createDebugToggle(field) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "debug-toggle";
+        button.min = field.min;
+        button.max = field.max;
+        button.value = String(field.value);
+        showDebugToggle(button, field.label);
+        button.dataset.label = field.label;
+        button.addEventListener("click", () => {
+          button.value = button.value === "1" ? "0" : "1";
+          showDebugToggle(button, field.label);
+        });
+        button.addEventListener("focus", () => { debugInputIndex = debugInputs.indexOf(button); });
+        return button;
+      }
+
+      function showDebugToggle(button, label) {
+        const on = button.value === "1";
+        button.textContent = `${label}: ${on ? "ON" : "OFF"}`;
+        button.setAttribute("aria-pressed", String(on));
+      }
+
+      function closeDebugMenu() {
+        debugOpen = false;
+        debugOverlay.hidden = true;
+        Array.from(game.children).forEach(element => { element.inert = false; });
+        keys.clear();
+        if (debugPreviousFocus && debugPreviousFocus.isConnected) debugPreviousFocus.focus();
+      }
+
+      function applyDebugMenu() {
+        const values = debugInputs.map(input => Number(input.value));
+        if (debugInputs.some((input, index) => input.value === "" || !Number.isInteger(values[index]) ||
+            values[index] < Number(input.min) || values[index] > Number(input.max)) ||
+            values.slice(2, 2 + party.length).every(value => value === 0)) {
+          debugError.textContent = t("debugInvalid");
+          debugError.hidden = false;
+          return;
+        }
+        round = values[0];
+        foe.hp = values[1];
+        party.forEach((member, index) => {
+          member.hp = values[index + 2];
+          member.defending = false;
+        });
+        tp = values[2 + party.length];
+        updateEnemyHealth();
+        bullets.length = 0;
+        playerShots.length = 0;
+        shootTouch.hidden = true;
+        cancelCharge();
+        menuLockRemaining = 0;
+        actorsActed.clear();
+        actionHistory.length = 0;
+        pendingAttacks.length = 0;
+        // Turning the buff on gives a full buff; one that is already running keeps its remaining rounds.
+        attackBuffRounds = values[3 + party.length] ? attackBuffRounds || 3 : 0;
+        attackAllLines = values[4 + party.length] === 1;
+        superPoseTimers.fill(0);
+        impact = null;
+        teamHits.length = 0;
+        superBars = [];
+        bossHealth.classList.remove("hit");
+        actorIndex = party.findIndex(member => member.hp > 0);
+        attackPoseIndex = -1;
+        attackPoseTimer = 0;
+        itemPoseIndex = -1;
+        itemPoseTimer = 0;
+        ending = "";
+        phase = "menu";
+        closeDebugMenu();
+        setMainMenu();
+        say(t("turn", { name: party[actorIndex].name }), t("chooseAction"));
+        status.textContent = t("roundTurn", { round, name: party[actorIndex].name });
+      }
+
+      function rect(x, y, w, h, color) {
+        ctx.fillStyle = color;
+        ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+      }
+
+      function drawPit() {
+        const depth = ctx.createLinearGradient(0, 0, 0, 430);
+        depth.addColorStop(0, "#705d70");
+        depth.addColorStop(.48, "#413449");
+        depth.addColorStop(1, "#14121f");
+        ctx.fillStyle = depth;
+        ctx.fillRect(0, 0, width, 430);
+        ctx.fillStyle = "#24202f";
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(230, 0);
+        ctx.lineTo(230, 55);
+        ctx.lineTo(202, 55);
+        ctx.lineTo(202, 113);
+        ctx.lineTo(166, 113);
+        ctx.lineTo(166, 186);
+        ctx.lineTo(131, 186);
+        ctx.lineTo(131, 251);
+        ctx.lineTo(96, 251);
+        ctx.lineTo(96, 340);
+        ctx.lineTo(56, 340);
+        ctx.lineTo(56, 430);
+        ctx.lineTo(0, 430);
+        ctx.closePath();
+        ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(960, 0);
+        ctx.lineTo(730, 0);
+        ctx.lineTo(730, 55);
+        ctx.lineTo(758, 55);
+        ctx.lineTo(758, 113);
+        ctx.lineTo(794, 113);
+        ctx.lineTo(794, 186);
+        ctx.lineTo(829, 186);
+        ctx.lineTo(829, 251);
+        ctx.lineTo(864, 251);
+        ctx.lineTo(864, 340);
+        ctx.lineTo(904, 340);
+        ctx.lineTo(904, 430);
+        ctx.lineTo(960, 430);
+        ctx.closePath();
+        ctx.fill();
+        for (let i = 0; i < 5; i++) {
+          const y = 42 + i * 78;
+          const inset = i * 32;
+          rect(0, y, 185 - inset, 5, "#4a3c4c");
+          rect(775 + inset, y, 185 - inset, 5, "#4a3c4c");
+          rect(18 + i * 13, y + 17, 44, 3, "#393140");
+          rect(898 - i * 13, y + 17, 44, 3, "#393140");
+        }
+        for (let i = 0; i < 5; i++) {
+          rect(292 + i * 22, 234 + i * 37, 376 - i * 44, 3, "#ffffff0b");
+        }
+      }
+
+      function drawSprite(name, centerX, topY, scale, time, bob, widthScale = 1) {
+        const rows = sprites[name];
+        const maxWidth = Math.max(...rows.map(row => row.length));
+        const bounce = bob ? Math.sin(time / 180) * 4 : 0;
+        const pixelWidth = scale * widthScale;
+        rows.forEach((row, rowIndex) => {
+          const left = centerX - maxWidth * pixelWidth / 2 + (maxWidth - row.length) * pixelWidth / 2;
+          for (let col = 0; col < row.length; col++) {
+            const color = palette[row[col]];
+            if (color) rect(left + col * pixelWidth, topY + bounce + rowIndex * scale, pixelWidth, scale, color);
+          }
+        });
+      }
+
+      function drawPompaiAttack(centerX, topY, scale, time) {
+        drawPompaiPose("attack", centerX, topY, scale);
+      }
+
+      function drawPompaiItem(centerX, topY, scale, time) {
+        drawPompaiPose("item", centerX, topY, scale);
+      }
+
+      function drawPompaiDefend(centerX, topY, scale, time) {
+        drawPompaiPose("defend", centerX, topY, scale);
+      }
+
+      function drawPompaiPose(pose, centerX, topY, scale) {
+        const image = pompaiImages[pose];
+        if (!image.complete || !image.naturalWidth) return;
+        const destinationWidth = 20 * scale;
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(
+          image,
+          Math.round(centerX - destinationWidth / 2),
+          Math.round(topY),
+          destinationWidth,
+          destinationWidth
+        );
+      }
+
+      function discussPosition(time) {
+        return { x: 485 + Math.sin(time / 650) * 30, y: 52 + Math.sin(time / 325) * 10 };
+      }
+
+      function drawDiscuss(time) {
+        const { x, y } = discussPosition(time);
+        if (discussImage.complete && discussImage.naturalWidth) {
+          ctx.imageSmoothingEnabled = false;
+          const progress = impactProgress();
+          ctx.save();
+          if (progress !== null) {
+            const strength = Math.max(0, 1 - progress * 1.6);
+            ctx.translate(Math.sin(impact.time / 22) * 12 * strength, 0);
+            if (strength > 0 && Math.floor(impact.time / 90) % 2 === 0) {
+              ctx.shadowColor = "#ff3040";
+              ctx.shadowBlur = 35;
+              ctx.drawImage(discussImage, Math.round(x - 73), Math.round(y), 147, 147);
+            }
+          }
+          ctx.drawImage(discussImage, Math.round(x - 73), Math.round(y), 147, 147);
+          ctx.restore();
+          if (progress !== null) {
+            ctx.save();
+            ctx.direction = "ltr";
+            ctx.textAlign = "center";
+            ctx.font = "bold 38px 'Trebuchet MS', sans-serif";
+            ctx.lineWidth = 5;
+            ctx.strokeStyle = "#1a0710";
+            for (const hit of teamHits) {
+              const [dx, dy] = hitNumberSpots[hit.actor];
+              ctx.fillStyle = party[hit.actor].color;
+              ctx.strokeText(`-${hit.damage}`, x + dx, y + dy - progress * 45);
+              ctx.fillText(`-${hit.damage}`, x + dx, y + dy - progress * 45);
+            }
+            ctx.restore();
+          }
+        }
+        if (!yellowSoulVisible()) return;
+        rect(x - 61, y + 148, 122, 11, "#f3eee6");
+        drawBar(x - 59, y + 150,118, 7, breakBarRemaining, breakBarMax, "#65caff");
+        ctx.save();
+        ctx.direction = "ltr";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "top";
+        ctx.font = "bold 11px 'Trebuchet MS', sans-serif";
+        ctx.fillStyle = "#fffaf0";
+        ctx.fillText(`${breakBarRemaining} / ${breakBarMax}`, x, y + 162);
+        ctx.restore();
+      }
+
+      // Gold outline glow around a friend's sprite once their super move is confirmed.
+      // C.Electro keeps it all the way through the 10-hit bar.
+      function superGlowing(index) {
+        return superPoseTimers[index] > superUseTime ||
+          pendingAttacks.some(attack => attack.actor === index && attack.hit > 0) ||
+          ((phase === "timing" || phase === "impact") && realSuper && actorIndex === index);
+      }
+
+      // The canvas shadow follows the sprite's own shape, so the glow sits around its outside.
+      function drawWithGlow(index, time, draw) {
+        ctx.save();
+        if (!superGlowing(index)) {
+          draw();
+          ctx.restore();
+          return;
+        }
+        ctx.shadowColor = "#ffd223";
+        ctx.shadowBlur = 28 + Math.sin(time / 120) * 6;
+        // Repeated draws build up a stronger glow.
+        for (let pass = 0; pass < 3; pass++) draw();
+        ctx.restore();
+      }
+
+      function attackPosing(index) {
+        return (phase === "timing" && actorIndex === index) ||
+          teamHits.some(hit => hit.actor === index) ||
+          (attackPoseIndex === index && attackPoseTimer > 0);
+      }
+
+      function drawParty(time) {
+        drawWithGlow(0, time, () => {
+        if (superPoseTimers[0] > 0) {
+          drawPompaiAttack(160, 270, 8, time);
+        } else if (party[0].defending) {
+          drawPompaiDefend(160, 270, 8, time);
+        } else if (itemPoseIndex === 0 && itemPoseTimer > 0) {
+          drawPompaiItem(160, 270, 8, time);
+        } else if (attackPosing(0)) {
+          drawPompaiAttack(160, 270, 8, time);
+        } else {
+          drawPompaiPose("idle", 160, 270, 8);
+        }
+        });
+        const lumaAttacking = attackPosing(1);
+        const lumaUsingItem = itemPoseIndex === 1 && itemPoseTimer > 0;
+        const currentLumaImage = superPoseTimers[1] > 0 ? lumaAttackImage : party[1].defending ? lumaDefendImage :
+          lumaUsingItem ? lumaItemImage : lumaAttacking ? lumaAttackImage : lumaImage;
+        if (currentLumaImage.complete && currentLumaImage.naturalWidth) {
+          ctx.imageSmoothingEnabled = false;
+          drawWithGlow(1, time, () => ctx.drawImage(currentLumaImage, 400, 270, 160, 160));
+        }
+        const skelyAttacking = attackPosing(2);
+        const skelyUsingItem = itemPoseIndex === 2 && itemPoseTimer > 0;
+        const skelyIdleImage = Math.floor(time / 1000) % 2 === 0 ? skelyImage : skelyAlternateImage;
+        const currentSkelyImage = superPoseTimers[2] > 0 || party[2].defending ? skelyDefendImage :
+          skelyUsingItem ? skelyItemImage : skelyAttacking ? skelyAttackImage : skelyIdleImage;
+        if (currentSkelyImage.complete && currentSkelyImage.naturalWidth) {
+          ctx.imageSmoothingEnabled = false;
+          drawWithGlow(2, time, () => ctx.drawImage(currentSkelyImage, 720, 270, 160, 160));
+        }
+      }
+
+      function drawHeart() {
+        const x = Math.round(heart.x);
+        const y = Math.round(heart.y);
+        const yellow = yellowSoulVisible();
+        const chargeFlash = yellow && shotCharge() === 1 &&
+          Math.floor(Math.max(0, elapsed - chargeStart - maxShotCharge) / 120) % 2 === 0;
+        const color = chargeFlash ? "#ffffff" : heart.invulnerable > 0 && Math.floor(heart.invulnerable / 80) % 2
+          ? "#ffe0e4" : yellow ? "#ffe355" : "#f04462";
+        rect(x - 8, y - 10, 7, 7, color);
+        rect(x + 1, y - 10, 7, 7, color);
+        rect(x - 11, y - 6, 22, 8, color);
+        rect(x - 8, y + 2, 16, 5, color);
+        rect(x - 4, y + 7, 8, 4, color);
+        rect(x - 1, y - 7, 3, 3, chargeFlash ? "#ffffff" : "#ffdce3");
+      }
+
+      function drawSoulSword(color, highlight, guard) {
+        const tip = arena.y - 20 + (heart.y - arena.y + 20) * Math.min(elapsed / swordStrikeTime, 1);
+        rect(heart.x - 3, tip - 49, 6, 42, color);
+        rect(heart.x - 1, tip - 46, 2, 37, highlight);
+        rect(heart.x - 2, tip - 7, 4, 5, color);
+        rect(heart.x - 8, tip - 53, 16, 4, guard);
+        rect(heart.x - 2, tip - 64, 4, 11, "#79664b");
+      }
+
+      // Shows where an ink attack is about to happen. Nothing here can hurt yet.
+      function drawWarning(bullet) {
+        const blink = Math.floor(elapsed / 100) % 2 === 0;
+        if (bullet.warn === "line") {
+          rect(arena.x, bullet.y - 1, arena.w, 2, blink ? "#ff4050aa" : "#ff405044");
+          rect(bullet.vx > 0 ? arena.x : arena.x + arena.w - 12, bullet.y - 6, 12, 12, "#a49aae");
+        } else if (bullet.warn === "column") {
+          rect(bullet.x - 12, arena.y, 24, arena.h, "#ff405018");
+          rect(bullet.x - 12, arena.y + arena.h - 5, 24, 5, blink ? "#ffe66d" : "#ff4050");
+        } else {
+          const size = blink ? 12 : 8;
+          rect(bullet.x - size / 2, bullet.y - size / 2, size, size, "#3fae7a");
+          rect(bullet.x - 3, bullet.y - 3, 6, 6, "#000000");
+        }
+      }
+
+      function drawBullet(bullet) {
+        if (bullet.wait > 0) {
+          drawWarning(bullet);
+          return;
+        }
+        ctx.save();
+        ctx.translate(bullet.x, bullet.y);
+        // Black fire: the head leads and the flame trails behind the direction of travel.
+        ctx.rotate(Math.atan2(bullet.vy, bullet.vx) + Math.PI / 2);
+        const flicker = Math.floor(elapsed / 90 + bullet.x / 20) % 2 === 0 ? -2 : 2;
+        // Dim rim first, so the black flame stands out against the dark box.
+        const rim = bullet.ink ? "#3fae7a" : "#8d849c";
+        rect(-5, -8, 10, 2, rim);
+        rect(-7, -6, 14, 10, rim);
+        rect(-5, 4, 10, 4, rim);
+        rect(-3 + flicker, 8, 6, 4, rim);
+        rect(-1 - flicker, 12, 3, 4, rim);
+        rect(-5, -6, 10, 10, "#000000");
+        rect(-3, 4, 6, 4, "#000000");
+        rect(-1 + flicker, 8, 3, 3, "#000000");
+        rect(-3, -3, 6, 5, "#1b1022");
+        ctx.restore();
+      }
+
+      function gunPosition() {
+        const left = arena.x - 20;
+        const top = arena.y - 20;
+        const right = arena.x + arena.w + 20;
+        const bottom = arena.y + arena.h + 10;
+        const w = right - left;
+        const h = bottom - top;
+        const perimeter = 2 * (w + h);
+        const distance = (w / 2 + elapsed * perimeter / 5000) % perimeter;
+        if (distance < w) return { x: left + distance, y: top };
+        if (distance < w + h) return { x: right, y: top + distance - w };
+        if (distance < 2 * w + h) return { x: right - (distance - w - h), y: bottom };
+        return { x: left, y: bottom - (distance - 2 * w - h) };
+      }
+
+      function gunAim(gun) {
+        const dx = arena.x + arena.w / 2 - gun.x;
+        const dy = arena.y + arena.h / 2 - gun.y;
+        const distance = Math.hypot(dx, dy);
+        return { x: dx / distance, y: dy / distance };
+      }
+
+      function drawGun() {
+        const gun = gunPosition();
+        const aim = gunAim(gun);
+        ctx.save();
+        ctx.translate(gun.x, gun.y);
+        ctx.rotate(Math.atan2(aim.y, aim.x));
+        rect(-18, -10, 21, 20, "#484256");
+        rect(-15, -7, 18, 14, "#a49aae");
+        rect(0, -5, 18, 10, "#6d657b");
+        rect(3, -3, 14, 3, "#b8aebd");
+        rect(17, -6, 5, 12, "#3d394b");
+        rect(-15, 8, 9, 6, "#3d394b");
+        if (attackWave > 0 && spawnClock < 90) {
+          rect(22, -4, 6, 8, "#ffbc6b");
+          rect(26, -2, 5, 4, "#fff5d5");
+        }
+        ctx.restore();
+      }
+
+      function drawBar(x, y, w, h, value, max, color) {
+        rect(x, y, w, h, "#261723");
+        if (value > 0) rect(x, y, w * Math.max(0, value / max), h, color);
+      }
+
+      // The first thing happening right now that has not been explained yet.
+      function nextTutorialTopic() {
+        const menu = phase === "menu";
+        const dodging = phase === "dodge";
+        const yellow = dodging && yellowSoulActive();
+        const topics = [
+          ["menu", menu && menuMode === "main"],
+          ["down", menu && menuMode === "main" && party.some(member => member.hp === 0)],
+          ["superReady", menu && menuMode === "main" && tp >= superCost],
+          ["item", menu && menuMode === "item"],
+          ["timing", phase === "timing" && !superHit],
+          ["superBar", phase === "timing" && superHit > 0],
+          ["scythe", dodging && scytheTurn],
+          ["yellow", yellow && (!yellowSwordTurn || elapsed >= swordStrikeTime)],
+          ["hard", dodging && !yellow && isHardRound()],
+          ["dodge", dodging && !yellow]
+        ];
+        return topics.find(([id, happening]) => happening && !tutorialSeen.has(id))?.[0];
+      }
+
+      function checkTutorial() {
+        if (!tutorialEnabled || tutorialOpen || debugOpen) return;
+        const id = nextTutorialTopic();
+        if (!id) return;
+        tutorialSeen.add(id);
+        tutorialOpen = true;
+        tutorialOpenedAt = performance.now();
+        const [title, text] = tutorialTexts[language][id];
+        tutorialPopup.dir = language === "ar" ? "rtl" : "ltr";
+        document.getElementById("tutorial-title").textContent = title;
+        document.getElementById("tutorial-text").textContent = text;
+        tutorialOk.textContent = tutorialTexts[language].ok;
+        tutorialPopup.hidden = false;
+        keys.clear();
+        cancelCharge();
+        fightHold = null;
+        tutorialOk.focus();
+      }
+
+      function closeTutorial() {
+        // A short delay stops a player who is mashing a button from skipping the text.
+        if (!tutorialOpen || performance.now() - tutorialOpenedAt < 500) return;
+        tutorialOpen = false;
+        tutorialPopup.hidden = true;
+        tutorialOk.blur();
+        keys.clear();
+      }
+
+      function updateLeaveHold(delta) {
+        const inBattle = ["menu", "timing", "impact", "dodge", "won", "lost"].includes(phase);
+        const holding = backKeyHeld || gamepadInputs.has("back");
+        if (!inBattle || !holding || debugOpen || tutorialOpen) {
+          leaveHold = 0;
+          return;
+        }
+        leaveHold += delta;
+        // Reloading goes back to the title screen.
+        if (leaveHold >= leaveHoldTime) {
+          leaveHold = -Infinity;
+          window.location.reload();
+        }
+      }
+
+      function drawLeaveHold() {
+        if (leaveHold <= 250) return;
+        rect(330, 14, 300, 46, "#080910");
+        rect(330, 14, 300, 3, "#f4da78");
+        rect(345, 46, 270 * Math.min(1, leaveHold / leaveHoldTime), 6, "#ff5a5a");
+        ctx.save();
+        ctx.direction = "ltr";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.font = "bold 16px 'Trebuchet MS', sans-serif";
+        ctx.fillStyle = "#fff8de";
+        ctx.fillText(leaveTexts[language], 480, 32, 280);
+        ctx.restore();
+      }
+
+      function updateTpBar() {
+        const full = tp >= superCost;
+        const text = `TP ${tp}/${superCost}${full ? `  \u2605 ${t("superReady")}` : ""}`;
+        const label = document.getElementById("tp-label");
+        if (label.textContent === text) return;
+        label.textContent = text;
+        document.getElementById("tp-fill").style.width = `${tp / superCost * 100}%`;
+        document.getElementById("tp-bar").classList.toggle("full", full);
+      }
+
+      // Little "double attack" logo: a sword with x2, shown beside each name while the buff lasts.
+      function drawBuffBadge(x, centerY) {
+        ctx.save();
+        rect(x, centerY - 12, 44, 23, "#1eae50");
+        rect(x + 2, centerY - 10, 40, 19, "#0c2b18");
+        // Sword blade, guard and handle
+        rect(x + 8, centerY - 8, 3, 11, "#f7f7f7");
+        rect(x + 5, centerY + 2, 9, 2, "#ffe66d");
+        rect(x + 8, centerY + 4, 3, 4, "#b8733f");
+        ctx.direction = "ltr";
+        ctx.textAlign = "left";
+        ctx.textBaseline = "middle";
+        ctx.font = "bold 14px 'Trebuchet MS', sans-serif";
+        ctx.fillStyle = "#fffaf0";
+        ctx.fillText("x2", x + 20, centerY);
+        ctx.restore();
+      }
+
+      function drawHud() {
+        rect(0, 430, width, 110, "#06060a");
+        rect(0, 430, width, 4, "#dfd9ec");
+        const names = [0, 320, 640];
+        party.forEach((member, index) => {
+          const x = names[index];
+          if (index === actorIndex && (phase === "menu" || phase === "timing")) {
+            rect(x + 10, 443, 292, 79, "#ffffff10");
+            rect(x + 10, 443, 292, 3, member.color);
+          }
+          if (index) rect(x, 447, 2, 78, "#322d38");
+          ctx.fillStyle = member.color;
+          ctx.font = "bold 28px 'Trebuchet MS', sans-serif";
+          ctx.textBaseline = "middle";
+          ctx.fillText(member.icon, x + 20, 482);
+          ctx.fillStyle = "#fffaf0";
+          ctx.font = "bold 23px 'Trebuchet MS', sans-serif";
+          ctx.fillText(member.name, x + 72, 472);
+          if (attackBuffRounds > 0) drawBuffBadge(x + 80 + ctx.measureText(member.name).width, 472);
+          ctx.font = "bold 13px 'Trebuchet MS', sans-serif";
+          ctx.fillText("HP", x + 72, 501);
+          ctx.fillStyle = "#f4de71";
+          ctx.font = "bold 16px 'Trebuchet MS', sans-serif";
+          ctx.fillText(`${member.hp} / ${member.max}`, x + 107, 453);
+          if (member.defending) {
+            ctx.fillStyle = "#9ce8ff";
+            ctx.font = "bold 12px 'Trebuchet MS', sans-serif";
+            ctx.fillText(t("defendTag"), x + 259, 453);
+          }
+          drawBar(x + 107, 492, 178, 14, member.hp, member.max, member.color);
+          rect(x + 107, 492, 178, 2, "#ffffff55");
+        });
+        ctx.fillStyle = "#f5f0e2";
+        ctx.font = "bold 11px 'Trebuchet MS', sans-serif";
+        ctx.fillText(t("roundLabel", { round }), 857, 520, 100);
+        if (hitlessMode()) {
+          ctx.fillStyle = "#ff5a5a";
+          ctx.fillText(shopTexts[language].hitlessTag, 857, 533, 100);
+        }
+        if (attackBuffRounds > 0) {
+          ctx.fillStyle = "#1eae50";
+          ctx.fillText(t("buffTag"), 20, 531, 200);
+        }
+      }
+
+      function drawArena() {
+        if (attackPick === 6 && !scytheTurn && !slowShotTurn) drawGun();
+        rect(arena.x - 3, arena.y - 3, arena.w + 6, arena.h + 6, "#f3eee6");
+        rect(arena.x, arena.y, arena.w, arena.h, "#0b0b13");
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(arena.x, arena.y, arena.w, arena.h);
+        ctx.clip();
+        for (const bullet of bullets) drawBullet(bullet);
+        if (scytheTurn) drawScythe();
+        drawHeart();
+        if (yellowSoulActive()) {
+          if (yellowSwordTurn && elapsed < yellowIntro) drawSoulSword("#ffe355", "#fffbe1", "#bd941d");
+          if (chargeStart !== null && elapsed >= chargeStart) {
+            const charge = shotCharge();
+            rect(heart.x - 20, heart.y + 18, 40, 4, "#3d5275");
+            rect(heart.x - 20, heart.y + 18, 40 * charge, 4, "#6edcff");
+          }
+        }
+        ctx.restore();
+        for (const shot of playerShots) {
+          rect(shot.x - shot.radius, shot.y - shot.radius, shot.radius * 2, shot.radius * 2, "#41aaff");
+          rect(shot.x - shot.radius / 2, shot.y - shot.radius / 2, shot.radius, shot.radius, "#c8f4ff");
+        }
+        ctx.fillStyle = "#fff5df";
+        ctx.font = "bold 13px 'Trebuchet MS', sans-serif";
+        const duration = 6000 + (yellowSwordTurn ? yellowIntro : 0);
+        ctx.fillText(`${Math.max(0, Math.ceil((duration - elapsed) / 1000))}`, arena.x + arena.w - 24, arena.y + 17);
+      }
+
+      function draw(time) {
+        const hideBreakBar = !yellowSoulVisible();
+        if (breakBarStatus.hidden !== hideBreakBar) breakBarStatus.hidden = hideBreakBar;
+        ctx.clearRect(0, 0, width, height);
+        drawPit();
+        drawDiscuss(time);
+        drawParty(time);
+        if (phase === "dodge") drawArena();
+        drawHud();
+        drawLeaveHold();
+        if (ending) {
+          rect(245, 180, 470, 72, "#080910");
+          rect(245, 180, 470, 3, "#f4da78");
+          ctx.fillStyle = "#fff8de";
+          ctx.textAlign = "center";
+          ctx.font = "bold 26px 'Trebuchet MS', sans-serif";
+          ctx.fillText(ending, 480, 225, 450);
+          ctx.textAlign = "start";
+        }
+      }
+
+      function drawBackgroundExtension() {
+        if (!background.clientWidth || !background.clientHeight) return;
+        const frame = background.parentElement.getBoundingClientRect();
+        const scene = canvas.getBoundingClientRect();
+        const backgroundWidth = Math.round(frame.width);
+        const backgroundHeight = Math.round(frame.height);
+        if (background.width !== backgroundWidth || background.height !== backgroundHeight) {
+          background.width = backgroundWidth;
+          background.height = backgroundHeight;
+        }
+        const left = scene.left - frame.left;
+        const top = scene.top - frame.top;
+        const right = left + scene.width;
+        backgroundCtx.fillStyle = "#302939";
+        backgroundCtx.fillRect(0, 0, background.width, background.height);
+        backgroundCtx.imageSmoothingEnabled = false;
+        if (left > 0) {
+          backgroundCtx.drawImage(canvas, 0, 0, 1, height, 0, top, left, scene.height);
+        }
+        if (right < frame.width) {
+          backgroundCtx.drawImage(canvas, width - 1, 0, 1, height, right, top, frame.width - right, scene.height);
+        }
+      }
+
+      function createButtons(items) {
+        commandBox.className = "commands";
+        timingCursor = null;
+        gamepadMenuIndex = 0;
+        commandBox.replaceChildren();
+        items.forEach(item => {
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className = "command";
+          button.dir = language === "ar" ? "rtl" : "ltr";
+          button.textContent = item.label;
+          button.disabled = phase === "dodge" || (phase === "menu" && menuLockRemaining > 0);
+          button.addEventListener("click", item.action);
+          commandBox.appendChild(button);
+        });
+        updateGamepadMenuSelection();
+      }
+
+      function updateGamepadMenuSelection() {
+        const buttons = commandBox.querySelectorAll(":scope > .command");
+        buttons.forEach((button, index) => {
+          button.classList.toggle("gamepad-selected", gamepadIndex !== -1 &&
+            (phase === "menu" || phase === "won" || phase === "lost") && index === gamepadMenuIndex);
+        });
+      }
+
+      function selectItemMenuIndex(index, scrollIntoView) {
+        if (!itemMenuItems.length) return;
+        itemMenuSelectedIndex = (index + itemMenuItems.length) % itemMenuItems.length;
+        itemMenuButtons.forEach((button, buttonIndex) => {
+          button.classList.toggle("selected", buttonIndex === itemMenuSelectedIndex);
+          button.setAttribute("aria-current", buttonIndex === itemMenuSelectedIndex ? "true" : "false");
+        });
+        const [, item] = itemMenuItems[itemMenuSelectedIndex];
+        document.getElementById("item-description").textContent = item.effect;
+        if (scrollIntoView) itemMenuButtons[itemMenuSelectedIndex].scrollIntoView({ block: "nearest" });
+      }
+
+      function createItemMenu(items) {
+        commandBox.className = "commands item-menu";
+        timingCursor = null;
+        commandBox.replaceChildren();
+        itemMenuItems = items;
+        itemMenuButtons = [];
+        itemMenuSelectedIndex = 0;
+
+        const list = document.createElement("div");
+        list.className = "item-list";
+        list.setAttribute("role", "group");
+        list.setAttribute("aria-label", t("availableItems"));
+        items.forEach(([id, item], index) => {
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className = "command item-option";
+          button.dir = language === "ar" ? "rtl" : "ltr";
+          button.textContent = `${index + 1}  ${item.name} x${item.quantity}`;
+          button.title = item.effect;
+          button.setAttribute("aria-describedby", "item-description");
+          button.addEventListener("pointerenter", () => selectItemMenuIndex(index, false));
+          button.addEventListener("focus", () => selectItemMenuIndex(index, false));
+          button.addEventListener("click", () => useItem(id));
+          itemMenuButtons.push(button);
+          list.appendChild(button);
+        });
+        list.addEventListener("wheel", event => {
+          if (!itemMenuItems.length || event.deltaY === 0) return;
+          event.preventDefault();
+          selectItemMenuIndex(itemMenuSelectedIndex + (event.deltaY > 0 ? 1 : -1), true);
+        }, { passive: false });
+
+        const description = document.createElement("p");
+        description.className = "item-description";
+        description.dir = language === "ar" ? "rtl" : "ltr";
+        description.id = "item-description";
+        description.textContent = items.length ? "" : t("emptyBag");
+        const back = document.createElement("button");
+        back.type = "button";
+        back.className = "command";
+        back.dir = language === "ar" ? "rtl" : "ltr";
+        back.textContent = `ESC  ${t("back")}`;
+        back.addEventListener("click", closeItemMenu);
+        commandBox.append(list, description, back);
+        if (items.length) selectItemMenuIndex(0, false);
+      }
+
+      function createTimingPanel() {
+        commandBox.className = "commands timing-commands";
+        commandBox.replaceChildren();
+        const panel = document.createElement("div");
+        panel.className = "timing-panel";
+        const title = document.createElement("p");
+        title.className = "timing-title";
+        title.dir = language === "ar" ? "rtl" : "ltr";
+        title.textContent = t("timingTitle", { name: party[actorIndex].name, weapon: party[actorIndex].attack.toUpperCase() });
+        const meter = document.createElement("div");
+        meter.className = "timing-meter";
+        meter.setAttribute("role", "img");
+        meter.setAttribute("aria-label", t("timingLabel"));
+        const createLine = position => {
+          const cursor = document.createElement("span");
+          cursor.className = "timing-cursor";
+          cursor.style.left = `${position * 100}%`;
+          cursor.hidden = position < 0;
+          meter.append(cursor);
+          return cursor;
+        };
+        superBars = [];
+        superTotal = 0;
+        timingCursor = null;
+        if (superHit) {
+          // The lines wait off the left edge and run through the bar one after another.
+          for (let i = 0; i < superHits; i++) {
+            const position = -i * superLineGap;
+            superBars.push({ cursor: createLine(position), position, stopped: false });
+          }
+        } else {
+          timingCursor = createLine(0);
+        }
+        const stop = document.createElement("button");
+        stop.type = "button";
+        stop.className = "command timing-stop";
+        stop.textContent = t("strike");
+        stop.addEventListener("click", event => { if (superHit || event.detail < 2) resolveTiming(); });
+        panel.append(title, meter, stop);
+        commandBox.append(panel);
+      }
+
+      function setMainMenu() {
+        menuMode = "main";
+        fightHold = null;
+        const superReady = tp >= superCost;
+        createButtons([
+          { label: `1  ${t("fight")}${superReady ? ` \u2605 ${t("holdTag")}` : ""}`, action: () => { fightHold = null; fight(); } },
+          { label: `2  ${t("item")}`, action: openItemMenu },
+          { label: `3  ${t("defend")}`, action: defend }
+        ]);
+        commandBox.classList.add("under-actor");
+        commandBox.style.setProperty("--actor", actorIndex);
+        if (!superReady) return;
+        const fightButton = commandBox.querySelector(".command");
+        fightButton.style.touchAction = "none";
+        fightButton.addEventListener("pointerdown", () => startFightHold("pointer"));
+        fightButton.addEventListener("pointerleave", () => { fightHold = null; });
+        fightButton.addEventListener("pointercancel", () => { fightHold = null; });
+        fightButton.addEventListener("contextmenu", event => event.preventDefault());
+      }
+
+      function startFightHold(source) {
+        if (debugOpen || phase !== "menu" || menuMode !== "main" || menuLockRemaining > 0 || tp < superCost) return;
+        fightHold = { source, time: 0 };
+      }
+
+      // Letting go before the hold finishes is a normal attack.
+      function releaseFightHold(source) {
+        if (fightHold?.source !== source) return;
+        fightHold = null;
+        fight();
+      }
+
+      function updateFightHold(delta) {
+        if (!fightHold) return;
+        if (debugOpen || phase !== "menu" || menuMode !== "main") {
+          fightHold = null;
+          return;
+        }
+        fightHold.time += delta;
+        if (fightHold.time < superHoldTime) return;
+        fightHold = null;
+        useSuper();
+      }
+
+      function useSuper() {
+        if (phase !== "menu" || tp < superCost) return;
+        actionHistory.push(captureAction());
+        tp -= superCost;
+        superPoseTimers[actorIndex] = superConfirmTime + superUseTime;
+        const name = party[actorIndex].name;
+        if (actorIndex === 0) {
+          party.forEach(member => { member.hp = member.max; });
+          consumeActorTurn(t("superHeal", { name }));
+        } else if (actorIndex === 1) {
+          pendingAttacks.push({ actor: actorIndex, hit: superHits });
+          consumeActorTurn(t("superQueued", { name }));
+        } else {
+          // The round it is used in, then 2 more rounds.
+          attackBuffRounds = 3;
+          consumeActorTurn(t("superBuff", { name }));
+        }
+      }
+
+      function closeItemMenu() {
+        setMainMenu();
+        say(t("turn", { name: party[actorIndex].name }), t("chooseAction"));
+      }
+
+      function openItemMenu() {
+        if (phase !== "menu") return;
+        menuMode = "item";
+        const availableItems = Object.entries(inventory).filter(([, item]) => item.quantity > 0);
+        createItemMenu(availableItems);
+        say(t("items"), availableItems.length ? t("browse") : t("emptyBag"));
+        status.textContent = availableItems.length ? t("itemDescription") : t("noItems");
+      }
+
+      function openSnackTargetMenu(itemId) {
+        pendingSnackId = itemId;
+        const item = inventory[itemId];
+        menuMode = "item-target";
+        createButtons([
+          ...party.map((member, index) => ({
+            label: `${index + 1}  ${member.name} ${member.hp}/${member.max} HP (+${item.heals[index]})`,
+            action: () => useItem(itemId, index)
+          })),
+          { label: `4  ${t("back")}`, action: openItemMenu }
+        ]);
+        say(item.name, item.effect);
+        status.textContent = t("snackHint");
+      }
+
+      function beginEnemyTurn(result) {
+        cancelCharge();
+        actionHistory.length = 0;
+        pendingAttacks.length = 0;
+        playerShots.length = 0;
+        shootTouch.hidden = true;
+        if (foe.hp <= 0) {
+          phase = "won";
+          unlockShop();
+          ending = t("wonEnding");
+          status.textContent = t("wonStatus");
+          say(t("won"), t("wonMessage"));
+          createButtons([{ label: t("playAgain"), action: () => window.location.reload() }]);
+          return;
+        }
+        phase = "dodge";
+        menuMode = "main";
+        elapsed = 0;
+        spawnClock = 0;
+        attackWave = 0;
+        nextIncomingTarget = 0;
+        bullets.length = 0;
+        const yellowSoul = yellowSoulActive();
+        // The yellow soul box sits lower so Nix stays visible to shoot at.
+        arena.y = yellowSoul ? 242 : 140;
+        arena.h = yellowSoul ? 183 : 260;
+        heart.x = arena.x + arena.w / 2;
+        heart.y = arena.y + arena.h - 14;
+        heart.vy = 0;
+        heart.invulnerable = 0;
+        yellowSwordTurn = round === enemyAttacks.length && yellowSoul;
+        // Yellow soul rounds only use two attacks, taking turns: slow shots (8, 10, ...) and the scythe (9, 11, ...).
+        scytheTurn = yellowSoul && (round - enemyAttacks.length) % 2 === 1;
+        slowShotTurn = yellowSoul && !scytheTurn;
+        scytheFirstSide = Math.random() < .5 ? 0 : 1;
+        if (!yellowSoul) pickAttack();
+        const attack = currentAttack();
+        shootTouch.hidden = !yellowSoul;
+        createButtons([{ label: t(yellowSoul ? "shoot" : "dodgeStars"), action: () => {} }]);
+        const warning = isHardRound() ?` ${t("hardWarning")}` : "";
+        say(t("discuss"), `${result}${warning} ${attack.name}: ${attack.description}`);
+        status.textContent = t(yellowSoul ? "shootFor" : "dodgeFor", { attack: attack.name });
+      }
+
+      function finishEnemyTurn() {
+        phase = "menu";
+        round++;
+        attackBuffRounds = Math.max(0, attackBuffRounds - 1);
+        bullets.length = 0;
+        playerShots.length = 0;
+        shootTouch.hidden = true;
+        cancelCharge();
+        menuLockRemaining = 500;
+        actorsActed.clear();
+        party.forEach(member => { member.defending = false; });
+        actorIndex = party.findIndex(member => member.hp > 0);
+        status.textContent = t("roundChoice", { round });
+        setMainMenu();
+        say(t("turn", { name: party[actorIndex].name }), t("remaining", { hp: foe.hp, max: foe.max, name: party[actorIndex].name }));
+      }
+
+      function fight() {
+        if (phase !== "menu") return;
+        actionHistory.push(captureAction());
+        pendingAttacks.push({ actor: actorIndex, hit: 0 });
+        consumeActorTurn(t("attackQueued", { name: party[actorIndex].name }));
+      }
+
+      function startQueuedAttack(result) {
+        actionHistory.length = 0;
+        const attack = pendingAttacks.shift();
+        actorIndex = attack.actor;
+        realSuper = attack.hit > 0;
+        superHit = attack.hit || (attackAllLines ? superHits : 0);
+        phase = "timing";
+        menuMode = "timing";
+        timingPosition = 0;
+        timingDirection = 1;
+        createTimingPanel();
+        const actor = party[actorIndex];
+        say(t("turn", { name: actor.name }), `${result} ${t("readyAttack", { name: actor.name, weapon: actor.attack })}`);
+        status.textContent = t("timingHint");
+      }
+
+      function captureAction() {
+        return {
+          actorIndex,
+          actorsActed: [...actorsActed],
+          pendingAttacks: [...pendingAttacks],
+          tp,
+          attackBuffRounds,
+          party: party.map(member => ({ hp: member.hp, defending: member.defending })),
+          foeHp: foe.hp,
+          quantities: Object.fromEntries(Object.entries(inventory).map(([id, item]) => [id, item.quantity])),
+          attackPoseIndex, attackPoseTimer, itemPoseIndex, itemPoseTimer
+        };
+      }
+
+      function undoAction() {
+        if (phase !== "menu" || menuMode !== "main" || menuLockRemaining > 0 || !actionHistory.length) return;
+        const previous = actionHistory.pop();
+        actorIndex = previous.actorIndex;
+        actorsActed.clear();
+        previous.actorsActed.forEach(index => actorsActed.add(index));
+        pendingAttacks.splice(0, pendingAttacks.length, ...previous.pendingAttacks);
+        party.forEach((member, index) => {
+          member.hp = previous.party[index].hp;
+          member.defending = previous.party[index].defending;
+        });
+        foe.hp = previous.foeHp;
+        tp = previous.tp;
+        attackBuffRounds = previous.attackBuffRounds;
+        superPoseTimers.fill(0);
+        Object.entries(previous.quantities).forEach(([id, quantity]) => { inventory[id].quantity = quantity; });
+        attackPoseIndex = previous.attackPoseIndex;
+        attackPoseTimer = previous.attackPoseTimer;
+        itemPoseIndex = previous.itemPoseIndex;
+        itemPoseTimer = previous.itemPoseTimer;
+        updateEnemyHealth();
+        setMainMenu();
+        say(t("turn", { name: party[actorIndex].name }), t("undoDone", { name: party[actorIndex].name }));
+        status.textContent = t("roundTurn", { round, name: party[actorIndex].name });
+      }
+
+      // A line that runs off the right end without being hit deals no damage.
+      function updateSuperLines(delta) {
+        for (const line of superBars) {
+          if (line.stopped) continue;
+          line.position += delta / 1000 * superLineSpeed;
+          line.cursor.style.left = `${line.position * 100}%`;
+          line.cursor.hidden = line.position < 0;
+          if (line.position > 1) {
+            line.stopped = true;
+            line.cursor.hidden = true;
+          }
+        }
+        if (superBars.some(line => !line.stopped)) return;
+        startSuperImpact();
+      }
+
+      function resolveTiming() {
+        if (phase !== "timing") return;
+        const actor = party[actorIndex];
+        attackPoseIndex = actorIndex;
+        attackPoseTimer = 700;
+        // During the super, each press hits the front line that is on the bar.
+        const line = superHit ? superBars.find(entry => !entry.stopped) : null;
+        if (superHit && (!line || line.position < 0)) return;
+        const position = line ? line.position : timingPosition;
+        let rating;
+        let zone;
+        if (position >= .837) { rating = t("perfect"); zone = "green"; }
+        else if (position >= .456) { rating = t("good"); zone = "yellow"; }
+        else { rating = t("miss"); zone = "red"; }
+        // Each super hit does half of a normal hit.
+        const damage = Math.round(actor.damage[zone] * (superHit ? .5 : 1) * (attackBuffRounds > 0 ? 2 : 1));
+        // Super hits cost TP, so they do not give any back.
+        if (!superHit) tp = Math.min(superCost, tp + 15);
+        const result = t("attackResult", { name: actor.name, weapon: actor.attack, rating, damage });
+        status.textContent = result;
+        if (line) {
+          line.stopped = true;
+          line.cursor.hidden = true;
+          superTotal += damage;
+          if (superTotal + teamDamage() < foe.hp && superBars.some(entry => !entry.stopped)) return;
+          startSuperImpact();
+          return;
+        }
+        addTeamHit(damage, result);
+      }
+
+      function startSuperImpact() {
+        if (!realSuper) tp = Math.min(superCost, tp + 15);
+        addTeamHit(superTotal, t("superResult", { name: party[actorIndex].name, damage: superTotal }));
+      }
+
+      function teamDamage() {
+        return teamHits.reduce((total, hit) => total + hit.damage, 0);
+      }
+
+      // Saves the hit. The next friend attacks, or once nobody is left the whole team hits at once.
+      function addTeamHit(damage, result) {
+        teamHits.push({ actor: actorIndex, damage, result });
+        superBars = [];
+        phase = "impact";
+        // No need to keep attacking when the saved hits already finish Nix off.
+        const waiting = pendingAttacks.length > 0 && teamDamage() < foe.hp;
+        impact = { waiting, result, time: 0, applied: false };
+        attackPoseIndex = actorIndex;
+        attackPoseTimer = waiting ? teamPause : impactDelay + impactDuration;
+        commandBox.querySelectorAll("button").forEach(button => { button.disabled = true; });
+      }
+
+      function updateImpact(delta) {
+        if (!impact || phase !== "impact") return;
+        impact.time += delta;
+        if (impact.waiting) {
+          // A short pause so one press cannot also stop the next friend's bar.
+          if (impact.time < teamPause) return;
+          const { result } = impact;
+          impact = null;
+          phase = "menu";
+          startQueuedAttack(result);
+          return;
+        }
+        const result = teamHits.map(hit => hit.result).join(" ");
+        if (!impact.applied && impact.time >= impactDelay) {
+          impact.applied = true;
+          foe.hp = Math.max(0, foe.hp - teamDamage());
+          updateEnemyHealth();
+          bossHealth.classList.add("hit");
+          say(t("discuss"), result);
+          status.textContent = t("hpLeft", { result: "", hp: foe.hp }).trim();
+        }
+        if (impact.time < impactDelay + impactDuration) return;
+        impact = null;
+        teamHits.length = 0;
+        bossHealth.classList.remove("hit");
+        phase = "menu";
+        beginEnemyTurn(result);
+      }
+
+      // 0 to 1 while the hit is playing, or null when there is no hit on screen.
+      function impactProgress() {
+        if (!impact || phase !== "impact" || !impact.applied) return null;
+        return Math.min(1, (impact.time - impactDelay) / impactDuration);
+      }
+
+      function consumeActorTurn(result) {
+        actorsActed.add(actorIndex);
+        for (let offset = 1; offset <= party.length; offset++) {
+          const next = (actorIndex + offset) % party.length;
+          if (party[next].hp > 0 && !actorsActed.has(next)) {
+            actorIndex = next;
+            phase = "menu";
+            setMainMenu();
+            say(t("turn", { name: party[next].name }), t("nextTurn", { result, name: party[next].name }));
+            status.textContent = t("roundTurn", { round, name: party[next].name });
+            return;
+          }
+        }
+        if (pendingAttacks.length) startQueuedAttack(result);
+        else beginEnemyTurn(result);
+      }
+
+      function defend() {
+        if (phase !== "menu") return;
+        actionHistory.push(captureAction());
+        const actor = party[actorIndex];
+        actor.defending = true;
+        tp = Math.min(superCost, tp + 10);
+        consumeActorTurn(t("braces", { name: actor.name }));
+      }
+
+      function useItem(itemId, targetIndex) {
+        if (phase !== "menu" || (menuMode !== "item" && (menuMode !== "item-target" || inventory[itemId]?.type !== "snack"))) return;
+        const actor = party[actorIndex];
+        const item = inventory[itemId];
+        if (!item || item.quantity === 0) {
+          openItemMenu();
+          status.textContent = t("noItems");
+          return;
+        }
+        const previous = captureAction();
+        let result;
+        if (item.type === "heal") {
+          const target = party.filter(member => member.hp < member.max).sort((a, b) => a.hp / a.max - b.hp / b.max)[0];
+          if (!target) {
+            say(t("items"), `${item.name} — ${item.effect}`);
+            status.textContent = t("noHealing");
+            return;
+          }
+          const before = target.hp;
+          target.hp = Math.min(target.max, target.hp + item.amount);
+          result = t("recover", { name: target.name, hp: target.hp - before });
+        } else if (item.type === "partyHeal") {
+          const healed = [];
+          party.forEach(member => {
+            const restored = Math.min(item.amount, member.max - member.hp);
+            if (restored > 0) {
+              member.hp += restored;
+              healed.push(`${member.name} ${restored} HP`);
+            }
+          });
+          if (!healed.length) {
+            say(t("items"), `${item.name} — ${item.effect}`);
+            status.textContent = t("noHealing");
+            return;
+          }
+          result = t("partyHealed", { item: item.name, healed: healed.join(", ") });
+        } else if (item.type === "snack") {
+          if (menuMode === "item") {
+            openSnackTargetMenu(itemId);
+            return;
+          }
+          if (targetIndex !== 0 && targetIndex !== 1 && targetIndex !== 2) {
+            throw new Error("Pompai Snack requires a party member as its target.");
+          }
+          const target = party[targetIndex];
+          if (target.hp >= target.max) {
+            status.textContent = t("fullHp", { name: target.name });
+            return;
+          }
+          const before = target.hp;
+          target.hp = Math.min(target.max, target.hp + item.heals[targetIndex]);
+          result = t("snackEaten", { name: target.name, item: item.name, hp: target.hp - before });
+        } else if (item.type === "damage") {
+          const before = foe.hp;
+          foe.hp = Math.max(0, foe.hp - item.amount);
+          updateEnemyHealth();
+          result = t("itemDamage", { name: actor.name, item: item.name, damage: before - foe.hp });
+        } else {
+          throw new Error(`Unknown inventory item type: ${item.type}`);
+        }
+        actionHistory.push(previous);
+        item.quantity--;
+        itemPoseIndex = actorIndex;
+        itemPoseTimer = 1800;
+        status.textContent = t("itemUsed", { item: item.name });
+        if (foe.hp === 0) {
+          beginEnemyTurn(result);
+          return;
+        }
+        consumeActorTurn(result);
+      }
+
+      // Aimed once at where the heart is right now; the bullet never turns afterwards.
+      function spawnSlowShot() {
+        const edge = Math.floor(Math.random() * 3);
+        const x = edge === 0 ? arena.x + 18 + Math.random() * (arena.w - 36) : edge === 1 ? arena.x - 8 : arena.x + arena.w + 8;
+        const y = edge === 0 ? arena.y - 8 : arena.y + 18 + Math.random() * (arena.h - 36);
+        const distance = Math.hypot(heart.x - x, heart.y - y) || 1;
+        const speed = .9;
+        bullets.push({ x, y, vx: (heart.x - x) / distance * speed, vy: (heart.y - y) / distance * speed, color: "#000000", slow: true });
+      }
+
+      function spawnAttackWave() {
+        if (slowShotTurn) {
+          spawnSlowShot();
+          attackWave++;
+          return;
+        }
+        if (attackPick >= redAttackCount()) {
+          spawnInkWave(attackPick - redAttackCount());
+          attackWave++;
+          return;
+        }
+        const attackIndex = attackPick;
+        const color = currentAttack().color;
+        if (attackIndex === 0) {
+          bullets.push({
+            x: arena.x + 18 + Math.random() * (arena.w - 36),
+            y: arena.y + 5,
+            vx: (Math.random() - .5) * 1.1,
+            vy: 1.65 + Math.random() * 1.15,
+            color
+          });
+        } else if (attackIndex === 1) {
+          // One side per turn, so two walls never arrive from both sides at once.
+          const fromLeft = Math.floor((round - 1) / enemyAttacks.length) % 2 === 0;
+          for (let level = 0; level < (isHardRound() ? 2 : 1); level++) {
+            bullets.push({
+              x: fromLeft ? arena.x - 8 : arena.x + arena.w + 8,
+              y: arena.y + arena.h - 14 - level * 20,
+              vx: fromLeft ? 2.5 : -2.5,
+              vy: 0,
+              color
+            });
+          }
+        } else if (attackIndex === 2) {
+          const x = arena.x + 18 + Math.random() * (arena.w - 36);
+          const y = arena.y - 8;
+          const dx = heart.x - x;
+          const dy = heart.y - y;
+          const distance = Math.hypot(dx, dy);
+          bullets.push({ x, y, vx: dx / distance * 2.4, vy: dy / distance * 2.4, color });
+        } else if (attackIndex === 3) {
+          const gap = isHardRound() ? [1, 3, 5, 3][attackWave % 4] : attackWave % 6;
+          for (let lane = 0; lane < 7; lane++) {
+            if (lane !== gap && lane !== gap + 1) {
+              bullets.push({
+                x: arena.x + (lane + .5) * arena.w / 7,
+                y: arena.y - 8,
+                vx: 0,
+                vy: 2,
+                color
+              });
+            }
+          }
+        } else if (attackIndex === 4) {
+          const firstLane = attackWave % 6;
+          const lanes = [firstLane, (firstLane + 2) % 6, (firstLane + 4) % 6];
+          if (isHardRound()) lanes.push((firstLane + 1) % 6);
+          for (const lane of lanes) {
+            bullets.push({
+              x: arena.x + 27 + lane * (arena.w - 54) / 5,
+              y: arena.y - 8,
+              vx: 0,
+              vy: 2.3,
+              color,
+              kind: "blade"
+            });
+          }
+        } else if (attackIndex === 5) {
+          const downward = attackWave % 2 === 0;
+          bullets.push({
+            x: arena.x - 8,
+            y: arena.y + arena.h * (downward ? .2 : .8),
+            vx: 2.4,
+            vy: downward ? 1 : -1,
+            color,
+            kind: "blade"
+          });
+          bullets.push({
+            x: arena.x + arena.w + 8,
+            y: arena.y + arena.h * (downward ? .8 : .2),
+            vx: -2.4,
+            vy: downward ? -1 : 1,
+            color,
+            kind: "blade"
+          });
+        } else if (attackIndex === 6) {
+          const gun = gunPosition();
+          const aim = gunAim(gun);
+          bullets.push({
+            x: gun.x + aim.x * 22,
+            y: gun.y + aim.y * 22,
+            vx: aim.x * 2.8,
+            vy: aim.y * 2.8,
+            color,
+            kind: "shot"
+          });
+        } else {
+          throw new Error(`Unknown enemy attack: ${attackIndex}`);
+        }
+        if (isHardRound()) addHardBullets(attackIndex, color);
+        attackWave++;
+      }
+
+      function spawnInkWave(index) {
+        const hard = isHardRound();
+        const floor = arena.y + arena.h - 14;
+        const randomX = () => arena.x + 18 + Math.random() * (arena.w - 36);
+        const add = bullet => bullets.push({ vx: 0, vy: 0, ink: true, ...bullet });
+        // One side per turn, so attacks never close in from both sides at once.
+        const fromLeft = Math.floor((round - 1) / enemyAttacks.length) % 2 === 0;
+        const sideX = left => left ? arena.x - 8 : arena.x + arena.w + 8;
+        if (index === 0) {
+          const x = attackWave % 3 === 2 ? heart.x : randomX();
+          add({ x, y: arena.y + 10, wait: 450, gravity: .09 });
+          if (hard && attackWave % 3 === 0) add({ x: randomX(), y: arena.y + 10, wait: 450, gravity: .09 });
+        } else if (index === 1) {
+          // Every shell bounces differently, so there is no spot that is always safe.
+          add({ x: sideX(fromLeft), y: floor - 20 - Math.random() * 60, vx: fromLeft ? 2 : -2, gravity: .18, bounce: 2.8 + Math.random() * 1.8 });
+        } else if (index === 2) {
+          const left = attackWave % 2 === 0;
+          const y = Math.max(floor - 80, Math.min(floor, heart.y));
+          add({ x: sideX(left), y, vx: left ? 5 : -5, wait: 650, warn: "line" });
+          // The second shot comes later from the other side, at jumping height.
+          if (hard && attackWave % 2 === 1) add({ x: sideX(!left), y: floor - 70, vx: left ? -5 : 5, wait: 1000, warn: "line" });
+        } else if (index === 3) {
+          const x = attackWave % 2 === 0 ? heart.x : randomX();
+          add({ x, y: arena.y + 12, wait: 400, gravity: .1, splash: hard ? 6 : 4 });
+        } else if (index === 4) {
+          const columns = [heart.x, randomX()];
+          if (hard) columns.push(randomX());
+          for (const x of columns) {
+            for (const below of [0, 16]) add({ x, y: floor + 8 + below, vy: -3.4, wait: 700, warn: "column" });
+          }
+        } else if (index === 5) {
+          // Either the bottom is open (stay down) or there is a gap to jump through.
+          const stayDown = Math.random() < .5;
+          for (let h = 0; h <= arena.h - 28; h += 18) {
+            if (stayDown ? h < 54 : h > 18 && h < 144) continue;
+            add({ x: sideX(fromLeft), y: floor - h, vx: fromLeft ? 2.2 : -2.2 });
+          }
+        } else if (index === 6) {
+          add({ x: arena.x + 60 + Math.random() * (arena.w - 120), y: arena.y + 50 + Math.random() * 40, wait: 600, burst: hard ? 12 : 9 });
+        } else {
+          throw new Error(`Unknown ink attack: ${index}`);
+        }
+      }
+
+      // Moves the extra tricks of ink bullets. Returns false while the bullet should be left alone.
+      function updateInkBullet(bullet, index, speed, delta) {
+        if (bullet.wait > 0) {
+          bullet.wait -= delta;
+          if (bullet.wait > 0 || !bullet.burst) return false;
+          bullets.splice(index, 1);
+          const start = Math.random() * Math.PI * 2;
+          for (let i = 0; i < bullet.burst; i++) {
+            const angle = start + i * Math.PI * 2 / bullet.burst;
+            bullets.push({ x: bullet.x, y: bullet.y, vx: Math.cos(angle) * 1.7, vy: Math.sin(angle) * 1.7, ink: true });
+          }
+          return false;
+        }
+        const floor = arena.y + arena.h - 14;
+        if (bullet.gravity) bullet.vy += bullet.gravity * speed * delta / 16;
+        if (bullet.bounce && bullet.y >= floor && bullet.vy > 0) {
+          bullet.y = floor;
+          bullet.vy = -bullet.bounce;
+        }
+        if (bullet.splash && bullet.y >= floor) {
+          bullets.splice(index, 1);
+          for (let i = 0; i < bullet.splash; i++) {
+            // Evenly spread from far left to far right.
+            const vx = -2.2 + 4.4 * i / (bullet.splash - 1);
+            bullets.push({ x: bullet.x, y: floor, vx, vy: -3.2, gravity: .09, ink: true });
+          }
+          return false;
+        }
+        return true;
+      }
+
+      function isHardRound() {
+        return round > 3;
+      }
+
+      // Extra bullets layered on top of the normal patterns from round 4 on.
+      function addHardBullets(attackIndex, color) {
+        const aimFromTop = (x, speed, extra = {}) => {
+          const y = arena.y - 8;
+          const distance = Math.hypot(heart.x - x, heart.y - y);
+          bullets.push({ x, y, vx: (heart.x - x) / distance * speed, vy: (heart.y - y) / distance * speed, color, ...extra });
+        };
+        const randomX = () => arena.x + 18 + Math.random() * (arena.w - 36);
+        // Copies the newest bullet twice, angled to either side of it.
+        const spreadLastBullet = angle => {
+          const last = bullets[bullets.length - 1];
+          for (const turn of [-angle, angle]) {
+            bullets.push({
+              ...last,
+              vx: last.vx * Math.cos(turn) - last.vy * Math.sin(turn),
+              vy: last.vx * Math.sin(turn) + last.vy * Math.cos(turn)
+            });
+          }
+        };
+        if (attackIndex === 0) {
+          if (attackWave % 3 === 2) aimFromTop(randomX(), 2.2);
+        } else if (attackIndex === 1) {
+          if (attackWave % 2 === 1) aimFromTop(randomX(), 2);
+        } else if (attackIndex === 2) {
+          spreadLastBullet(.4);
+        } else if (attackIndex === 3) {
+          if (attackWave % 2 === 1) aimFromTop(randomX(), 2);
+        } else if (attackIndex === 5) {
+          aimFromTop(randomX(), 2, { kind: "blade" });
+        } else if (attackIndex === 6) {
+          spreadLastBullet(.35);
+        }
+      }
+
+      function readGamepad(gamepad) {
+        const pressed = index => Boolean(gamepad.buttons[index] && gamepad.buttons[index].pressed);
+        const axisX = Math.abs(gamepad.axes[0] || 0) > .25 ? gamepad.axes[0] : 0;
+        const axisY = Math.abs(gamepad.axes[1] || 0) > .25 ? gamepad.axes[1] : 0;
+        const left = padBindings.left.some(pressed), right = padBindings.right.some(pressed);
+        const up = padBindings.up.some(pressed), down = padBindings.down.some(pressed);
+        const x = left || right ? Number(right) - Number(left) : axisX;
+        const y = up || down ? Number(down) - Number(up) : axisY;
+        const inputs = new Set();
+        for (const id of ["confirm", "jump", "back", "shoot", "triangle", "l1", "r1"]) {
+          if (padBindings[id].some(pressed)) inputs.add(id);
+        }
+        // Raw buttons, used when a new button is being chosen in the settings.
+        gamepad.buttons.forEach((button, index) => { if (button.pressed) inputs.add(`button${index}`); });
+        if (x < -.5) inputs.add("left");
+        if (x > .5) inputs.add("right");
+        if (y < -.5) inputs.add("up");
+        if (y > .5) inputs.add("down");
+        const activity = new Set(inputs);
+        if (x < 0) activity.add("move-left");
+        if (x > 0) activity.add("move-right");
+        if (y < 0) activity.add("move-up");
+        if (y > 0) activity.add("move-down");
+        return { x, y, inputs, activity };
+      }
+
+      function updateGamepad() {
+        if (!controllerEnabled) return;
+        let gamepads = [];
+        let unavailable = "";
+        if (!window.isSecureContext) {
+          unavailable = t("controllerSecure");
+        } else if (!navigator.getGamepads) {
+          unavailable = t("controllerUnsupported");
+        } else {
+          try {
+            gamepads = Array.from(navigator.getGamepads()).filter(pad => pad && pad.connected);
+          } catch (error) {
+            if (error.name !== "SecurityError") throw error;
+            unavailable = t("controllerBlocked");
+          }
+        }
+        const supported = gamepads.filter(pad => pad.mapping === "standard");
+        const unsupported = gamepads.find(pad => pad.mapping !== "standard");
+        const states = new Map(supported.map(pad => [pad.index, readGamepad(pad)]));
+        const currentGamepad = supported.find(pad => pad.index === gamepadIndex);
+        const newlyActive = supported.find(pad => {
+          const previous = gamepadActivity.get(pad.index) || new Set();
+          return pad.index !== gamepadIndex &&
+            Array.from(states.get(pad.index).activity).some(input => !previous.has(input));
+        });
+        const keepCurrent = currentGamepad &&
+          (states.get(currentGamepad.index).activity.size > 0 || fireSources.has("controller"));
+        const gamepad = (keepCurrent ? currentGamepad : newlyActive || currentGamepad) || supported[0];
+        gamepadActivity = new Map(Array.from(states, ([index, state]) => [index, state.activity]));
+        let connectionMessage = unavailable || t("controllerPress");
+        if (gamepad) connectionMessage = t("controllerConnected", { id: gamepad.id });
+        if (unsupported) {
+          const warning = t("controllerLayout", { id: unsupported.id });
+          connectionMessage = gamepad ? `${connectionMessage}. ${warning}` : warning;
+        }
+        if (controllerStatus.textContent !== connectionMessage) controllerStatus.textContent = connectionMessage;
+        if (!gamepad) {
+          cancelCharge("controller");
+          debugHoldStart = null;
+          debugHoldTriggered = false;
+          if (gamepadIndex !== -1) {
+            gamepadIndex = -1;
+            gamepadInputs.clear();
+            updateGamepadMenuSelection();
+          }
+          gamepadX = 0;
+          gamepadY = 0;
+          return;
+        }
+        if (gamepadIndex !== gamepad.index) {
+          cancelCharge("controller");
+          debugHoldStart = null;
+          debugHoldTriggered = false;
+          gamepadIndex = gamepad.index;
+          gamepadInputs.clear();
+          updateGamepadMenuSelection();
+        }
+        const { x, y, inputs } = states.get(gamepad.index);
+        gamepadX = x;
+        gamepadY = y;
+        if (gamepadSyncInputs) {
+          gamepadInputs = inputs;
+          gamepadSyncInputs = false;
+        }
+        const newlyPressed = input => inputs.has(input) && !gamepadInputs.has(input);
+
+        if (!inputs.has("triangle")) {
+          debugHoldStart = null;
+          debugHoldTriggered = false;
+        } else if (!debugOpen && phase !== "title" && phase !== "guide" && phase !== "shop" && phase !== "settings" && !debugHoldTriggered) {
+          const now = performance.now();
+          if (debugHoldStart === null) debugHoldStart = now;
+          if (now - debugHoldStart >= 2000) {
+            debugHoldTriggered = true;
+            openDebugMenu();
+            gamepadInputs = inputs;
+            return;
+          }
+        }
+
+        if (debugOpen) {
+          if (newlyPressed("up")) debugInputIndex = (debugInputIndex + debugInputs.length - 1) % debugInputs.length;
+          else if (newlyPressed("down")) debugInputIndex = (debugInputIndex + 1) % debugInputs.length;
+          const input = debugInputs[debugInputIndex];
+          if (newlyPressed("up") || newlyPressed("down")) input.focus();
+          const adjustment = (newlyPressed("right") ? 1 : 0) - (newlyPressed("left") ? 1 : 0) +
+            (newlyPressed("r1") ? 100 : 0) - (newlyPressed("l1") ? 100 : 0);
+          if (adjustment) {
+            const value = input.value === "" ? Number(input.min) : Number(input.value);
+            input.value = Math.max(Number(input.min), Math.min(Number(input.max), value + adjustment));
+            if (input.dataset.label) showDebugToggle(input, input.dataset.label);
+            input.focus();
+          }
+          if (newlyPressed("confirm")) applyDebugMenu();
+          else if (newlyPressed("back")) closeDebugMenu();
+          gamepadInputs = inputs;
+          return;
+        }
+
+        if (!inputs.has("confirm") && gamepadInputs.has("confirm")) releaseFightHold("controller");
+
+        if (phase === "dodge" && yellowSoulActive()) {
+          if (newlyPressed("shoot")) startCharge("controller");
+          if (!inputs.has("shoot") && gamepadInputs.has("shoot")) releaseCharge("controller");
+        }
+
+        if (tutorialOpen) {
+          if (newlyPressed("confirm")) closeTutorial();
+          gamepadInputs = inputs;
+          return;
+        }
+
+        if (phase === "title") {
+          if (newlyPressed("left") || newlyPressed("up")) selectTitleIndex(titleIndex - 1);
+          else if (newlyPressed("right") || newlyPressed("down")) selectTitleIndex(titleIndex + 1);
+          if (newlyPressed("confirm")) titleItems()[titleIndex].click();
+          else if (newlyPressed("back") && !languageBack.hidden) showLanguageChoice(false);
+        } else if (phase === "settings") {
+          if (waitingFor) {
+            const raw = Array.from(inputs).find(input => input.startsWith("button") && !gamepadInputs.has(input));
+            if (raw && waitingFor.device === "pad") {
+              bindControl("pad", waitingFor.id, Number(raw.slice(6)));
+              waitingFor = null;
+              renderSettings();
+            }
+          } else if (newlyPressed("up") || newlyPressed("left")) moveSettingsFocus(-1);
+          else if (newlyPressed("down") || newlyPressed("right")) moveSettingsFocus(1);
+          else if (newlyPressed("back")) closeSettings();
+          else if (newlyPressed("confirm") && settingsScreen.contains(document.activeElement)) document.activeElement.click();
+        } else if (phase === "shop") {
+          if (newlyPressed("up") || newlyPressed("left")) moveShopFocus(-1);
+          else if (newlyPressed("down") || newlyPressed("right")) moveShopFocus(1);
+          else if (newlyPressed("back")) closeShop();
+          else if (newlyPressed("confirm") && shopScreen.contains(document.activeElement)) document.activeElement.click();
+        } else if (phase === "guide") {
+          if (newlyPressed("confirm")) guideStart.click();
+        } else if (phase === "menu") {
+          if (menuMode === "main" || menuMode === "item-target") {
+            const buttons = commandBox.querySelectorAll(":scope > .command");
+            if (newlyPressed("left") || newlyPressed("up")) gamepadMenuIndex = (gamepadMenuIndex + buttons.length - 1) % buttons.length;
+            else if (newlyPressed("right") || newlyPressed("down")) gamepadMenuIndex = (gamepadMenuIndex + 1) % buttons.length;
+            updateGamepadMenuSelection();
+            if (menuMode === "item-target" && newlyPressed("back")) openItemMenu();
+            else if (menuMode === "main" && newlyPressed("back")) undoAction();
+            else if (newlyPressed("confirm")) {
+              if (menuMode === "main" && gamepadMenuIndex === 0 && tp >= superCost) startFightHold("controller");
+              else buttons[gamepadMenuIndex].click();
+            }
+          } else if (menuMode === "item") {
+            if (newlyPressed("back")) {
+              closeItemMenu();
+            } else {
+              if (newlyPressed("up") || newlyPressed("left")) selectItemMenuIndex(itemMenuSelectedIndex - 1, true);
+              else if (newlyPressed("down") || newlyPressed("right")) selectItemMenuIndex(itemMenuSelectedIndex + 1, true);
+              if (newlyPressed("confirm") && itemMenuItems.length) useItem(itemMenuItems[itemMenuSelectedIndex][0]);
+            }
+          }
+        } else if (phase === "timing") {
+          if (newlyPressed("confirm")) resolveTiming();
+        } else if ((phase === "won" || phase === "lost") && newlyPressed("confirm")) {
+          commandBox.querySelector(".command").click();
+        }
+        gamepadInputs = inputs;
+      }
+
+      function cancelCharge(source) {
+        if (source) fireSources.delete(source);
+        else fireSources.clear();
+        if (!fireSources.size) chargeStart = null;
+      }
+
+      function shotCharge() {
+        if (chargeStart === null) return 0;
+        const held = elapsed - chargeStart;
+        return held + 0.0000001 >= maxShotCharge ? 1 : Math.max(0, held / maxShotCharge);
+      }
+
+      function startCharge(source) {
+        if (debugOpen || phase !== "dodge" || !yellowSoulActive()) return;
+        if (!fireSources.size) chargeStart = yellowSwordTurn ? Math.max(elapsed, swordStrikeTime) : elapsed;
+        fireSources.add(source);
+      }
+
+      function releaseCharge(source) {
+        if (!fireSources.delete(source) || fireSources.size || chargeStart === null) return;
+        if (elapsed < chargeStart) {
+          chargeStart = null;
+          return;
+        }
+        const charge = shotCharge();
+        playerShots.push({ x: heart.x, y: heart.y - 15, radius: 5 + charge * 9, damage: Math.round(8 + charge * 22), fullyCharged: charge === 1 });
+        chargeStart = null;
+      }
+
+      function updatePlayerShots(delta) {
+        const boss = discussPosition(lastTime);
+        for (let i = playerShots.length - 1; i >= 0; i--) {
+          const shot = playerShots[i];
+          shot.previousY = shot.y;
+          shot.y -= 7 * delta / 16;
+          if (shot.x + shot.radius >= boss.x - 73 && shot.x - shot.radius <= boss.x + 74 &&
+              shot.y - shot.radius <= boss.y + 147 && shot.previousY + shot.radius >= boss.y) {
+            const damage = Math.min(foe.hp, shot.damage);
+            foe.hp -= damage;
+            let bonus = 0;
+            let barBroken = false;
+            if (breakBarRemaining > 0) {
+              breakBarRemaining = Math.max(0, breakBarRemaining - (shot.fullyCharged ? 10 : 1));
+              barBroken = breakBarRemaining === 0;
+              if (barBroken) {
+                bonus = Math.min(500, foe.hp);
+                foe.hp -= bonus;
+              }
+              updateBreakBarStatus();
+            }
+            updateEnemyHealth();
+            status.textContent = barBroken ? t("breakBarHit", { bonus }) : t("shotHit", { damage });
+            playerShots.splice(i, 1);
+            if (foe.hp <= 0) {
+              beginEnemyTurn("");
+              if (barBroken) say(t("won"), `${t("wonMessage")} ${t("breakBarHit", { bonus })}`);
+              return;
+            }
+            if (barBroken) {
+              playerShots.length = 0;
+              cancelCharge();
+              shootTouch.hidden = true;
+              commandBox.querySelector(".command").textContent = t("dodgeStars");
+              return;
+            }
+          } else if (shot.y + shot.radius < 0) {
+            playerShots.splice(i, 1);
+          }
+        }
+      }
+
+      function shotHitsBullet(shot, bullet, previousX, previousY) {
+        const startX = previousX - shot.x;
+        const startY = previousY - shot.previousY;
+        const dx = bullet.x - shot.x - startX;
+        const dy = bullet.y - shot.y - startY;
+        const lengthSquared = dx * dx + dy * dy;
+        const time = lengthSquared ? Math.max(0, Math.min(1, -(startX * dx + startY * dy) / lengthSquared)) : 0;
+        return Math.hypot(startX + dx * time, startY + dy * time) < shot.radius + 8;
+      }
+
+      // Both souls are pulled to the floor. Holding jump longer jumps higher.
+      // On a controller only Cross / A jumps. The yellow soul shoots with Space or L1 / L2 / R1 / R2, so Space does not make it jump.
+      function moveGroundedHeart(delta, yellowSoul) {
+        const step = delta / 16;
+        const floor = arena.y + arena.h - 14;
+        const jumping = keys.has("arrowup") || keys.has("w") || gamepadInputs.has("jump") ||
+          (!yellowSoul && keys.has(" "));
+        if (jumping && heart.y >= floor) heart.vy = -jumpSpeed;
+        else if (!jumping && heart.vy < -3) heart.vy = -3;
+        heart.vy += gravity * step;
+        heart.y += heart.vy * step;
+        if (heart.y >= floor) {
+          heart.y = floor;
+          heart.vy = 0;
+        } else if (heart.y < arena.y + 14) {
+          heart.y = arena.y + 14;
+          heart.vy = 0;
+        }
+      }
+
+      function updateDodge(delta) {
+        elapsed += delta;
+        let yellowSoul = yellowSoulActive();
+        const yellowSword = yellowSwordTurn;
+        const intro = yellowSword ? yellowIntro : 0;
+        spawnClock += intro ? Math.max(0, Math.min(delta, elapsed - intro)) : delta;
+        const attack = currentAttack();
+        const hardMode = isHardRound();
+        // Single-bullet patterns spawn faster to keep the bigger box busy.
+        const filler = [0, 2].includes(attackPick) ? .75 : 1;
+        const interval = slowShotTurn ? attack.interval : attack.interval * filler * (hardMode ? .6 : 1) * (yellowSoul ? .8 : 1);
+        if (spawnClock >= interval) {
+          spawnClock -= interval;
+          if (!scytheTurn) spawnAttackWave();
+        }
+        let dx = 0, dy = 0;
+        if (keys.has("arrowleft") || keys.has("a")) dx--;
+        if (keys.has("arrowright") || keys.has("d")) dx++;
+        if (keys.has("arrowup") || keys.has("w")) dy--;
+        if (keys.has("arrowdown") || keys.has("s")) dy++;
+        dx += gamepadX;
+        dy += gamepadY;
+        if (!yellowSword || elapsed >= swordStrikeTime) {
+          moveGroundedHeart(delta, yellowSoul);
+          heart.x = Math.max(arena.x + 14, Math.min(arena.x + arena.w - 14, heart.x + Math.max(-1, Math.min(1, dx)) * heart.speed * delta / 16));
+        }
+        heart.invulnerable = Math.max(0, heart.invulnerable - delta);
+
+        if (yellowSoul) {
+          updatePlayerShots(delta);
+          if (phase !== "dodge") return;
+          yellowSoul = yellowSoulActive();
+        }
+        const speed = (hardMode ? 1.4 : 1) * (yellowSoul ? 1.2 : 1);
+        for (let i = bullets.length - 1; i >= 0; i--) {
+          const bullet = bullets[i];
+          const previousX = bullet.x;
+          const previousY = bullet.y;
+          const bulletSpeed = bullet.slow ? 1 : speed;
+          if (bullet.ink && !updateInkBullet(bullet, i, bulletSpeed, delta)) continue;
+          bullet.y += bullet.vy * bulletSpeed * delta / 16;
+          bullet.x += bullet.vx * bulletSpeed * delta / 16;
+          const shotIndex = yellowSoul ? playerShots.findIndex(shot => shotHitsBullet(shot, bullet, previousX, previousY)) : -1;
+          if (shotIndex !== -1) {
+            playerShots.splice(shotIndex, 1);
+            bullets.splice(i, 1);
+            continue;
+          }
+          if (heart.invulnerable <= 0 && Math.hypot(heart.x - bullet.x, heart.y - bullet.y) < 14) {
+            const living = party.filter(member => member.hp > 0);
+            if (living.length) {
+              const target = living[nextIncomingTarget % living.length];
+              const damage = target.defending ? 30 : 60;
+              target.hp = Math.max(0, target.hp - damage);
+              nextIncomingTarget++;
+              heart.invulnerable = 750;
+              bullets.splice(i, 1);
+              status.textContent = target.defending
+                ? t("defendedHit", { name: target.name, damage })
+                : t("hit", { name: target.name, damage });
+              if (checkForLoss()) return;
+              continue;
+            }
+          }
+          if (bullet.y < arena.y - 24 || bullet.y > arena.y + arena.h + 24 ||
+              bullet.x < arena.x - 24 || bullet.x > arena.x + arena.w + 24) bullets.splice(i, 1);
+        }
+        if (scytheTurn) {
+          updateScythe();
+          if (phase !== "dodge") return;
+        }
+        if (elapsed >= 6000 + (yellowSword ? yellowIntro : 0)) finishEnemyTurn();
+      }
+
+      // Only called right after a hit lands.
+      function checkForLoss() {
+        if (!hitlessMode() && !party.every(member => member.hp === 0)) return false;
+        playerShots.length = 0;
+        shootTouch.hidden = true;
+        cancelCharge();
+        phase = "lost";
+        ending = t("lostEnding");
+        say(t("discuss"), hitlessMode() ? shopTexts[language].hitlessLost : t("lostMessage"));
+        createButtons([{ label: t("tryAgain"), action: () => window.location.reload() }]);
+        return true;
+      }
+
+      // Where the current scythe swing is: which half, and how far through the warning or strike.
+      function scytheState() {
+        const swing = Math.floor(elapsed / scytheCycle);
+        const time = elapsed % scytheCycle;
+        const side = (scytheFirstSide + swing) % 2;
+        const striking = time >= scytheWarning && time < scytheWarning + scytheStrike;
+        return {
+          warning: swing < 3 && time < scytheWarning,
+          striking: swing < 3 && striking,
+          left: arena.x + side * arena.w / 2,
+          bladeY: arena.y - 40 + (time - scytheWarning) / scytheStrike * (arena.h + 80)
+        };
+      }
+
+      function updateScythe() {
+        const scythe = scytheState();
+        if (!scythe.striking || heart.invulnerable > 0) return;
+        const inHalf = heart.x > scythe.left - 6 && heart.x < scythe.left + arena.w / 2 + 6;
+        if (!inHalf || Math.abs(heart.y - scythe.bladeY) > 24) return;
+        const living = party.filter(member => member.hp > 0);
+        if (!living.length) return;
+        const target = living[nextIncomingTarget % living.length];
+        const damage = target.defending ? 30 : 60;
+        target.hp = Math.max(0, target.hp - damage);
+        nextIncomingTarget++;
+        heart.invulnerable = 750;
+        status.textContent = target.defending
+          ? t("defendedHit", { name: target.name, damage })
+          : t("hit", { name: target.name, damage });
+        checkForLoss();
+      }
+
+      function drawScythe() {
+        const scythe = scytheState();
+        const half = arena.w / 2;
+        if (scythe.warning) {
+          rect(scythe.left, arena.y, half, arena.h, "#ff405018");
+          if (Math.floor(elapsed / 150) % 2 === 0) {
+            const x = scythe.left + half / 2;
+            const y = arena.y + arena.h / 2;
+            rect(x - 7, y - 34, 14, 44, "#ffe66d");
+            rect(x - 7, y + 20, 14, 14, "#ffe66d");
+          }
+        } else if (scythe.striking) {
+          const left = scythe.left;
+          const y = scythe.bladeY;
+          ctx.save();
+          ctx.lineWidth = 3;
+          ctx.strokeStyle = "#8d849c";
+          // Handle
+          ctx.fillStyle = "#2a2030";
+          ctx.fillRect(left + half - 18, y - 70, 10, 90);
+          ctx.strokeRect(left + half - 18, y - 70, 10, 90);
+          // Curved blade spanning the whole half
+          ctx.fillStyle = "#000000";
+          ctx.beginPath();
+          ctx.moveTo(left + 2, y + 20);
+          ctx.quadraticCurveTo(left + half / 2, y - 45, left + half - 4, y - 18);
+          ctx.lineTo(left + half - 4, y + 6);
+          ctx.quadraticCurveTo(left + half / 2, y - 14, left + 2, y + 20);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+
+      function frame(time) {
+        const frameElapsed = Math.max(0, time - lastTime || 16);
+        const delta = Math.min(frameElapsed, 40);
+        lastTime = time;
+        if (!debugOpen && phase === "menu" && menuLockRemaining > 0) {
+          menuLockRemaining = Math.max(0, menuLockRemaining - frameElapsed);
+          if (!menuLockRemaining) {
+            commandBox.querySelectorAll(":scope > .command").forEach(button => { button.disabled = false; });
+          }
+        }
+        updateGamepad();
+        updateLeaveHold(delta);
+        checkTutorial();
+        updateTpBar();
+        if (tutorialOpen) {
+          draw(time);
+          drawBackgroundExtension();
+          requestAnimationFrame(frame);
+          return;
+        }
+        updateFightHold(delta);
+        if (!debugOpen) updateImpact(delta);
+        if (!debugOpen) {
+          attackPoseTimer = Math.max(0, attackPoseTimer - delta);
+          if (!attackPoseTimer) attackPoseIndex = -1;
+          itemPoseTimer = Math.max(0, itemPoseTimer - delta);
+          if (!itemPoseTimer) itemPoseIndex = -1;
+          superPoseTimers.forEach((timer, index) => { superPoseTimers[index] = Math.max(0, timer - delta); });
+        }
+        if (!debugOpen && phase === "dodge") updateDodge(delta);
+        if (!debugOpen && phase === "timing") {
+          timingPosition += timingDirection * delta / 1000 * .9;
+          if (timingPosition >= 1) { timingPosition = 1; timingDirection = -1; }
+          if (timingPosition <= 0) { timingPosition = 0; timingDirection = 1; }
+          if (timingCursor) timingCursor.style.left = `${timingPosition * 100}%`;
+          if (superBars.length) updateSuperLines(delta);
+        }
+        draw(time);
+        drawBackgroundExtension();
+        requestAnimationFrame(frame);
+      }
+
+      function actionKey(key) {
+        if (phase !== "menu" || menuLockRemaining > 0) return;
+        if (menuMode === "main") {
+          if (key === "1") {
+            if (tp >= superCost) startFightHold("keyboard");
+            else fight();
+          }
+          if (key === "2") openItemMenu();
+          if (key === "3") defend();
+          if (key === "escape") undoAction();
+        } else if (menuMode === "item") {
+          if (key === "escape") closeItemMenu();
+          if (key === "arrowup") selectItemMenuIndex(itemMenuSelectedIndex - 1, true);
+          if (key === "arrowdown") selectItemMenuIndex(itemMenuSelectedIndex + 1, true);
+          if (key === "1" || key === "2" || key === "3" || key === "4" || key === "5") {
+            const selectedItem = itemMenuItems[Number(key) - 1];
+            if (selectedItem) useItem(selectedItem[0]);
+          }
+        } else if (menuMode === "item-target") {
+          if (key === "1") useItem(pendingSnackId, 0);
+          if (key === "2") useItem(pendingSnackId, 1);
+          if (key === "3") useItem(pendingSnackId, 2);
+          if (key === "4" || key === "escape") openItemMenu();
+        }
+      }
+
+      window.addEventListener("keydown", event => {
+        const pressedKey = event.key.toLowerCase();
+        if (phase === "settings" && waitingFor) {
+          event.preventDefault();
+          if (event.repeat) return;
+          if (pressedKey === "escape") waitingFor = null;
+          else if (waitingFor.device === "keys" && pressedKey !== "tab") {
+            bindControl("keys", waitingFor.id, pressedKey);
+            waitingFor = null;
+          }
+          renderSettings();
+          return;
+        }
+        const key = translateKey(pressedKey);
+        if (key === "escape") backKeyHeld = true;
+        const nativePress = pressedKey === "enter" || pressedKey === " ";
+        if (key === "unbound" && nativePress) event.preventDefault();
+        // A remapped confirm key presses the focused button, as Enter normally would.
+        if (key === "enter" && !nativePress && !event.repeat && !tutorialOpen && !["title", "guide", "timing"].includes(phase) &&
+            document.activeElement instanceof HTMLButtonElement) {
+          event.preventDefault();
+          document.activeElement.click();
+          return;
+        }
+        if (phase === "settings") {
+          if (key === "escape") closeSettings();
+          else if (key === "arrowup" || key === "arrowleft" || key === "arrowdown" || key === "arrowright") {
+            event.preventDefault();
+            moveSettingsFocus(key === "arrowup" || key === "arrowleft" ? -1 : 1);
+          }
+          return;
+        }
+        if (tutorialOpen) {
+          event.preventDefault();
+          if (!event.repeat && (key === " " || key === "enter")) closeTutorial();
+          return;
+        }
+        if (debugOpen) {
+          if (key === "escape") {
+            event.preventDefault();
+            closeDebugMenu();
+          }
+          return;
+        }
+        if (phase === "title") {
+          if (["arrowleft", "arrowup", "arrowright", "arrowdown", " ", "enter", "escape", "1", "2", "3"].includes(key)) {
+            event.preventDefault();
+            if (event.repeat) return;
+            if (key === "arrowleft" || key === "arrowup") selectTitleIndex(titleIndex - 1);
+            else if (key === "arrowright" || key === "arrowdown") selectTitleIndex(titleIndex + 1);
+            else if (key === "1" || key === "2" || key === "3") {
+              if (!languageBack.hidden) languageButtons[Number(key) - 1].click();
+            } else if (key === "escape") {
+              if (!languageBack.hidden) showLanguageChoice(false);
+            } else titleItems()[titleIndex].click();
+          }
+          return;
+        }
+        if (phase === "shop") {
+          if (key === "escape") closeShop();
+          else if (key === "arrowup" || key === "arrowleft" || key === "arrowdown" || key === "arrowright") {
+            event.preventDefault();
+            moveShopFocus(key === "arrowup" || key === "arrowleft" ? -1 : 1);
+          }
+          return;
+        }
+        if (phase === "guide") {
+          if (key === " " || key === "enter") {
+            event.preventDefault();
+            if (!event.repeat) guideStart.click();
+          }
+          return;
+        }
+        if (event.target === controllerToggle && (key === " " || key === "enter")) return;
+        if (["arrowleft", "arrowright", "arrowup", "arrowdown", " "].includes(key)) event.preventDefault();
+        if (phase === "timing" && (key === " " || key === "enter")) {
+          if (!event.repeat) resolveTiming();
+          return;
+        }
+        if (phase === "dodge" && yellowSoulActive() && key === " ") {
+          if (!event.repeat) startCharge("keyboard");
+          return;
+        }
+        if (event.repeat && ["1", "2", "3", "4", "5", "escape"].includes(key)) return;
+        if (key === "1" || key === "2" || key === "3" || key === "4" || key === "5" || key === "escape" ||
+            (phase === "menu" && menuMode === "item" && (key === "arrowup" || key === "arrowdown"))) actionKey(key);
+        else keys.add(key);
+      });
+      window.addEventListener("keyup", event => {
+        const key = translateKey(event.key.toLowerCase());
+        if (key === "escape") backKeyHeld = false;
+        keys.delete(key);
+        if (key === " ") releaseCharge("keyboard");
+        if (key === "1") releaseFightHold("keyboard");
+      });
+      window.addEventListener("blur", () => {
+        keys.clear();
+        cancelCharge();
+        fightHold = null;
+        backKeyHeld = false;
+        debugHoldStart = null;
+      });
+      debugForm.addEventListener("submit", event => {
+        event.preventDefault();
+        applyDebugMenu();
+      });
+      document.getElementById("debug-cancel").addEventListener("click", closeDebugMenu);
+      controllerToggle.addEventListener("click", () => {
+        controllerEnabled = !controllerEnabled;
+        controllerToggle.textContent = t(controllerEnabled ? "controllerOn" : "controllerOff");
+        controllerToggle.setAttribute("aria-pressed", String(controllerEnabled));
+        controllerHint.hidden = !controllerEnabled;
+        controllerStatus.hidden = !controllerEnabled;
+        gamepadIndex = -1;
+        gamepadInputs.clear();
+        gamepadActivity.clear();
+        gamepadX = 0;
+        gamepadY = 0;
+        cancelCharge("controller");
+        gamepadSyncInputs = controllerEnabled;
+        debugHoldStart = null;
+        debugHoldTriggered = false;
+        updateGamepadMenuSelection();
+      });
+      document.querySelectorAll("[data-dir]").forEach(button => {
+        const keyMap = { up: "arrowup", down: "arrowdown", left: "arrowleft", right: "arrowright" };
+        const key = keyMap[button.dataset.dir];
+        button.addEventListener("pointerdown", event => {
+          event.preventDefault();
+          keys.add(key);
+          button.setPointerCapture(event.pointerId);
+        });
+        const release = () => keys.delete(key);
+        button.addEventListener("pointerup", release);
+        button.addEventListener("pointercancel", release);
+        button.addEventListener("lostpointercapture", release);
+      });
+      shootTouch.addEventListener("pointerdown", event => {
+        event.preventDefault();
+        startCharge("touch");
+        shootTouch.setPointerCapture(event.pointerId);
+      });
+      shootTouch.addEventListener("pointerup", () => releaseCharge("touch"));
+      shootTouch.addEventListener("pointercancel", () => cancelCharge("touch"));
+      shootTouch.addEventListener("lostpointercapture", () => cancelCharge("touch"));
+
+      tutorialToggle.addEventListener("click", () => {
+        tutorialEnabled = !tutorialEnabled;
+        tutorialToggle.textContent = `TUTORIAL: ${tutorialEnabled ? "ON" : "OFF"}`;
+        tutorialToggle.setAttribute("aria-pressed", String(tutorialEnabled));
+      });
+            tutorialOk.addEventListener("click", closeTutorial);
+      languageButtons.forEach(button => {
+        button.addEventListener("click", () => showSoulGuide(button.dataset.language));
+      });
+      guideStart.addEventListener("click", () => startGame(language));
+      shopButton.addEventListener("click", openShop);
+      document.getElementById("shop-back").addEventListener("click", closeShop);
+      loadShop();
+      loadControls();
+      settingsButton.addEventListener("click", openSettings);
+      document.getElementById("settings-back").addEventListener("click", closeSettings);
+      document.getElementById("settings-reset").addEventListener("click", () => {
+        resetBindings();
+        saveControls();
+        waitingFor = null;
+        renderSettings();
+      });
+      document.getElementById("soul-count").textContent = darkSouls();
+      if (darkSouls() && shopData.lockBurned) showShopUnlocked();
+      else if (darkSouls()) setTimeout(burnShopLock, 600);
+      startButton.addEventListener("click", () => showLanguageChoice(true));
+      newFileButton.addEventListener("click", pressNewFile);
+      newFileButton.addEventListener("blur", cancelNewFile);
+      newFileButton.addEventListener("pointerleave", cancelNewFile);
+      languageBack.addEventListener("click", () => showLanguageChoice(false));
+      document.querySelectorAll("#title-screen button").forEach(button => {
+        const select = () => selectTitleIndex(titleItems().indexOf(button));
+        button.addEventListener("focus", select);
+        button.addEventListener("pointerenter", select);
+      });
+      requestAnimationFrame(frame);
+    })();
+  </script>
+</body>
+</html>
