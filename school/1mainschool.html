@@ -50,7 +50,7 @@
     .tutorial-box { width: min(440px, 100%); max-height: 100%; overflow-y: auto; padding: 18px 20px; border: 3px solid #ffe66d; background: #10101cf5; color: #fffaf0; }
     .tutorial-box h2 { margin: 0 0 8px; color: #f7de77; font-size: 1.1rem; }
     .tutorial-box p { margin: 0 0 14px; line-height: 1.5; }
-    .tutorial-box img { display: block; width: 105px; height: 100px; margin: 0 auto 10px; image-rendering: pixelated; }
+    .tutorial-box img { display: block; width: 105px; height: 100px; object-fit: contain; margin: 0 auto 10px; image-rendering: pixelated; }
     .tutorial-box img[hidden] { display: none; }
     .tutorial-box button { width: 100%; min-height: 44px; border: 2px solid #ffe66d; background: #1b2030; color: #ffe66d; font-weight: 900; cursor: pointer; }
     .shop-card { max-height: calc(100dvh - 32px); overflow-y: auto; color: #fffaf0; }
@@ -294,7 +294,7 @@
     </div>
   </div>
   <main class="title-screen" id="title-screen">
-    <p class="version" lang="en" dir="ltr">VERSION <span id="version-number">5</span></p>
+    <p class="version" lang="en" dir="ltr">VERSION <span id="version-number">6</span></p>
     <img id="title-friends" src="friends.png" alt="">
     <div class="title-card">
       <p class="soul-counter" lang="en">&#9829; DARK SOULS: <strong id="soul-count">0</strong></p>
@@ -445,6 +445,12 @@
         en: { next: "NEXT (Enter / Space / Cross)", lines: [[1, "How did we fall in here? And what the heck is that!?"], [2, "It doesn't matter what it is. It seems like it wants to fight."], [1, "It wants to fight? A fight it wants, a fight it will get! Come on, let's show 'em!"]] },
         nl: { next: "VERDER (Enter / spatie / kruisje)", lines: [[1, "Hoe vielen wij in die gat, en wat is dat ding?!"], [2, "Het maakt niet uit wat het is. Het lijkt erop dat het wil vechten."], [1, "Wil hij vechten? Hij wil een gevecht, hij krijgt een gevecht! Laten wij hem zien wat wij kunnen!"]] },
         ar: { next: "التالي (Enter / المسافة / ×)", lines: [[1, "كيف سقطنا هنا؟ وما هذا الشيء؟"], [2, "لا يهم ما هو. يبدو أنه يريد القتال."], [1, "يريد القتال؟ يريد قتالاً، وسيحصل على قتال! هيا، لنُرِه!"]] }
+      };
+      // The talk after winning, in the same [party index, text] form.
+      const winTalk = {
+        en: [[1, "That thing put up a fight, but it couldn't fight us!"], [2, "Now that we defeated that thing, let's find a way out of this hole. Pompai, can't you cast a teleportation spell?"], [0, "(Pompai nods.)"], [0, "(Pompai casts a teleportation spell.)"]],
+        nl: [[1, "Dat ding vocht flink, maar tegen ons kon het niet op!"], [2, "Nu we dat ding verslagen hebben, moeten we uit dit gat zien te komen. Pompai, kun jij geen teleportatiespreuk uitspreken?"], [0, "(Pompai knikt.)"], [0, "(Pompai spreekt een teleportatiespreuk uit.)"]],
+        ar: [[1, "قاتل ذلك الشيء بقوة، لكنه لم يستطع التغلب علينا!"], [2, "الآن وقد هزمنا ذلك الشيء، لنجد طريقة للخروج من هذه الحفرة. بومباي، ألا يمكنك إلقاء تعويذة انتقال؟"], [0, "(يومئ بومباي برأسه.)"], [0, "(يلقي بومباي تعويذة الانتقال.)"]]
       };
       let introLinesLeft = [];
       let introTalking = false;
@@ -2424,12 +2430,19 @@
         showIntroLine();
       }
 
+      function startWinTalk() {
+        if (skipCutscene) return;
+        introLinesLeft = [...winTalk[language]];
+        introTalking = true;
+        showIntroLine();
+      }
+
       function showIntroLine() {
         const [speakerIndex, text] = introLinesLeft.shift();
         openPopup(party[speakerIndex].name, text, introTalk[language].next);
-        // Talking portraits by party index: C.ELECTRO and SKELY.
+        // Talking portraits by party index: POMPAI, C.ELECTRO and SKELY.
         const portrait = document.getElementById("tutorial-portrait");
-        portrait.src = { 1: "electro-talk.png", 2: "skely-talk.png" }[speakerIndex];
+        portrait.src = ["pompai-talk.png", "electro-talk.png", "skely-talk.png"][speakerIndex];
         portrait.hidden = false;
       }
 
@@ -2462,7 +2475,7 @@
         tutorialOk.blur();
         keys.clear();
         if (trainingFinished) startRealFight();
-        else if (phase === "menu") commandBox.querySelector(".command")?.focus();
+        else if (phase === "menu" || phase === "won") commandBox.querySelector(".command")?.focus();
       }
 
       // Called after each of Nix's practice attacks, before the next turn is set up.
@@ -3029,6 +3042,7 @@
           status.textContent = t("wonStatus");
           say(t("won"), t("wonMessage"));
           createButtons([{ label: t("playAgain"), action: () => window.location.reload() }]);
+          startWinTalk();
           return;
         }
         phase = "dodge";
