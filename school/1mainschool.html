@@ -74,6 +74,14 @@
     #new-file-button, #settings-button { width: min(460px, 100%); min-height: 44px; border: 2px solid #8e98a4; background: #1b2030; color: #fffaf0; font-weight: 900; cursor: pointer; }
     #new-file-button:hover, #new-file-button:focus-visible, #new-file-button.selected, #settings-button:hover, #settings-button:focus-visible, #settings-button.selected { border-color: #ffe66d; color: #ffe66d; outline: none; }
     #shop-button { position: relative; }
+    .title-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .title-row:not(:has(button:not([hidden]))) { display: none; }
+    #chapters-button.locked { opacity: .65; cursor: not-allowed; }
+    #chapters-button.denied .shop-lock { animation: lock-shake .4s linear; }
+    #chapter-list { display: grid; gap: 8px; }
+    #chapter-list[hidden] { display: none; }
+    #chapter-list button { width: 100%; }
+    #chapters-back { width: 100%; margin-top: 8px; }
     .binding-row { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 6px; margin-bottom: 6px; font-size: .85rem; }
     .binding-row button.waiting { border-color: #ffe66d; background: #4a3b00; color: #ffe66d; }
     .volume-row { display: grid; grid-template-columns: minmax(0, 1fr) 44px 60px 44px; align-items: center; gap: 6px; margin-bottom: 6px; font-size: .85rem; }
@@ -294,7 +302,7 @@
     </div>
   </div>
   <main class="title-screen" id="title-screen">
-    <p class="version" lang="en" dir="ltr">VERSION <span id="version-number">8</span></p>
+    <p class="version" lang="en" dir="ltr">VERSION <span id="version-number">9</span></p>
     <img id="title-friends" src="friends.png" alt="">
     <div class="title-card">
       <p class="soul-counter" lang="en">&#9829; DARK SOULS: <strong id="soul-count">0</strong></p>
@@ -308,7 +316,10 @@
         <button type="button" data-language="ar" lang="ar" hidden>3 &nbsp; العربية</button>
         <button type="button" id="language-back" lang="en" hidden>BACK</button>
         <button type="button" id="tutorial-toggle" aria-pressed="false" lang="en">TUTORIAL: OFF</button>
-        <button type="button" id="shop-button" lang="en" class="locked" aria-disabled="true" aria-label="Shop, locked"><span class="shop-lock" aria-hidden="true">&#128274;</span> SHOP</button>
+        <div class="title-row">
+          <button type="button" id="chapters-button" lang="en" class="locked" aria-disabled="true" aria-label="Chapters, locked, needs 1 dark soul"><span class="shop-lock" aria-hidden="true">&#128274;</span> CHAPTERS</button>
+          <button type="button" id="shop-button" lang="en" class="locked" aria-disabled="true" aria-label="Shop, locked"><span class="shop-lock" aria-hidden="true">&#128274;</span> SHOP</button>
+        </div>
       </div>
       <p>↑ ↓ / D-pad &nbsp; • &nbsp; Enter / A / Cross</p>
     </div>
@@ -320,6 +331,17 @@
       <h1 id="shop-title"></h1>
       <div id="shop-modes"></div>
       <button type="button" id="shop-back"></button>
+    </div>
+  </main>
+  <main class="title-screen" id="chapters" aria-labelledby="chapters-title" hidden>
+    <div class="title-card shop-card" lang="en" dir="ltr">
+      <h1 id="chapters-title">CHAPTERS</h1>
+      <div id="chapter-list">
+        <button type="button" id="chapter-one">CHAPTER 1</button>
+        <button type="button" id="chapter-two">CHAPTER 2</button>
+      </div>
+      <p id="chapter-two-text" hidden>Chapter 2 is coming soon.</p>
+      <button type="button" id="chapters-back">BACK</button>
     </div>
   </main>
   <main class="title-screen" id="settings" aria-labelledby="settings-title" hidden>
@@ -689,6 +711,78 @@
         const next = buttons[(Math.max(0, index) + step + buttons.length) % buttons.length];
         next.focus();
         next.scrollIntoView({ block: "nearest" });
+      }
+
+      const chaptersButton = document.getElementById("chapters-button");
+      const chaptersScreen = document.getElementById("chapters");
+      const chaptersTitle = document.getElementById("chapters-title");
+      const chapterList = document.getElementById("chapter-list");
+      const chapterTwoButton = document.getElementById("chapter-two");
+      const chapterTwoText = document.getElementById("chapter-two-text");
+
+      // One dark soul opens the chapters. The soul is not spent.
+      function showChaptersUnlocked() {
+        chaptersButton.classList.remove("locked", "denied");
+        chaptersButton.removeAttribute("aria-disabled");
+        chaptersButton.removeAttribute("aria-label");
+        chaptersButton.textContent = "CHAPTERS";
+      }
+
+      function showChapterList() {
+        chaptersTitle.textContent = "CHAPTERS";
+        chapterList.hidden = false;
+        chapterTwoText.hidden = true;
+      }
+
+      // Chapter 2 has nothing in it yet.
+      function openChapterTwo() {
+        chaptersTitle.textContent = "CHAPTER 2";
+        chapterList.hidden = true;
+        chapterTwoText.hidden = false;
+        document.getElementById("chapters-back").focus();
+      }
+
+      function openChapters() {
+        if (!darkSouls()) {
+          chaptersButton.classList.remove("denied");
+          void chaptersButton.offsetWidth;
+          chaptersButton.classList.add("denied");
+          return;
+        }
+        phase = "chapters";
+        titleScreen.hidden = true;
+        chaptersScreen.hidden = false;
+        showChapterList();
+        chaptersScreen.querySelector("button").focus();
+      }
+
+      function closeChapters() {
+        phase = "title";
+        chaptersScreen.hidden = true;
+        titleScreen.hidden = false;
+        chaptersButton.focus();
+      }
+
+      // BACK leaves chapter 2 for the list, and the list for the title screen.
+      function backFromChapters() {
+        if (!chapterList.hidden) {
+          closeChapters();
+          return;
+        }
+        showChapterList();
+        chapterTwoButton.focus();
+      }
+
+      // Chapter 1 is the battle, so it goes on to the language choice.
+      function openChapterOne() {
+        closeChapters();
+        showLanguageChoice(true);
+      }
+
+      function moveChaptersFocus(step) {
+        const buttons = Array.from(chaptersScreen.querySelectorAll("button")).filter(button => button.offsetParent);
+        const index = buttons.indexOf(document.activeElement);
+        buttons[(Math.max(0, index) + step + buttons.length) % buttons.length].focus();
       }
 
       // Counts from 0. Saved under its own name so counts from older versions are ignored.
@@ -1858,6 +1952,7 @@
         settingsButton.hidden = choosing;
         tutorialToggle.hidden = choosing;
         shopButton.hidden = choosing;
+        chaptersButton.hidden = choosing;
         languageButtons.forEach(button => { button.hidden = !choosing; });
         languageBack.hidden = !choosing;
         document.getElementById("language-prompt").hidden = !choosing;
@@ -3775,7 +3870,7 @@
         if (!inputs.has("triangle")) {
           debugHoldStart = null;
           debugHoldTriggered = false;
-        } else if (!debugOpen && phase !== "title" && phase !== "shop" && phase !== "settings" && !debugHoldTriggered) {
+        } else if (!debugOpen && phase !== "title" && phase !== "shop" && phase !== "chapters" && phase !== "settings" && !debugHoldTriggered) {
           const now = performance.now();
           if (debugHoldStart === null) debugHoldStart = now;
           if (now - debugHoldStart >= 2000) {
@@ -3835,6 +3930,11 @@
           else if (newlyPressed("down") || newlyPressed("right")) moveSettingsFocus(1);
           else if (newlyPressed("back")) closeSettings();
           else if (newlyPressed("confirm") && settingsScreen.contains(document.activeElement)) document.activeElement.click();
+        } else if (phase === "chapters") {
+          if (newlyPressed("up") || newlyPressed("left")) moveChaptersFocus(-1);
+          else if (newlyPressed("down") || newlyPressed("right")) moveChaptersFocus(1);
+          else if (newlyPressed("back")) backFromChapters();
+          else if (newlyPressed("confirm") && chaptersScreen.contains(document.activeElement)) document.activeElement.click();
         } else if (phase === "shop") {
           if (newlyPressed("up") || newlyPressed("left")) moveShopFocus(-1);
           else if (newlyPressed("down") || newlyPressed("right")) moveShopFocus(1);
@@ -4282,6 +4382,14 @@
           }
           return;
         }
+        if (phase === "chapters") {
+          if (key === "escape") backFromChapters();
+          else if (key === "arrowup" || key === "arrowleft" || key === "arrowdown" || key === "arrowright") {
+            event.preventDefault();
+            moveChaptersFocus(key === "arrowup" || key === "arrowleft" ? -1 : 1);
+          }
+          return;
+        }
         if (phase === "shop") {
           if (key === "escape") closeShop();
           else if (key === "arrowup" || key === "arrowleft" || key === "arrowdown" || key === "arrowright") {
@@ -4398,6 +4506,10 @@
         button.addEventListener("click", () => startGame(button.dataset.language));
       });
       shopButton.addEventListener("click", openShop);
+      chaptersButton.addEventListener("click", openChapters);
+      document.getElementById("chapter-one").addEventListener("click", openChapterOne);
+      chapterTwoButton.addEventListener("click", openChapterTwo);
+      document.getElementById("chapters-back").addEventListener("click", backFromChapters);
       document.getElementById("shop-back").addEventListener("click", closeShop);
       loadShop();
       loadControls();
@@ -4419,6 +4531,7 @@
         renderSettings();
       });
       document.getElementById("soul-count").textContent = darkSouls();
+      if (darkSouls()) showChaptersUnlocked();
       if (darkSouls() && shopData.lockBurned) showShopUnlocked();
       else if (darkSouls()) setTimeout(burnShopLock, 600);
       startButton.addEventListener("click", () => showLanguageChoice(true));
