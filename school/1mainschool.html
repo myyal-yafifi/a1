@@ -301,7 +301,7 @@
     </div>
   </div>
   <main class="title-screen" id="title-screen">
-    <p class="version" lang="en" dir="ltr">VERSION <span id="version-number">10</span></p>
+    <p class="version" lang="en" dir="ltr">VERSION <span id="version-number">11</span></p>
     <img id="title-friends" src="friends.png" alt="">
     <div class="title-card">
       <p class="soul-counter" lang="en">&#9829; DARK SOULS: <strong id="soul-count">0</strong></p>
@@ -1247,6 +1247,9 @@
       const wollyAttackImage = new Image();
       wollyAttackImage.src = "wolly-attack.png";
       wollyAttackImage.onerror = () => console.error("Could not load wolly-attack.png");
+      const wollyDefendImage = new Image();
+      wollyDefendImage.src = "wolly-defend.png";
+      wollyDefendImage.onerror = () => console.error("Could not load wolly-defend.png");
       const pompaiImages = {
         idle: new Image(),
         attack: new Image(),
@@ -2387,7 +2390,8 @@
         if (chapter === 2) {
           const wollyAttacking = superPoseTimers[1] > 0 || (phase === "timing" && actorIndex === 1) ||
             (attackPoseIndex === 1 && attackPoseTimer > 0);
-          const currentWollyImage = wollyAttacking ? wollyAttackImage : wollyImage;
+          const currentWollyImage = superPoseTimers[1] > 0 ? wollyAttackImage : party[1].defending ? wollyDefendImage :
+            wollyAttacking ? wollyAttackImage : wollyImage;
           if (currentWollyImage.complete && currentWollyImage.naturalWidth) {
             ctx.imageSmoothingEnabled = false;
             drawWithGlow(1, time, () => ctx.drawImage(currentWollyImage, 560, 270, 160, 160));
