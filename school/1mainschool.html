@@ -43,6 +43,8 @@
     .title-card h1 { margin: 10px 0; color: #f7de77; font-size: clamp(1.7rem, 5vw, 2.8rem); line-height: 1.1; }
     .title-card p { color: #d3c9df; line-height: 1.5; }
     .language-options { display: grid; gap: 8px; }
+    /* Without the picture the first-visit language question fits without scrolling. */
+    #title-screen.choosing-language .title-card img { display: none; }
     .language-options button { min-height: 44px; border: 2px solid #8e98a4; background: #1b2030; color: #fffaf0; font-weight: 900; cursor: pointer; }
     .language-options button:hover, .language-options button:focus-visible, .language-options button.selected { border-color: #ffe66d; color: #ffe66d; outline: none; }
     #title-screen .title-card { overflow-y: auto; }
@@ -312,7 +314,7 @@
   </div>
   <div class="notice" id="notice" role="alert" hidden></div>
   <main class="title-screen" id="title-screen">
-    <p class="version" lang="en" dir="ltr">VERSION <span id="version-number">14</span></p>
+    <p class="version" lang="en" dir="ltr">VERSION <span id="version-number">15</span></p>
     <img id="title-friends" src="friends.png" alt="">
     <div class="title-card">
       <p class="soul-counter" lang="en">&#9829; DARK SOULS: <strong id="soul-count">0</strong></p>
@@ -324,7 +326,6 @@
         <button type="button" data-language="en" lang="en" hidden>1 &nbsp; English</button>
         <button type="button" data-language="nl" lang="nl" hidden>2 &nbsp; Nederlands</button>
         <button type="button" data-language="ar" lang="ar" hidden>3 &nbsp; العربية</button>
-        <button type="button" id="language-back" lang="en" hidden>BACK</button>
         <button type="button" id="tutorial-toggle" aria-pressed="false" lang="en">TUTORIAL: OFF</button>
         <div class="title-row">
           <button type="button" id="chapters-button" lang="en" class="locked" aria-disabled="true" aria-label="Chapters, locked, needs 1 dark soul"><span class="shop-lock" aria-hidden="true">&#128274;</span> CHAPTERS</button>
@@ -358,6 +359,7 @@
       <h1 id="settings-title">SETTINGS/MUSIC</h1>
       <p id="settings-help">Press a button below, then the new key or controller button. Esc cancels. The left stick always moves.</p>
       <div id="volume-rows"></div>
+      <button type="button" id="language-setting">LANGUAGE: English</button>
       <button type="button" id="song-style">SONG: GUITAR</button>
       <button type="button" id="skip-cutscene" aria-pressed="false">SKIP CUTSCENE: OFF</button>
       <div id="settings-rows"></div>
@@ -472,7 +474,6 @@
       const languageButtons = Array.from(document.querySelectorAll("[data-language]"));
       const tutorialToggle = document.getElementById("tutorial-toggle");
       const startButton = document.getElementById("start-button");
-      const languageBack = document.getElementById("language-back");
       const newFileButton = document.getElementById("new-file-button");
       const titleItems = () => Array.from(document.querySelectorAll("#title-screen button"))
         .filter(button => !button.hidden);
@@ -502,12 +503,12 @@
       // Counts down after the practice super, so its effect can be seen.
       let trainingEndLeft = 0;
       let training = false;
-      // Chapter 2 is a test for now: the chapter 1 battle with Pompai, Wolly and chapter 2's own enemy.
+      // Chapter 2 is the chapter 1 battle with Pompai, Wolly and chapter 2's own enemy.
       let chapter = 1;
       const chapterTwoTexts = {
-        en: { enemy: "Thread", friend: "WOLLY", weapon: "test attack", title: "Thread, the Grave of the Lost", subtitle: "Two friends. A test fight.", encounter: "CHAPTER 2", wonEnding: "TEST FIGHT WON", wonStatus: "The test is over.", wonMessage: "You won the test fight.", lostEnding: "TEST FIGHT LOST", lostMessage: "You lost the test fight." },
-        nl: { enemy: "Thread", friend: "WOLLY", weapon: "testaanval", title: "Thread, het graf van de verlorenen", subtitle: "Twee vrienden. Een testgevecht.", encounter: "HOOFDSTUK 2", wonEnding: "TESTGEVECHT GEWONNEN", wonStatus: "De test is voorbij.", wonMessage: "Je hebt het testgevecht gewonnen.", lostEnding: "TESTGEVECHT VERLOREN", lostMessage: "Je hebt het testgevecht verloren." },
-        ar: { enemy: "ثريد", friend: "وولي", weapon: "هجوم تجريبي", title: "ثريد، قبر الضائعين", subtitle: "صديقان. معركة تجريبية.", encounter: "الفصل 2", wonEnding: "فزت بالمعركة التجريبية", wonStatus: "انتهت التجربة.", wonMessage: "لقد فزت بالمعركة التجريبية.", lostEnding: "خسرت المعركة التجريبية", lostMessage: "لقد خسرت المعركة التجريبية." }
+        en: { enemy: "Thread", friend: "WOLLY", weapon: "fluffy paw", title: "Thread, the Grave of the Lost", subtitle: "Two friends. One deep hole.", encounter: "CHAPTER 2", wonEnding: "THREAD CRUMBLES TO PIECES", wonStatus: "The hole is quiet again.", wonMessage: "Pompai and Wolly beat Thread together.", lostEnding: "LOST IN THREAD'S GRAVE", lostMessage: "Thread was too strong this time." },
+        nl: { enemy: "Thread", friend: "WOLLY", weapon: "zachte poot", title: "Thread, het graf van de verlorenen", subtitle: "Twee vrienden. Eén diep gat.", encounter: "HOOFDSTUK 2", wonEnding: "THREAD VALT IN STUKKEN UITEEN", wonStatus: "Het gat is weer rustig.", wonMessage: "Pompai en Wolly hebben Thread samen verslagen.", lostEnding: "VERLOREN IN HET GRAF VAN THREAD", lostMessage: "Thread was dit keer te sterk." },
+        ar: { enemy: "ثريد", friend: "وولي", weapon: "الكف الناعم", title: "ثريد، قبر الضائعين", subtitle: "صديقان. حفرة عميقة واحدة.", encounter: "الفصل 2", wonEnding: "يتفتت ثريد إلى قطع", wonStatus: "عاد الهدوء إلى الحفرة.", wonMessage: "هزم بومباي ووولي ثريد معاً.", lostEnding: "ضائعون في قبر ثريد", lostMessage: "كان ثريد أقوى هذه المرة." }
       };
 
       // The story that opens chapter 2, as [speaker, text].
@@ -553,6 +554,45 @@
           ["wolly", "لا بد أنك سقطت هنا مثلي. مرحباً، أنا..."],
           ["story", "تهتز المنطقة ويتردد صدى ضحكة مألوفة."],
           ["wolly", "لا وقت للتعارف، لنتعامل مع هذا الشيء أولاً!"]
+        ]
+      };
+      // The story after winning chapter 2, in the same [speaker, text] form.
+      const chapterTwoEnding = {
+        en: [
+          ["wolly", "That thing put up a fight, but it couldn't beat me!"],
+          ["wolly", "And you, Pompai, you're not that bad. It's nice having a friend here. It's very lonely in this place."],
+          ["electro", "Hey Pompai, we found a vine! Climb up! And did you make a friend? Let them climb up too!"],
+          ["story", "Once you and Wolly have climbed up, Wolly introduces herself."],
+          ["wolly", "Hi, I'm Wolly! I was in that pit alone and now I'm out. Thank you so much!"],
+          ["skely", "We are glad to help. If you need help, just call us!"],
+          ["wolly", "OK, I'll keep that in mind. I have to go home now, bye!"],
+          ["electro", "Man, you look tired. We'll get you somewhere you can rest, and then you can explain what happened, alright?"],
+          ["pompai", "(Pompai nods.)"],
+          ["story", "And so the team rested up, ready for another adventure!"]
+        ],
+        nl: [
+          ["wolly", "Dat ding vocht flink, maar het kon mij niet verslaan!"],
+          ["wolly", "En jij, Pompai, jij bent zo slecht nog niet. Het is fijn om hier een vriend te hebben. Het is erg eenzaam op deze plek."],
+          ["electro", "Hé Pompai, we hebben een liaan gevonden! Klim omhoog! En heb je een vriend gemaakt? Laat die ook omhoog klimmen!"],
+          ["story", "Als jij en Wolly boven zijn, stelt Wolly zich voor."],
+          ["wolly", "Hoi, ik ben Wolly! Ik zat alleen in die put en nu ben ik eruit. Heel erg bedankt!"],
+          ["skely", "We helpen graag. Als je hulp nodig hebt, roep ons maar!"],
+          ["wolly", "Oké, dat onthoud ik. Ik moet nu naar huis, doei!"],
+          ["electro", "Man, je ziet er moe uit. We brengen je ergens waar je kunt rusten, en dan kun je uitleggen wat er gebeurd is, goed?"],
+          ["pompai", "(Pompai knikt.)"],
+          ["story", "En zo rustte het team uit, klaar voor een nieuw avontuur!"]
+        ],
+        ar: [
+          ["wolly", "قاتل ذلك الشيء بقوة، لكنه لم يستطع هزيمتي!"],
+          ["wolly", "وأنت يا بومباي، لست سيئاً. من الجميل أن يكون لي صديق هنا. هذا المكان موحش جداً."],
+          ["electro", "يا بومباي، وجدنا حبلاً من النبات! تسلق! وهل كوّنت صداقة؟ دعها تتسلق أيضاً!"],
+          ["story", "بعد أن تتسلق أنت ووولي، تعرّف وولي بنفسها."],
+          ["wolly", "مرحباً، أنا وولي! كنت وحدي في تلك الحفرة والآن خرجت. شكراً جزيلاً لكم!"],
+          ["skely", "يسعدنا أن نساعد. إذا احتجت إلى مساعدة فنادينا فقط!"],
+          ["wolly", "حسناً، سأتذكر ذلك. عليّ العودة إلى البيت الآن، وداعاً!"],
+          ["electro", "يا رجل، تبدو متعباً. سنأخذك إلى مكان ترتاح فيه، ثم تشرح لنا ما حدث، حسناً؟"],
+          ["pompai", "(يومئ بومباي برأسه.)"],
+          ["story", "وهكذا استراح الفريق، مستعداً لمغامرة أخرى!"]
         ]
       };
       const storyTitles = { en: "STORY", nl: "VERHAAL", ar: "القصة" };
@@ -613,6 +653,20 @@
           timing: ["1. الهجوم", "أوقف الخط المتحرك بالمسافة أو × / A. الأحمر أقل ضرراً والأصفر أكثر والأخضر الأكبر. إذا وصل الخط إلى النهاية تخطئ."],
           dodge: ["4. الروح الحمراء", "الزعيم يهاجم! قلبك على الأرض. تحرك يميناً ويساراً واقفز بالأعلى أو W أو المسافة أو × / A. المدافعون يتلقون نصف الضرر."],
           yellow: ["5. الروح الصفراء", "يمكنك إطلاق النار! اضغط مطولاً على المسافة أو L1 أو L2 أو R1 أو R2 ثم اترك. اقفز بالأعلى أو W أو × / A. أفرغ الشريط الأزرق تحت نيكس لضرر كبير."],
+        }
+      };
+      const soulGuideTexts = {
+        en: {
+          green: ["SOUL GUIDE: GREEN SOUL", "The green sword turned your soul green. You cannot move! Turn your shield to face each knife with the arrows, WASD, the stick or the joystick. A blocked knife flies back at Thread; a knife that gets through hurts a friend. First, try turning your shield up, down, left and right."],
+          done: ["NOW YOU KNOW", "Knives you bounce back hurt Thread and empty the blue bar. Empty it for big damage! In the real fight, the green soul comes in round 8. Time for the actual fight!"]
+        },
+        nl: {
+          green: ["ZIELENGIDS: GROENE ZIEL", "Het groene zwaard heeft je ziel groen gemaakt. Je kunt niet bewegen! Draai je schild naar elk mes met de pijltjes, WASD of de joystick. Een geblokt mes vliegt terug naar Thread; een mes dat erdoor komt, raakt een vriend. Draai eerst je schild omhoog, omlaag, naar links en naar rechts."],
+          done: ["NU WEET JE HET", "Teruggekaatste messen doen Thread pijn en legen de blauwe balk. Maak hem leeg voor veel schade! In het echte gevecht komt de groene ziel in ronde 8. Tijd voor het echte gevecht!"]
+        },
+        ar: {
+          green: ["دليل الروح: الروح الخضراء", "جعل السيف الأخضر روحك خضراء. لا يمكنك الحركة! أدر درعك نحو كل سكين بالأسهم أو WASD أو عصا التحكم. السكين التي تصدها ترتد إلى ثريد، والتي تمر تصيب صديقاً. أولاً جرّب إدارة درعك للأعلى والأسفل واليسار واليمين."],
+          done: ["الآن عرفت", "السكاكين المرتدة تؤذي ثريد وتفرغ الشريط الأزرق. أفرغه لضرر كبير! في المعركة الحقيقية تأتي الروح الخضراء في الجولة 8. حان وقت المعركة الحقيقية!"]
         }
       };
       const shopButton = document.getElementById("shop-button");
@@ -848,11 +902,13 @@
         chaptersButton.focus();
       }
 
-      // Chapter 2 has its own main menu. Chapter 1 goes straight on to the language choice.
+      // Each chapter has its own main menu.
       function openChapter(number) {
         closeChapters();
         chapter = number;
-        showLanguageChoice(number === 1);
+        // Each chapter's tutorial starts switched off.
+        tutorialEnabled = false;
+        showLanguageChoice(false);
       }
 
       function moveChaptersFocus(step) {
@@ -1149,7 +1205,7 @@
           battleControls: "Battle controls", dodgeControls: "Dodge controls", bossHealth: "Nix's HP", up: "Up", down: "Down", left: "Left", right: "Right",
           names: ["POMPAI", "C.ELECTRO", "SKELY"], weapons: ["wooden wand", "star spark", "sword of element"],
           itemNames: ["POMPAI SNACK", "ELECTRO SNACK", "SKELY SNACK", "PISTACHE"],
-          itemEffects: ["Heals Pompai by up to 10 HP, C.Electro by up to 85 HP or Skely by up to 90 HP.", "Heals Pompai by up to 75 HP, C.Electro by up to 10 HP or Skely by up to 80 HP.", "Heals Pompai by up to 75 HP, C.Electro by up to 80 HP or Skely by up to 10 HP.", "Heals any friend by up to 50 HP."],
+          itemEffects: ["Heals Pompai by up to 10 HP, C.Electro by up to 85 HP or Skely by up to 90 HP.", "Heals Pompai by up to 75 HP, C.Electro by up to 10 HP or Skely by up to 80 HP.", "Heals Pompai by up to 75 HP, C.Electro by up to 80 HP or Skely by up to 10 HP.", "Heals any friend by up to 60 HP."],
           attackNames: ["STAR SHOWER", "SIDE SWEEP", "COMET CHASE", "STAR CURTAIN", "SHADOW BLADES", "CROSSING BLADES", "GUNFIRE", "YELLOW SOUL"],
           attackDescriptions: ["Stars fall from above!", "Stars roll along the floor. Jump over them!", "Comets aim at your heart. Keep moving!", "Rows of stars fall with a moving gap!", "Shadow blades fall in shifting columns!", "Blades cross the arena from opposite sides!", "A gun circles the arena and fires toward the center!", "A yellow sword transforms your soul until Nix's bar is empty! Shoot upward at projectiles or Nix. Hold and release for a bigger shot!"],
           fight: "FIGHT", item: "ITEM", defend: "DEFEND", back: "BACK", undo: "UNDO", undoDone: "{name}'s action was undone. Choose another action.", items: "ITEMS", availableItems: "Available items",
@@ -1188,7 +1244,7 @@
           battleControls: "Gevechtsbesturing", dodgeControls: "Ontwijkbesturing", bossHealth: "Nix' HP", up: "Omhoog", down: "Omlaag", left: "Links", right: "Rechts",
           names: ["POMPAI", "C.ELECTRO", "SKELY"], weapons: ["houten toverstaf", "sterrenvonk", "zwaard van het element"],
           itemNames: ["POMPAI-SNACK", "ELECTRO-SNACK", "SKELY-SNACK", "PISTACHE"],
-          itemEffects: ["Geneest Pompai met maximaal 10 HP, C.Electro met maximaal 85 HP of Skely met maximaal 90 HP.", "Geneest Pompai met maximaal 75 HP, C.Electro met maximaal 10 HP of Skely met maximaal 80 HP.", "Geneest Pompai met maximaal 75 HP, C.Electro met maximaal 80 HP of Skely met maximaal 10 HP.", "Geneest een vriend met maximaal 50 HP."],
+          itemEffects: ["Geneest Pompai met maximaal 10 HP, C.Electro met maximaal 85 HP of Skely met maximaal 90 HP.", "Geneest Pompai met maximaal 75 HP, C.Electro met maximaal 10 HP of Skely met maximaal 80 HP.", "Geneest Pompai met maximaal 75 HP, C.Electro met maximaal 80 HP of Skely met maximaal 10 HP.", "Geneest een vriend met maximaal 60 HP."],
           attackNames: ["STERRENREGEN", "ZIJWAARTSE AANVAL", "KOMETENJACHT", "STERRENGORDIJN", "SCHADUWZWAARDEN", "KRUISENDE ZWAARDEN", "VUURLINIE", "GELE ZIEL"],
           attackDescriptions: ["Sterren vallen van boven!", "Sterren rollen over de grond. Spring eroverheen!", "Kometen richten op je hart. Blijf bewegen!", "Rijen sterren vallen met een bewegende opening!", "Schaduwzwaarden vallen in wisselende banen!", "Zwaarden kruisen de arena vanaf beide kanten!", "Een wapen draait om de arena en schiet naar het midden!", "Een geel zwaard verandert je ziel tot Nix' balk leeg is! Schiet omhoog op projectielen of Nix. Houd vast en laat los voor een groter schot!"],
           fight: "VECHT", item: "ITEM", defend: "VERDEDIG", back: "TERUG", undo: "ONGEDAAN MAKEN", undoDone: "De actie van {name} is ongedaan gemaakt. Kies een andere actie.", items: "ITEMS", availableItems: "Beschikbare items",
@@ -1227,7 +1283,7 @@
           battleControls: "أوامر المعركة", dodgeControls: "أزرار المراوغة", bossHealth: "صحة نيكس", up: "أعلى", down: "أسفل", left: "يسار", right: "يمين",
           names: ["بومباي", "C.ELECTRO", "سكيلي"], weapons: ["عصا سحرية خشبية", "شرارة نجمة", "سيف العنصر"],
           itemNames: ["وجبة بومباي", "وجبة إلكترو", "وجبة سكيلي", "فستق"],
-          itemEffects: ["تعيد حتى 10 نقاط صحة لبومباي أو 85 لـ C.Electro أو 90 لسكيلي.", "تعيد حتى 75 نقطة صحة لبومباي أو 10 لـ C.Electro أو 80 لسكيلي.", "تعيد حتى 75 نقطة صحة لبومباي أو 80 لـ C.Electro أو 10 لسكيلي.", "تعيد حتى 50 نقطة صحة لأي صديق."],
+          itemEffects: ["تعيد حتى 10 نقاط صحة لبومباي أو 85 لـ C.Electro أو 90 لسكيلي.", "تعيد حتى 75 نقطة صحة لبومباي أو 10 لـ C.Electro أو 80 لسكيلي.", "تعيد حتى 75 نقطة صحة لبومباي أو 80 لـ C.Electro أو 10 لسكيلي.", "تعيد حتى 60 نقطة صحة لأي صديق."],
           attackNames: ["وابل النجوم", "هجوم جانبي", "مطاردة المذنبات", "ستارة النجوم", "شفرات الظل", "الشفرات المتقاطعة", "إطلاق النار", "الروح الصفراء"],
           attackDescriptions: ["تتساقط النجوم من الأعلى!", "تتدحرج النجوم على الأرض. اقفز فوقها!", "تستهدف المذنبات قلبك. واصل الحركة!", "تتساقط صفوف النجوم وفيها فجوة متحركة!", "تتساقط شفرات الظل في مسارات متغيرة!", "تعبر الشفرات الساحة من الجانبين وتتقاطع!", "يدور مسدس حول الساحة ويطلق النار نحو المركز!", "يحوّل سيف أصفر روحك حتى يفرغ شريط نيكس! أطلق للأعلى على المقذوفات أو نيكس. اضغط مطولاً ثم اترك الزر لطلقة أكبر!"],
           fight: "قاتل", item: "أداة", defend: "دافع", back: "رجوع", undo: "تراجع", undoDone: "تم التراجع عن حركة {name}. اختر حركة أخرى.", items: "الأدوات", availableItems: "الأدوات المتاحة",
@@ -1475,12 +1531,39 @@
         pistache: {
           name: "PISTACHE",
           quantity: 3,
-          effect: "Heals any friend by up to 50 HP.",
+          effect: "Heals any friend by up to 60 HP.",
           type: "snack",
-          heals: [50, 50, 50]
+          heals: [60, 60, 60]
         }
       };
       let pendingSnackId = "pompaiSnack";
+
+      // Chapter 2's bag: Pompai's snack, Wolly's snack, two pistache and a cave gem.
+      const chapterTwoItemTexts = {
+        en: { share: "Oh, you got some stuff! I'll share too!", pompai: "Heals Pompai by up to 10 HP or Wolly by up to 30 HP.", wollyName: "WOLLY SNACK", wolly: "Heals Pompai by up to 30 HP or Wolly by up to 10 HP.", gemName: "CAVE GEM", gem: "Gives 15 MS.", gained: "{item}: +{gain} MS.", full: "MS is already full." },
+        nl: { share: "O, jullie hebben spullen! Ik deel ook!", pompai: "Geneest Pompai met maximaal 10 HP of Wolly met maximaal 30 HP.", wollyName: "WOLLY-SNACK", wolly: "Geneest Pompai met maximaal 30 HP of Wolly met maximaal 10 HP.", gemName: "GROTEDELSTEEN", gem: "Geeft 15 MS.", gained: "{item}: +{gain} MS.", full: "MS is al vol." },
+        ar: { share: "أوه، لديكم أشياء! سأشارك أنا أيضاً!", pompai: "تعيد حتى 10 نقاط صحة لبومباي أو 30 لوولي.", wollyName: "وجبة وولي", wolly: "تعيد حتى 30 نقطة صحة لبومباي أو 10 لوولي.", gemName: "جوهرة الكهف", gem: "تمنح 15 MS.", gained: "{item}: +{gain} MS.", full: "شريط MS ممتلئ." }
+      };
+
+      function packChapterTwoBag() {
+        const text = chapterTwoItemTexts[language];
+        const pistache = Object.assign(inventory.pistache, { quantity: 2 });
+        delete inventory.electroSnack;
+        delete inventory.skelySnack;
+        delete inventory.pistache;
+        Object.assign(inventory.pompaiSnack, { quantity: 1, effect: text.pompai, heals: [10, 30] });
+        inventory.wollySnack = { name: text.wollyName, quantity: 1, effect: text.wolly, type: "snack", heals: [30, 10] };
+        inventory.pistache = pistache;
+        inventory.caveGem = { name: text.gemName, quantity: 1, effect: text.gem, type: "ms", amount: 15 };
+      }
+
+      // A talk box for Wolly during the fight.
+      function wollySays(text) {
+        openPopup(party[1].name, text, introTalk[language].next);
+        const portrait = document.getElementById("tutorial-portrait");
+        portrait.src = "wolly-talk.png";
+        portrait.hidden = false;
+      }
       const actorsActed = new Set();
       const actionHistory = [];
       const pendingAttacks = [];
@@ -1489,6 +1572,19 @@
       const superHoldTime = 700;
       let tp = 0;
       let attackBuffRounds = 0;
+      // Wolly's super move: while it lasts, the team takes half damage.
+      let defenseBuffRounds = 0;
+      let wollyHasSpoken = false;
+      const wollySuperTexts = {
+        en: { first: "Super move? What's that? By how it sounds, it's probably a super good spell. I'll try to use it!", done: "{name} doubles the team's defense!", tag: "DEFENSE x2" },
+        nl: { first: "Superaanval? Wat is dat? Zo te horen is het vast een supergoede spreuk. Ik probeer hem te gebruiken!", done: "{name} verdubbelt de verdediging van het team!", tag: "VERDEDIGING x2" },
+        ar: { first: "حركة خارقة؟ ما هذه؟ من اسمها يبدو أنها تعويذة رائعة جداً. سأحاول استخدامها!", done: "{name} تضاعف دفاع الفريق!", tag: "الدفاع x2" }
+      };
+
+      // What one hit does to this friend.
+      function incomingDamage(target) {
+        return (target.defending ? 30 : 60) * attackBoost() / (defenseBuffRounds > 0 ? 2 : 1);
+      }
       let superHit = 0;
       let superBars = [];
       const leaveHoldTime = 1500;
@@ -2042,7 +2138,49 @@
         buttons.forEach((button, buttonIndex) => button.classList.toggle("selected", buttonIndex === titleIndex));
       }
 
-      // The main menu shows START, TUTORIAL and SHOP; START swaps them for the languages.
+      // The language is asked once, before anything else, and can be changed in the settings.
+      const languageStorageKey = "nixLanguage";
+      const languageNames = { en: "English", nl: "Nederlands", ar: "العربية" };
+      let choosingLanguage = false;
+
+      function savedLanguage() {
+        try {
+          const saved = localStorage.getItem(languageStorageKey);
+          return Object.keys(languageNames).includes(saved) ? saved : null;
+        } catch (error) {
+          console.warn("Could not load the language", error);
+          return null;
+        }
+      }
+
+      function setLanguage(selected) {
+        language = selected;
+        // The shop screen uses the same language.
+        shopData.language = selected;
+        saveShop();
+        try {
+          localStorage.setItem(languageStorageKey, selected);
+        } catch (error) {
+          console.warn("Could not save the language", error);
+        }
+        showLanguageSetting();
+      }
+
+      function showLanguageSetting() {
+        document.getElementById("language-setting").textContent = `LANGUAGE: ${languageNames[language]}`;
+      }
+
+      function nextLanguage() {
+        const languages = Object.keys(languageNames);
+        setLanguage(languages[(languages.indexOf(language) + 1) % languages.length]);
+      }
+
+      // A shop lock that has not burned yet does so once the main menu is showing.
+      function startShopBurn() {
+        if (darkSouls() && !shopData.lockBurned) setTimeout(burnShopLock, 600);
+      }
+
+      // The main menu shows START, TUTORIAL and SHOP; the first visit shows the languages instead.
       // The title screen's name and picture belong to the chapter being played.
       function showChapterLook() {
         document.querySelector("#title-screen h1").textContent = chapter === 2 ? chapterTwoTexts.en.title : translations.en.title;
@@ -2050,9 +2188,18 @@
         titlePicture.src = chapter === 2 ? "chapter2-boss.png" : "nix.png";
         titlePicture.classList.toggle("thread", chapter === 2);
         titleScreen.classList.toggle("chapter-two", chapter === 2);
+        showTutorialToggle();
+      }
+
+      // Chapter 2's tutorial is the soul guide, which teaches the green soul.
+      function showTutorialToggle() {
+        tutorialToggle.textContent = `${chapter === 2 ? "SOUL GUIDE" : "TUTORIAL"}: ${tutorialEnabled ? "ON" : "OFF"}`;
+        tutorialToggle.setAttribute("aria-pressed", String(tutorialEnabled));
       }
 
       function showLanguageChoice(choosing) {
+        choosingLanguage = choosing;
+        titleScreen.classList.toggle("choosing-language", choosing);
         startButton.hidden = choosing;
         newFileButton.hidden = choosing;
         settingsButton.hidden = choosing;
@@ -2061,7 +2208,6 @@
         chaptersButton.hidden = choosing;
         showChapterLook();
         languageButtons.forEach(button => { button.hidden = !choosing; });
-        languageBack.hidden = !choosing;
         document.getElementById("language-prompt").hidden = !choosing;
         selectTitleIndex(0);
         titleItems()[0].focus();
@@ -2072,10 +2218,8 @@
         const translation = translations[language];
         if (chapter === 2) {
           party.splice(2);
-          Object.assign(party[1], { color: "#ffa3b1" });
+          Object.assign(party[1], { color: "#ffa3b1", hp: 330, max: 330 });
           foe.max = foe.hp = 2400;
-          // The other snacks are made for friends who are not here.
-          ["pompaiSnack", "electroSnack", "skelySnack"].forEach(id => { inventory[id].quantity = 0; });
         }
         document.documentElement.lang = language;
         document.title = t("title");
@@ -2108,6 +2252,7 @@
           item.name = translation.itemNames[index];
           item.effect = translation.itemEffects[index];
         });
+        if (chapter === 2) packChapterTwoBag();
         enemyAttacks.forEach((attack, index) => {
           attack.name = translation.attackNames[index];
           attack.description = chapterWords(translation.attackDescriptions[index]);
@@ -2123,13 +2268,13 @@
         updateSong();
         wakeAudio();
         keys.clear();
-        training = chapter === 1 && tutorialEnabled;
+        training = tutorialEnabled;
         trainingStage = 0;
         trainingFinished = false;
         startingItems = Object.fromEntries(Object.entries(inventory).map(([id, item]) => [id, item.quantity]));
         startRoundTurns();
         // Practice starts with Pompai hurt by a random amount, so healing can be tried.
-        if (training) party[0].hp -= 80 + Math.floor(Math.random() * 101);
+        if (training && chapter === 1) party[0].hp -= 80 + Math.floor(Math.random() * 101);
         setMainMenu();
         say(t("turn", { name: party[0].name }), soloMode() ? modeText(language, "solo")[1] : t("initial"));
         status.textContent = t("roundTurn", { round, name: party[0].name });
@@ -2138,6 +2283,11 @@
         introLinesLeft = [];
         introTalking = false;
         if (!training) startIntroTalk();
+        else if (chapter === 2) {
+          // The soul guide goes straight to the first green turn.
+          round = enemyAttacks.length;
+          beginEnemyTurn("");
+        }
       }
 
       function updateEnemyHealth() {
@@ -2650,7 +2800,9 @@
           ["yellow", yellow && (!yellowSwordTurn || elapsed >= swordStrikeTime)],
           ["dodge", dodging && !yellow]
         ];
-        return topics.find(([id, happening]) => happening && !tutorialSeen.has(id))?.[0];
+        // The chapter 1 lessons talk about its friends, so chapter 2 has only the green soul.
+        const lessons = chapter === 2 ? [["green", dodging && greenTurn && soulIsGreen()]] : topics;
+        return lessons.find(([id, happening]) => happening && !tutorialSeen.has(id))?.[0];
       }
 
       function checkTutorial() {
@@ -2661,10 +2813,8 @@
       }
 
       function showTutorial(id) {
-        // The lessons talk about the chapter 1 friends.
-        if (chapter === 2) return;
         tutorialSeen.add(id);
-        const [title, text] = tutorialTexts[language][id];
+        const [title, text] = (chapter === 2 ? soulGuideTexts : tutorialTexts)[language][id];
         openPopup(title, text, tutorialTexts[language].ok);
       }
 
@@ -2676,8 +2826,8 @@
       }
 
       function startWinTalk() {
-        if (skipCutscene || chapter === 2) return;
-        introLinesLeft = [...winTalk[language]];
+        if (skipCutscene) return;
+        introLinesLeft = [...(chapter === 2 ? chapterTwoEnding : winTalk)[language]];
         introTalking = true;
         showIntroLine();
       }
@@ -2835,9 +2985,9 @@
       const redSoulPause = 2000;
       let soulPauseLeft = 0;
       const soulLessonTexts = {
-        en: { title: "PRESS:", left: "LEFT", right: "RIGHT", jump: "JUMP (UP)", shoot: "HOLD SPACE / FIRE, THEN LET GO" },
-        nl: { title: "DRUK:", left: "LINKS", right: "RECHTS", jump: "SPRING (OMHOOG)", shoot: "HOUD SPATIE / VUUR VAST EN LAAT LOS" },
-        ar: { title: "اضغط:", left: "يسار", right: "يمين", jump: "اقفز (أعلى)", shoot: "اضغط مطولاً على المسافة ثم اترك" }
+        en: { title: "PRESS:", up: "UP", down: "DOWN", left: "LEFT",right: "RIGHT", jump: "JUMP (UP)", shoot: "HOLD SPACE / FIRE, THEN LET GO" },
+        nl: { title: "DRUK:", up: "OMHOOG", down: "OMLAAG", left: "LINKS",right: "RECHTS", jump: "SPRING (OMHOOG)", shoot: "HOUD SPATIE / VUUR VAST EN LAAT LOS" },
+        ar: { title: "اضغط:", up: "أعلى", down: "أسفل", left: "يسار",right: "يمين", jump: "اقفز (أعلى)", shoot: "اضغط مطولاً على المسافة ثم اترك" }
       };
 
       function updateSoulLesson(previousX, delta) {
@@ -2866,7 +3016,17 @@
         ctx.save();
         ctx.textAlign = "center";
         ctx.font = "bold 16px 'Trebuchet MS', sans-serif";
-        [text.title, ...Object.keys(soulLesson).map(key => `${soulLesson[key] ? "\u2713 " : ""}${text[key]}`)].forEach((line, index) => {
+        // The green soul sits in the middle, so each direction is written on its own side.
+        if (greenTurn) {
+          Object.keys(soulLesson).forEach(side => {
+            const [dx, dy] = greenSides[side];
+            ctx.fillStyle = soulLesson[side] ? "#5be38a" : "#ffe66d";
+            ctx.fillText(`${soulLesson[side] ? "✓ " : ""}${text[side]}`, heart.x + dx * 60, heart.y + dy * 68 + 6, 60);
+          });
+          ctx.restore();
+          return;
+        }
+        [text.title,...Object.keys(soulLesson).map(key => `${soulLesson[key] ? "\u2713 " : ""}${text[key]}`)].forEach((line, index) => {
           ctx.fillStyle = line.startsWith("\u2713") ? "#5be38a" : "#ffe66d";
           ctx.fillText(line, arena.x + arena.w / 2, arena.y + 30 + index * 22, arena.w - 20);
         });
@@ -2931,6 +3091,25 @@
         ctx.restore();
       }
 
+      // The same logo for Wolly's "double defense" buff: a shield with x2.
+      function drawDefenseBadge(x, centerY) {
+        ctx.save();
+        rect(x, centerY - 12, 44, 23, "#3a9bd9");
+        rect(x + 2, centerY - 10, 40, 19, "#0b2236");
+        // Shield, narrowing to a point, with a stripe down the middle
+        rect(x + 5, centerY - 8, 11, 8, "#9ce8ff");
+        rect(x + 6, centerY, 9, 3, "#9ce8ff");
+        rect(x + 8, centerY + 3, 5, 3, "#9ce8ff");
+        rect(x + 9, centerY - 6, 3, 10, "#f7f7f7");
+        ctx.direction = "ltr";
+        ctx.textAlign = "left";
+        ctx.textBaseline = "middle";
+        ctx.font = "bold 14px 'Trebuchet MS', sans-serif";
+        ctx.fillStyle = "#fffaf0";
+        ctx.fillText("x2", x + 20, centerY);
+        ctx.restore();
+      }
+
       function drawHud() {
         rect(0, 430, width, 110, "#06060a");
         rect(0, 430, width, 4, "#dfd9ec");
@@ -2948,7 +3127,10 @@
           ctx.fillStyle = "#fffaf0";
           ctx.font = "bold 23px 'Trebuchet MS', sans-serif";
           ctx.fillText(member.name, x + 72, 472);
-          if (attackBuffRounds > 0) drawBuffBadge(x + 80 + ctx.measureText(member.name).width, 472);
+          const badgeX = x + 80 + ctx.measureText(member.name).width;
+          if (attackBuffRounds > 0) drawBuffBadge(badgeX, 472);
+          // Beside the attack logo if both buffs are on.
+          if (defenseBuffRounds > 0) drawDefenseBadge(badgeX + (attackBuffRounds > 0 ? 48 : 0), 472);
           ctx.font = "bold 13px 'Trebuchet MS', sans-serif";
           ctx.fillText("HP", x + 72, 501);
           ctx.fillStyle = "#f4de71";
@@ -2980,6 +3162,10 @@
         if (attackBuffRounds > 0) {
           ctx.fillStyle = "#1eae50";
           ctx.fillText(t("buffTag"), 20, 531, 200);
+        }
+        if (defenseBuffRounds > 0) {
+          ctx.fillStyle = "#9ce8ff";
+          ctx.fillText(wollySuperTexts[language].tag, 20, 516, 130);
         }
       }
 
@@ -3256,6 +3442,13 @@
         if (actorIndex === 0) {
           party.forEach(member => { member.hp = member.max; });
           consumeActorTurn(t("superHeal", { name }));
+        } else if (chapter === 2) {
+          // The round it is used in, then 2 more rounds.
+          defenseBuffRounds = 3;
+          consumeActorTurn(wollySuperTexts[language].done.replace("{name}", name));
+          // The first time, Wolly wonders what a super move is. The game waits while she talks.
+          if (!wollyHasSpoken && !skipCutscene) wollySays(wollySuperTexts[language].first);
+          wollyHasSpoken = true;
         } else if (actorIndex === 1) {
           pendingAttacks.push({ actor: actorIndex, hit: superHits });
           consumeActorTurn(t("superQueued", { name }));
@@ -3274,6 +3467,8 @@
 
       function openItemMenu() {
         if (phase !== "menu" || !trainingAllows("item")) return;
+        // Going back from the snack's target list does not count as opening the bag again.
+        const opening = menuMode === "main";
         menuMode = "item";
         const availableItems = Object.entries(inventory).filter(([, item]) => item.quantity > 0);
         createItemMenu(availableItems);
@@ -3281,6 +3476,7 @@
         say(t("items"), availableItems.length ? t("browse") : t("emptyBag"));
         status.textContent = availableItems.length ? t("itemDescription") : "";
         if (!availableItems.length) showNotice(t("noItems"));
+        else if (chapter === 2 && opening && party[1].hp > 0 && !skipCutscene) wollySays(chapterTwoItemTexts[language].share);
       }
 
       function openSnackTargetMenu(itemId) {
@@ -3356,9 +3552,12 @@
 
       function finishEnemyTurn() {
         phase = "menu";
-        if (training) nextTrainingStage();
+        // The soul guide is over after its one green turn.
+        if (training && chapter === 2) trainingFinished = true;
+        else if (training) nextTrainingStage();
         round++;
         attackBuffRounds = Math.max(0, attackBuffRounds - 1);
+        defenseBuffRounds = Math.max(0, defenseBuffRounds - 1);
         bullets.length = 0;
         playerShots.length = 0;
         shootTouch.hidden = true;
@@ -3411,6 +3610,7 @@
           pendingAttacks: [...pendingAttacks],
           tp,
           attackBuffRounds,
+          defenseBuffRounds,
           party: party.map(member => ({ hp: member.hp, defending: member.defending })),
           foeHp: foe.hp,
           quantities: Object.fromEntries(Object.entries(inventory).map(([id, item]) => [id, item.quantity])),
@@ -3432,6 +3632,7 @@
         foe.hp = previous.foeHp;
         tp = previous.tp;
         attackBuffRounds = previous.attackBuffRounds;
+        defenseBuffRounds = previous.defenseBuffRounds;
         superPoseTimers.fill(0);
         Object.entries(previous.quantities).forEach(([id, quantity]) => { inventory[id].quantity = quantity; });
         attackPoseIndex = previous.attackPoseIndex;
@@ -3650,6 +3851,11 @@
           showNotice(t("noHealing"));
           return;
         }
+        if (item.type === "ms" && tp >= superCost) {
+          say(t("items"), `${item.name} — ${item.effect}`);
+          showNotice(chapterTwoItemTexts[language].full);
+          return;
+        }
         if (item.type === "snack") {
           if (menuMode === "item") {
             openSnackTargetMenu(itemId);
@@ -3706,6 +3912,12 @@
             const before = target.hp;
             target.hp = Math.min(target.max, target.hp + item.heals[entry.target]);
             result = t("snackEaten", { name: target.name, item: item.name, hp: target.hp - before });
+          }
+        } else if (item.type === "ms") {
+          const gain = Math.min(item.amount, superCost - tp);
+          if (gain > 0) {
+            tp += gain;
+            result = chapterTwoItemTexts[language].gained.replace("{item}", item.name).replace("{gain}", gain);
           }
         } else if (item.type === "damage") {
           const before = foe.hp;
@@ -4100,7 +4312,6 @@
           if (newlyPressed("left") || newlyPressed("up")) selectTitleIndex(titleIndex - 1);
           else if (newlyPressed("right") || newlyPressed("down")) selectTitleIndex(titleIndex + 1);
           if (newlyPressed("confirm")) titleItems()[titleIndex].click();
-          else if (newlyPressed("back") && !languageBack.hidden) showLanguageChoice(false);
         } else if (phase === "settings") {
           if (waitingFor) {
             const raw = Array.from(inputs).find(input => input.startsWith("button") && !gamepadInputs.has(input));
@@ -4335,7 +4546,7 @@
             const living = party.filter(member => member.hp > 0);
             if (living.length) {
               const target = living[nextIncomingTarget % living.length];
-              const damage = (target.defending ? 30 : 60) * attackBoost();
+              const damage = incomingDamage(target);
               target.hp = Math.max(0, target.hp - damage);
               nextIncomingTarget++;
               heart.invulnerable = 750;
@@ -4379,7 +4590,8 @@
         yellowSwordTurn = false;
         scytheTurn = false;
         slowShotTurn = false;
-        soulLesson = null;
+        // In the soul guide, the knives wait until the shield has faced every way.
+        soulLesson = training ? { up: false, down: false, left: false, right: false } : null;
         // A square box, so knives from every side take the same time. It sits low to keep Thread in view.
         arena.x = 388;
         arena.w = 184;
@@ -4399,24 +4611,34 @@
       }
 
       // The newest arrow key wins; otherwise the controller or the joystick decides.
+      // Returns true while the player is pointing the shield.
       function aimShield() {
         const arrows = { arrowup: "up", w: "up", arrowdown: "down", s: "down", arrowleft: "left", a: "left", arrowright: "right", d: "right" };
         const pressed = Array.from(keys).filter(key => arrows[key]).pop();
         if (pressed) {
           shieldSide = arrows[pressed];
-          return;
+          return true;
         }
         const held = ["up", "down", "left", "right"].find(side => gamepadInputs.has(side));
         if (held) shieldSide = held;
         else if (Math.hypot(stickAimX, stickAimY) > .35) {
           if (Math.abs(stickAimX) > Math.abs(stickAimY)) shieldSide = stickAimX < 0 ? "left" : "right";
           else shieldSide = stickAimY < 0 ? "up" : "down";
-        }
+        } else return false;
+        return true;
       }
 
       function updateGreenSoul(delta) {
-        aimShield();
+        const aiming = aimShield();
         heart.invulnerable = Math.max(0, heart.invulnerable - delta);
+        if (soulLesson) {
+          if (aiming && soulIsGreen()) soulLesson[shieldSide] = true;
+          if (!Object.values(soulLesson).every(Boolean)) return;
+          // Lesson done: the knives start from the beginning.
+          soulLesson = null;
+          elapsed = greenIntroTime();
+          spawnClock = 0;
+        }
         // The knives wait until the sword has done its work.
         if (elapsed > greenIntroTime()) spawnClock += delta;
         // No new knives near the end, so the last ones can still be bounced back.
@@ -4487,7 +4709,7 @@
         const living = party.filter(member => member.hp > 0);
         if (heart.invulnerable > 0 || !living.length) return false;
         const target = living[nextIncomingTarget % living.length];
-        const damage = (target.defending ? 30 : 60) * attackBoost();
+        const damage = incomingDamage(target);
         target.hp = Math.max(0, target.hp - damage);
         nextIncomingTarget++;
         heart.invulnerable = 400;
@@ -4521,7 +4743,8 @@
         for (const knife of bullets) drawBullet(knife);
         ctx.fillStyle = "#fff5df";
         ctx.font = "bold 13px 'Trebuchet MS', sans-serif";
-        ctx.fillText(`${Math.max(0, Math.ceil((6000 + greenIntroTime() - elapsed) / 1000))}`, arena.x + arena.w - 24, arena.y + 17);
+        if (!soulLesson) ctx.fillText(`${Math.max(0, Math.ceil((6000 + greenIntroTime() - elapsed) / 1000))}`, arena.x + arena.w - 24, arena.y + 17);
+        drawSoulLesson();
       }
 
       // Only called right after a hit lands.
@@ -4564,7 +4787,7 @@
         const living = party.filter(member => member.hp > 0);
         if (!living.length) return;
         const target = living[nextIncomingTarget % living.length];
-        const damage = (target.defending ? 30 : 60) * attackBoost();
+        const damage = incomingDamage(target);
         target.hp = Math.max(0, target.hp - damage);
         nextIncomingTarget++;
         heart.invulnerable = 750;
@@ -4733,10 +4956,8 @@
             if (key === "arrowleft" || key === "arrowup") selectTitleIndex(titleIndex - 1);
             else if (key === "arrowright" || key === "arrowdown") selectTitleIndex(titleIndex + 1);
             else if (key === "1" || key === "2" || key === "3") {
-              if (!languageBack.hidden) languageButtons[Number(key) - 1].click();
-            } else if (key === "escape") {
-              if (!languageBack.hidden) showLanguageChoice(false);
-            } else titleItems()[titleIndex].click();
+              if (choosingLanguage) languageButtons[Number(key) - 1].click();
+            } else if (key !== "escape") titleItems()[titleIndex].click();
           }
           return;
         }
@@ -4866,17 +5087,16 @@
       shootTouch.addEventListener("lostpointercapture", () => cancelCharge("touch"));
 
       tutorialToggle.addEventListener("click", () => {
-        if (chapter === 2) {
-          showNotice("The tutorial is only in chapter 1 for now.", "en");
-          return;
-        }
         tutorialEnabled = !tutorialEnabled;
-        tutorialToggle.textContent = `TUTORIAL: ${tutorialEnabled ? "ON" : "OFF"}`;
-        tutorialToggle.setAttribute("aria-pressed", String(tutorialEnabled));
+        showTutorialToggle();
       });
             tutorialOk.addEventListener("click", closeTutorial);
       languageButtons.forEach(button => {
-        button.addEventListener("click", () => startGame(button.dataset.language));
+        button.addEventListener("click", () => {
+          setLanguage(button.dataset.language);
+          showLanguageChoice(false);
+          startShopBurn();
+        });
       });
       shopButton.addEventListener("click", openShop);
       chaptersButton.addEventListener("click", openChapters);
@@ -4889,6 +5109,7 @@
       loadVolumes();
       loadSkipCutscene();
       loadSongStyle();
+      document.getElementById("language-setting").addEventListener("click", nextLanguage);
       document.getElementById("song-style").addEventListener("click", nextSongStyle);
       document.getElementById("skip-cutscene").addEventListener("click", () => setSkipCutscene(!skipCutscene));
       settingsButton.addEventListener("click", openSettings);
@@ -4906,18 +5127,21 @@
       document.getElementById("soul-count").textContent = darkSouls();
       if (darkSouls()) showChaptersUnlocked();
       if (darkSouls() && shopData.lockBurned) showShopUnlocked();
-      else if (darkSouls()) setTimeout(burnShopLock, 600);
-      startButton.addEventListener("click", () => showLanguageChoice(true));
+      startButton.addEventListener("click", () => startGame(language));
       newFileButton.addEventListener("click", pressNewFile);
       newFileButton.addEventListener("blur", cancelNewFile);
       // A finger "leaves" after every tap, which would cancel the second, confirming tap.
       newFileButton.addEventListener("pointerleave", event => { if (event.pointerType !== "touch") cancelNewFile(); });
-      languageBack.addEventListener("click", () => showLanguageChoice(false));
       document.querySelectorAll("#title-screen button").forEach(button => {
         const select = () => selectTitleIndex(titleItems().indexOf(button));
         button.addEventListener("focus", select);
         button.addEventListener("pointerenter", select);
       });
+      const chosenLanguage = savedLanguage();
+      if (chosenLanguage) {
+        setLanguage(chosenLanguage);
+        startShopBurn();
+      } else showLanguageChoice(true);
       requestAnimationFrame(frame);
     })();
   </script>
