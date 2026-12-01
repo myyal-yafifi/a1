@@ -70,10 +70,7 @@
     #title-screen .title-card img { width: min(100px, 14vh); }
     #title-screen .title-card h1 { font-size: clamp(1.5rem, 5vh, 2.4rem); }
     /* Thread is drawn small inside its picture, so it is shown larger, with the empty top pulled in. */
-    #title-screen .title-card img.thread { width: min(220px, 28vh); margin: calc(min(220px, 28vh) * -.22) 0 0; }
-    /* The chapter 1 friends are not shown on chapter 2's menu, which leaves room for Thread. */
-    #title-screen.chapter-two #title-friends { display: none; }
-    #title-screen.chapter-two .title-card { max-height: calc(100dvh - 160px); }
+    #title-screen .title-card img.thread { width: min(120px, 16vh); margin: calc(min(120px, 16vh) * -.22) 0 0; }
     #title-screen .title-card { max-height: calc(100dvh - 150px - min(140px, 20vh)); padding-block: 16px; }
     /* The three friends sit on the top edge of the menu box: the negative margin closes the grid gap. */
     #title-friends { height: min(140px, 20vh); width: auto; margin-bottom: -10px; image-rendering: pixelated; }
@@ -315,7 +312,7 @@
   </div>
   <div class="notice" id="notice" role="alert" hidden></div>
   <main class="title-screen" id="title-screen">
-    <p class="version" lang="en" dir="ltr">VERSION <span id="version-number">16</span></p>
+    <p class="version" lang="en" dir="ltr">VERSION <span id="version-number">17</span></p>
     <img id="title-friends" src="friends.png" alt="">
     <div class="title-card">
       <p class="soul-counter">&#9829; <span id="soul-label">DARK SOULS</span>: <strong id="soul-count">0</strong></p>
@@ -2259,6 +2256,7 @@
         const titlePicture = document.querySelector("#title-screen .title-card img");
         titlePicture.src = chapter === 2 ? "chapter2-boss.png" : "nix.png";
         titlePicture.classList.toggle("thread", chapter === 2);
+        document.getElementById("title-friends").src = chapter === 2 ? "chapter2-friends.png" : "friends.png";
         titleScreen.classList.toggle("chapter-two", chapter === 2);
         showTutorialToggle();
       }
