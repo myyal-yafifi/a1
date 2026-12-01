@@ -79,7 +79,6 @@
     #chapters-button.locked { opacity: .65; cursor: not-allowed; }
     #chapters-button.denied .shop-lock { animation: lock-shake .4s linear; }
     #chapter-list { display: grid; gap: 8px; }
-    #chapter-list[hidden] { display: none; }
     #chapter-list button { width: 100%; }
     #chapters-back { width: 100%; margin-top: 8px; }
     .binding-row { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 6px; margin-bottom: 6px; font-size: .85rem; }
@@ -302,7 +301,7 @@
     </div>
   </div>
   <main class="title-screen" id="title-screen">
-    <p class="version" lang="en" dir="ltr">VERSION <span id="version-number">9</span></p>
+    <p class="version" lang="en" dir="ltr">VERSION <span id="version-number">10</span></p>
     <img id="title-friends" src="friends.png" alt="">
     <div class="title-card">
       <p class="soul-counter" lang="en">&#9829; DARK SOULS: <strong id="soul-count">0</strong></p>
@@ -340,7 +339,6 @@
         <button type="button" id="chapter-one">CHAPTER 1</button>
         <button type="button" id="chapter-two">CHAPTER 2</button>
       </div>
-      <p id="chapter-two-text" hidden>Chapter 2 is coming soon.</p>
       <button type="button" id="chapters-back">BACK</button>
     </div>
   </main>
@@ -483,6 +481,27 @@
       // Counts down after the practice super, so its effect can be seen.
       let trainingEndLeft = 0;
       let training = false;
+      // Chapter 2 is a test for now: the chapter 1 battle with Pompai, Wolly and a stand-in enemy.
+      let chapter = 1;
+      const chapterTwoTexts = {
+        en: { enemy: "Test Enemy", friend: "WOLLY", weapon: "test attack", title: "Chapter 2", subtitle: "Two friends. A test fight.", encounter: "CHAPTER 2", wonEnding: "TEST FIGHT WON", wonStatus: "The test is over.", wonMessage: "You won the test fight.", lostEnding: "TEST FIGHT LOST", lostMessage: "You lost the test fight." },
+        nl: { enemy: "Testvijand", friend: "WOLLY", weapon: "testaanval", title: "Hoofdstuk 2", subtitle: "Twee vrienden. Een testgevecht.", encounter: "HOOFDSTUK 2", wonEnding: "TESTGEVECHT GEWONNEN", wonStatus: "De test is voorbij.", wonMessage: "Je hebt het testgevecht gewonnen.", lostEnding: "TESTGEVECHT VERLOREN", lostMessage: "Je hebt het testgevecht verloren." },
+        ar: { enemy: "عدو التجربة", friend: "وولي", weapon: "هجوم تجريبي", title: "الفصل 2", subtitle: "صديقان. معركة تجريبية.", encounter: "الفصل 2", wonEnding: "فزت بالمعركة التجريبية", wonStatus: "انتهت التجربة.", wonMessage: "لقد فزت بالمعركة التجريبية.", lostEnding: "خسرت المعركة التجريبية", lostMessage: "لقد خسرت المعركة التجريبية." }
+      };
+
+      // In chapter 2 every mention of Nix means the stand-in enemy.
+      function chapterWords(text) {
+        if (chapter !== 2) return text;
+        const enemy = chapterTwoTexts[language].enemy;
+        // Dutch writes the possessive as "Nix'", which becomes "Testvijands".
+        const dutchOwner = language === "nl" ? `${enemy}s` : `${enemy}'`;
+        return text.replace(/Nix'(?!s)/g, dutchOwner).replace(/Nix|NIX|نيكس/g, enemy);
+      }
+
+      // Where a friend stands, counted in thirds of the screen. Chapter 2's two friends stand side by side in the middle.
+      function friendPlace(index) {
+        return chapter === 2 ? index + .5 : index;
+      }
       let trainingStage = 0;
       let trainingFinished = false;
       let startingItems = {};
@@ -561,16 +580,16 @@
 
       // Modes come from the shop, which opens after the first win.
       function hitlessMode() {
-        return !training && darkSouls() > 0 && shopData.mode === "hitless";
+        return chapter === 1 && !training && darkSouls() > 0 && shopData.mode === "hitless";
       }
 
       // How many times stronger and faster Nix's attacks are.
       function attackBoost() {
-        return !training && darkSouls() > 0 && shopData.mode === "double" ? 2 : 1;
+        return chapter === 1 && !training && darkSouls() > 0 && shopData.mode === "double" ? 2 : 1;
       }
 
       function soloMode() {
-        return !training && darkSouls() > 0 && shopData.mode === "solo";
+        return chapter === 1 && !training && darkSouls() > 0 && shopData.mode === "solo";
       }
 
       // Picks who chooses first. In 1PT only one friend gets a turn each round.
@@ -715,10 +734,6 @@
 
       const chaptersButton = document.getElementById("chapters-button");
       const chaptersScreen = document.getElementById("chapters");
-      const chaptersTitle = document.getElementById("chapters-title");
-      const chapterList = document.getElementById("chapter-list");
-      const chapterTwoButton = document.getElementById("chapter-two");
-      const chapterTwoText = document.getElementById("chapter-two-text");
 
       // One dark soul opens the chapters. The soul is not spent.
       function showChaptersUnlocked() {
@@ -726,20 +741,6 @@
         chaptersButton.removeAttribute("aria-disabled");
         chaptersButton.removeAttribute("aria-label");
         chaptersButton.textContent = "CHAPTERS";
-      }
-
-      function showChapterList() {
-        chaptersTitle.textContent = "CHAPTERS";
-        chapterList.hidden = false;
-        chapterTwoText.hidden = true;
-      }
-
-      // Chapter 2 has nothing in it yet.
-      function openChapterTwo() {
-        chaptersTitle.textContent = "CHAPTER 2";
-        chapterList.hidden = true;
-        chapterTwoText.hidden = false;
-        document.getElementById("chapters-back").focus();
       }
 
       function openChapters() {
@@ -752,7 +753,6 @@
         phase = "chapters";
         titleScreen.hidden = true;
         chaptersScreen.hidden = false;
-        showChapterList();
         chaptersScreen.querySelector("button").focus();
       }
 
@@ -763,19 +763,10 @@
         chaptersButton.focus();
       }
 
-      // BACK leaves chapter 2 for the list, and the list for the title screen.
-      function backFromChapters() {
-        if (!chapterList.hidden) {
-          closeChapters();
-          return;
-        }
-        showChapterList();
-        chapterTwoButton.focus();
-      }
-
-      // Chapter 1 is the battle, so it goes on to the language choice.
-      function openChapterOne() {
+      // Both chapters are battles, so each goes on to the language choice.
+      function openChapter(number) {
         closeChapters();
+        chapter = number;
         showLanguageChoice(true);
       }
 
@@ -1190,7 +1181,7 @@
         ar: [["قطرات الحبر", "تتجمع قطرات الحبر في الأعلى ثم تسقط. ابتعد!"], ["الأغلفة المرتدة", "ترتد الأغلفة على الأرض. اركض تحتها أو اقفز فوقها!"], ["الطلقة السريعة", "يصوب نيكس على ارتفاعك. ابتعد عن الخط قبل الطلقة!"], ["قنبلة الحبر", "تتناثر قنابل الحبر عند سقوطها!"], ["الظلال الصاعدة", "تنطلق الظلال من الأماكن المحددة!"], ["جدار الظل", "ابق أسفل الجدار العالي، واقفز عبر الفتحة في غيره!"], ["الانفجار المظلم", "تنفجر الكرات المظلمة في كل الاتجاهات!"]]
       };
       function t(key, values = {}) {
-        const text = translations[language][key];
+        const text = chapter === 2 && chapterTwoTexts[language][key] || chapterWords(translations[language][key]);
         if (typeof text !== "string") throw new Error(`Missing translation: ${language}.${key}`);
         return text.replace(/\{(\w+)\}/g, (match, name) => {
           if (!(name in values)) throw new Error(`Missing translation value: ${key}.${name}`);
@@ -1250,6 +1241,12 @@
       const lumaItemImage = new Image();
       lumaItemImage.src = "luma-item.png";
       lumaItemImage.onerror = () => console.error("Could not load luma-item.png");
+      const wollyImage = new Image();
+      wollyImage.src = "wolly.png";
+      wollyImage.onerror = () => console.error("Could not load wolly.png");
+      const wollyAttackImage = new Image();
+      wollyAttackImage.src = "wolly-attack.png";
+      wollyAttackImage.onerror = () => console.error("Could not load wolly-attack.png");
       const pompaiImages = {
         idle: new Image(),
         attack: new Image(),
@@ -1953,6 +1950,8 @@
         tutorialToggle.hidden = choosing;
         shopButton.hidden = choosing;
         chaptersButton.hidden = choosing;
+        // Leaving the language choice goes back to the normal START, which is chapter 1.
+        if (!choosing) chapter = 1;
         languageButtons.forEach(button => { button.hidden = !choosing; });
         languageBack.hidden = !choosing;
         document.getElementById("language-prompt").hidden = !choosing;
@@ -1963,11 +1962,19 @@
       function startGame(selectedLanguage) {
         language = selectedLanguage;
         const translation = translations[language];
+        if (chapter === 2) {
+          party.splice(2);
+          Object.assign(party[1], { color: "#ffa3b1" });
+          foe.max = foe.hp = 2400;
+          // The other snacks are made for friends who are not here.
+          ["pompaiSnack", "electroSnack", "skelySnack"].forEach(id => { inventory[id].quantity = 0; });
+        }
         document.documentElement.lang = language;
         document.title = t("title");
         document.getElementById("game-title").textContent = t("title");
         document.querySelector(".eyebrow").textContent = t("eyebrow");
         document.querySelector(".subtitle").textContent = t("subtitle");
+        enemyHealth.firstChild.textContent = chapterWords("صحة نيكس: ");
         document.getElementById("encounter").textContent = t("encounter");
         document.getElementById("controls-hint").textContent = t("controls");
         controllerHint.textContent = t("controllerHint");
@@ -1985,8 +1992,9 @@
         document.querySelector(".text-box").dir = direction;
         document.querySelector(".below").dir = direction;
         party.forEach((member, index) => {
-          member.name = translation.names[index];
-          member.attack = translation.weapons[index];
+          const standIn = chapter === 2 && index === 1;
+          member.name = standIn ? chapterTwoTexts[language].friend : translation.names[index];
+          member.attack = standIn ? chapterTwoTexts[language].weapon : translation.weapons[index];
         });
         Object.values(inventory).forEach((item, index) => {
           item.name = translation.itemNames[index];
@@ -1994,7 +2002,7 @@
         });
         enemyAttacks.forEach((attack, index) => {
           attack.name = translation.attackNames[index];
-          attack.description = translation.attackDescriptions[index];
+          attack.description = chapterWords(translation.attackDescriptions[index]);
         });
         titleScreen.hidden = true;
         game.hidden = false;
@@ -2007,7 +2015,7 @@
         updateSong();
         wakeAudio();
         keys.clear();
-        training = tutorialEnabled;
+        training = chapter === 1 && tutorialEnabled;
         trainingStage = 0;
         trainingFinished = false;
         startingItems = Object.fromEntries(Object.entries(inventory).map(([id, item]) => [id, item.quantity]));
@@ -2265,13 +2273,35 @@
         );
       }
 
+      // Stands in for a picture that has not been drawn yet.
+      function drawStandIn(x, y, size) {
+        ctx.save();
+        ctx.fillStyle = "#1b2030";
+        ctx.fillRect(x, y, size, size);
+        ctx.shadowBlur = 0;
+        ctx.strokeStyle = "#b3b3b3";
+        ctx.lineWidth = 4;
+        ctx.setLineDash([12, 8]);
+        ctx.strokeRect(x, y, size, size);
+        ctx.fillStyle = "#fffaf0";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.font = `bold ${size / 2}px 'Trebuchet MS', sans-serif`;
+        ctx.fillText("?", x + size / 2, y + size / 2);
+        ctx.restore();
+      }
+
       function discussPosition(time) {
         return { x: 485 + Math.sin(time / 650) * 30, y: 52 + Math.sin(time / 325) * 10 };
       }
 
       function drawDiscuss(time) {
         const { x, y } = discussPosition(time);
-        if (discussImage.complete && discussImage.naturalWidth) {
+        if (chapter === 2 || (discussImage.complete && discussImage.naturalWidth)) {
+          const drawBoss = () => {
+            if (chapter === 2) drawStandIn(Math.round(x - 73), Math.round(y), 147);
+            else ctx.drawImage(discussImage, Math.round(x - 73), Math.round(y), 147, 147);
+          };
           ctx.imageSmoothingEnabled = false;
           const progress = impactProgress();
           ctx.save();
@@ -2281,10 +2311,10 @@
             if (strength > 0 && Math.floor(impact.time / 90) % 2 === 0) {
               ctx.shadowColor = "#ff3040";
               ctx.shadowBlur = 35;
-              ctx.drawImage(discussImage, Math.round(x - 73), Math.round(y), 147, 147);
+              drawBoss();
             }
           }
-          ctx.drawImage(discussImage, Math.round(x - 73), Math.round(y), 147, 147);
+          drawBoss();
           ctx.restore();
           if (progress !== null) {
             ctx.save();
@@ -2340,19 +2370,30 @@
       }
 
       function drawParty(time) {
+        const pompaiX = 160 + friendPlace(0) * 320;
         drawWithGlow(0, time, () => {
         if (superPoseTimers[0] > 0) {
-          drawPompaiAttack(160, 270, 8, time);
+          drawPompaiAttack(pompaiX, 270, 8, time);
         } else if (party[0].defending) {
-          drawPompaiDefend(160, 270, 8, time);
+          drawPompaiDefend(pompaiX, 270, 8, time);
         } else if (itemPoseIndex === 0 && itemPoseTimer > 0) {
-          drawPompaiItem(160, 270, 8, time);
+          drawPompaiItem(pompaiX, 270, 8, time);
         } else if ((phase === "timing" && actorIndex === 0) || (attackPoseIndex === 0 && attackPoseTimer > 0)) {
-          drawPompaiAttack(160, 270, 8, time);
+          drawPompaiAttack(pompaiX, 270, 8, time);
         } else {
-          drawPompaiPose("idle", 160, 270, 8);
+          drawPompaiPose("idle", pompaiX, 270, 8);
         }
         });
+        if (chapter === 2) {
+          const wollyAttacking = superPoseTimers[1] > 0 || (phase === "timing" && actorIndex === 1) ||
+            (attackPoseIndex === 1 && attackPoseTimer > 0);
+          const currentWollyImage = wollyAttacking ? wollyAttackImage : wollyImage;
+          if (currentWollyImage.complete && currentWollyImage.naturalWidth) {
+            ctx.imageSmoothingEnabled = false;
+            drawWithGlow(1, time, () => ctx.drawImage(currentWollyImage, 560, 270, 160, 160));
+          }
+          return;
+        }
         const lumaAttacking = (phase === "timing" && actorIndex === 1) ||
           (attackPoseIndex === 1 && attackPoseTimer > 0);
         const lumaUsingItem = itemPoseIndex === 1 && itemPoseTimer > 0;
@@ -2513,20 +2554,22 @@
       }
 
       function showTutorial(id) {
+        // The lessons talk about the chapter 1 friends.
+        if (chapter === 2) return;
         tutorialSeen.add(id);
         const [title, text] = tutorialTexts[language][id];
         openPopup(title, text, tutorialTexts[language].ok);
       }
 
       function startIntroTalk() {
-        if (skipCutscene) return;
+        if (skipCutscene || chapter === 2) return;
         introLinesLeft = [...introTalk[language].lines];
         introTalking = true;
         showIntroLine();
       }
 
       function startWinTalk() {
-        if (skipCutscene) return;
+        if (skipCutscene || chapter === 2) return;
         introLinesLeft = [...winTalk[language]];
         introTalking = true;
         showIntroLine();
@@ -2763,9 +2806,8 @@
       function drawHud() {
         rect(0, 430, width, 110, "#06060a");
         rect(0, 430, width, 4, "#dfd9ec");
-        const names = [0, 320, 640];
         party.forEach((member, index) => {
-          const x = names[index];
+          const x = friendPlace(index) * 320;
           if (index === actorIndex && (phase === "menu" || phase === "timing")) {
             rect(x + 10, 443, 292, 79, "#ffffff10");
             rect(x + 10, 443, 292, 3, member.color);
@@ -3030,7 +3072,7 @@
           { label: `3  ${t("defend")}`, action: defend }
         ]);
         commandBox.classList.add("under-actor");
-        commandBox.style.setProperty("--actor", actorIndex);
+        commandBox.style.setProperty("--actor", friendPlace(actorIndex));
         applyTrainingLock();
         if (!superReady) return;
         const fightButton = commandBox.querySelector(".command");
@@ -3117,7 +3159,7 @@
             label: `${index + 1}  ${member.name} ${member.hp}/${member.max} HP (+${item.heals[index]})`,
             action: () => useItem(itemId, index)
           })),
-          { label: `4  ${t("back")}`, action: openItemMenu }
+          { label: `${party.length + 1}  ${t("back")}`, action: openItemMenu }
         ]);
         applyTrainingLock();
         say(item.name, item.effect);
@@ -3132,7 +3174,7 @@
         shootTouch.hidden = true;
         if (foe.hp <= 0) {
           phase = "won";
-          unlockShop();
+          if (chapter === 1) unlockShop();
           ending = t("wonEnding");
           status.textContent = t("wonStatus");
           say(t("won"), t("wonMessage"));
@@ -3933,7 +3975,7 @@
         } else if (phase === "chapters") {
           if (newlyPressed("up") || newlyPressed("left")) moveChaptersFocus(-1);
           else if (newlyPressed("down") || newlyPressed("right")) moveChaptersFocus(1);
-          else if (newlyPressed("back")) backFromChapters();
+          else if (newlyPressed("back")) closeChapters();
           else if (newlyPressed("confirm") && chaptersScreen.contains(document.activeElement)) document.activeElement.click();
         } else if (phase === "shop") {
           if (newlyPressed("up") || newlyPressed("left")) moveShopFocus(-1);
@@ -4319,8 +4361,8 @@
         } else if (menuMode === "item-target") {
           if (key === "1") useItem(pendingSnackId, 0);
           if (key === "2") useItem(pendingSnackId, 1);
-          if (key === "3") useItem(pendingSnackId, 2);
-          if (key === "4" || key === "escape") openItemMenu();
+          if (key === "3" && party.length > 2) useItem(pendingSnackId, 2);
+          if (key === String(party.length + 1) || key === "escape") openItemMenu();
         }
       }
 
@@ -4383,7 +4425,7 @@
           return;
         }
         if (phase === "chapters") {
-          if (key === "escape") backFromChapters();
+          if (key === "escape") closeChapters();
           else if (key === "arrowup" || key === "arrowleft" || key === "arrowdown" || key === "arrowright") {
             event.preventDefault();
             moveChaptersFocus(key === "arrowup" || key === "arrowleft" ? -1 : 1);
@@ -4507,9 +4549,9 @@
       });
       shopButton.addEventListener("click", openShop);
       chaptersButton.addEventListener("click", openChapters);
-      document.getElementById("chapter-one").addEventListener("click", openChapterOne);
-      chapterTwoButton.addEventListener("click", openChapterTwo);
-      document.getElementById("chapters-back").addEventListener("click", backFromChapters);
+      document.getElementById("chapter-one").addEventListener("click", () => openChapter(1));
+      document.getElementById("chapter-two").addEventListener("click", () => openChapter(2));
+      document.getElementById("chapters-back").addEventListener("click", closeChapters);
       document.getElementById("shop-back").addEventListener("click", closeShop);
       loadShop();
       loadControls();
