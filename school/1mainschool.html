@@ -70,6 +70,9 @@
     #title-screen .title-card { max-height: calc(100dvh - 150px - min(140px, 20vh)); padding-block: 16px; }
     /* The three friends sit on the top edge of the menu box: the negative margin closes the grid gap. */
     #title-friends { height: min(140px, 20vh); width: auto; margin-bottom: -10px; image-rendering: pixelated; }
+    /* Says in the corner why something did not work. */
+    .notice { position: fixed; z-index: 60; right: 12px; bottom: 28px; max-width: min(300px, calc(100vw - 24px)); padding: 10px 14px; border: 3px solid #ff5a5a; background: #3a0d14f5; color: #fffaf0; font-size: .95rem; font-weight: 900; line-height: 1.35; pointer-events: none; }
+    .notice[hidden] { display: none; }
     .version { position: fixed; right: 8px; bottom: 6px; margin: 0; color: #d3c9df; font-size: .8rem; font-weight: 900; }
     #new-file-button, #settings-button { width: min(460px, 100%); min-height: 44px; border: 2px solid #8e98a4; background: #1b2030; color: #fffaf0; font-weight: 900; cursor: pointer; }
     #new-file-button:hover, #new-file-button:focus-visible, #new-file-button.selected, #settings-button:hover, #settings-button:focus-visible, #settings-button.selected { border-color: #ffe66d; color: #ffe66d; outline: none; }
@@ -300,8 +303,9 @@
       <button type="button" id="tutorial-ok"></button>
     </div>
   </div>
+  <div class="notice" id="notice" role="alert" hidden></div>
   <main class="title-screen" id="title-screen">
-    <p class="version" lang="en" dir="ltr">VERSION <span id="version-number">11</span></p>
+    <p class="version" lang="en" dir="ltr">VERSION <span id="version-number">12</span></p>
     <img id="title-friends" src="friends.png" alt="">
     <div class="title-card">
       <p class="soul-counter" lang="en">&#9829; DARK SOULS: <strong id="soul-count">0</strong></p>
@@ -442,6 +446,16 @@
       const bossHealthValue = document.getElementById("boss-health-value");
       const breakBarStatus = document.getElementById("break-bar-status");
       const shootTouch = document.getElementById("shoot-touch");
+      const notice = document.getElementById("notice");
+      let noticeTimer = 0;
+
+      function showNotice(text, textLanguage = language) {
+        notice.dir = textLanguage === "ar" ? "rtl" : "ltr";
+        notice.textContent = text;
+        notice.hidden = false;
+        clearTimeout(noticeTimer);
+        noticeTimer = setTimeout(() => { notice.hidden = true; }, 3000);
+      }
       const titleScreen = document.getElementById("title-screen");
       const game = document.getElementById("game");
       const debugOverlay = document.getElementById("debug-overlay");
@@ -488,6 +502,53 @@
         nl: { enemy: "Testvijand", friend: "WOLLY", weapon: "testaanval", title: "Hoofdstuk 2", subtitle: "Twee vrienden. Een testgevecht.", encounter: "HOOFDSTUK 2", wonEnding: "TESTGEVECHT GEWONNEN", wonStatus: "De test is voorbij.", wonMessage: "Je hebt het testgevecht gewonnen.", lostEnding: "TESTGEVECHT VERLOREN", lostMessage: "Je hebt het testgevecht verloren." },
         ar: { enemy: "عدو التجربة", friend: "وولي", weapon: "هجوم تجريبي", title: "الفصل 2", subtitle: "صديقان. معركة تجريبية.", encounter: "الفصل 2", wonEnding: "فزت بالمعركة التجريبية", wonStatus: "انتهت التجربة.", wonMessage: "لقد فزت بالمعركة التجريبية.", lostEnding: "خسرت المعركة التجريبية", lostMessage: "لقد خسرت المعركة التجريبية." }
       };
+
+      // The story that opens chapter 2, as [speaker, text].
+      const chapterTwoStory = {
+        en: [
+          ["electro", "That was a... unexpected. Why was that ghost there anyway, and why did it wanna fight?"],
+          ["skely", "I don't know. It seems it was commanded to fight, not willing to fight by nature."],
+          ["skely", "Pompai, do you maybe know?"],
+          ["pompai", "(Pompai lifts his shoulders.)"],
+          ["electro", "Well, we will figure this out some other time."],
+          ["story", "As the team was walking, Pompai fell into a hole."],
+          ["electro", "Pompai, are you good? He looks hurt. He can't use magic."],
+          ["skely", "Well, we'll find something we can get you out with."],
+          ["story", "Electro and Skely look for something to get Pompai out with. While Pompai is in the hole, he meets someone."],
+          ["wolly", "You must have fallen here like me. Hi, I'm..."],
+          ["story", "The area shakes and a familiar laugh echoes."],
+          ["wolly", "No time for introductions, let's deal with this thing first!"]
+        ],
+        nl: [
+          ["electro", "Dat was... onverwacht. Waarom was dat spook daar eigenlijk, en waarom wilde het vechten?"],
+          ["skely", "Ik weet het niet. Het lijkt erop dat het bevolen werd te vechten, niet dat het uit zichzelf wilde vechten."],
+          ["skely", "Pompai, weet jij het misschien?"],
+          ["pompai", "(Pompai haalt zijn schouders op.)"],
+          ["electro", "Nou, we zoeken dit een andere keer wel uit."],
+          ["story", "Terwijl het team liep, viel Pompai in een gat."],
+          ["electro", "Pompai, gaat het? Hij lijkt gewond. Hij kan niet toveren."],
+          ["skely", "We zoeken wel iets om je eruit te halen."],
+          ["story", "Electro en Skely zoeken iets om Pompai eruit te halen. In het gat ontmoet Pompai iemand."],
+          ["wolly", "Jij bent hier vast ook gevallen, net als ik. Hoi, ik ben..."],
+          ["story", "De omgeving schudt en een bekende lach weerklinkt."],
+          ["wolly", "Geen tijd om kennis te maken, laten we eerst dit ding aanpakken!"]
+        ],
+        ar: [
+          ["electro", "كان ذلك... غير متوقع. لماذا كان ذلك الشبح هناك أصلاً، ولماذا أراد القتال؟"],
+          ["skely", "لا أعرف. يبدو أنه تلقى أمراً بالقتال، ولم يكن القتال من طبعه."],
+          ["skely", "بومباي، هل تعرف أنت؟"],
+          ["pompai", "(بومباي يرفع كتفيه.)"],
+          ["electro", "حسناً، سنكتشف ذلك في وقت آخر."],
+          ["story", "بينما كان الفريق يمشي، سقط بومباي في حفرة."],
+          ["electro", "بومباي، هل أنت بخير؟ يبدو مصاباً. لا يستطيع استخدام السحر."],
+          ["skely", "حسناً، سنجد شيئاً نخرجك به."],
+          ["story", "يبحث إلكترو وسكيلي عن شيء لإخراج بومباي. وبينما بومباي في الحفرة، يقابل أحداً."],
+          ["wolly", "لا بد أنك سقطت هنا مثلي. مرحباً، أنا..."],
+          ["story", "تهتز المنطقة ويتردد صدى ضحكة مألوفة."],
+          ["wolly", "لا وقت للتعارف، لنتعامل مع هذا الشيء أولاً!"]
+        ]
+      };
+      const storyTitles = { en: "STORY", nl: "VERHAAL", ar: "القصة" };
 
       // In chapter 2 every mention of Nix means the stand-in enemy.
       function chapterWords(text) {
@@ -708,6 +769,7 @@
           shopButton.classList.remove("denied");
           void shopButton.offsetWidth;
           shopButton.classList.add("denied");
+          showNotice("The shop is locked. Beat Nix once to get a dark soul.", "en");
           return;
         }
         phase = "shop";
@@ -748,6 +810,7 @@
           chaptersButton.classList.remove("denied");
           void chaptersButton.offsetWidth;
           chaptersButton.classList.add("denied");
+          showNotice("Chapters are locked. Beat Nix once to get a dark soul.", "en");
           return;
         }
         phase = "chapters";
@@ -1250,6 +1313,9 @@
       const wollyDefendImage = new Image();
       wollyDefendImage.src = "wolly-defend.png";
       wollyDefendImage.onerror = () => console.error("Could not load wolly-defend.png");
+      const wollyItemImage = new Image();
+      wollyItemImage.src = "wolly-item.png";
+      wollyItemImage.onerror = () => console.error("Could not load wolly-item.png");
       const pompaiImages = {
         idle: new Image(),
         attack: new Image(),
@@ -2391,10 +2457,10 @@
           const wollyAttacking = superPoseTimers[1] > 0 || (phase === "timing" && actorIndex === 1) ||
             (attackPoseIndex === 1 && attackPoseTimer > 0);
           const currentWollyImage = superPoseTimers[1] > 0 ? wollyAttackImage : party[1].defending ? wollyDefendImage :
-            wollyAttacking ? wollyAttackImage : wollyImage;
+            itemPoseIndex === 1 && itemPoseTimer > 0 ? wollyItemImage : wollyAttacking ? wollyAttackImage : wollyImage;
           if (currentWollyImage.complete && currentWollyImage.naturalWidth) {
             ctx.imageSmoothingEnabled = false;
-            drawWithGlow(1, time, () => ctx.drawImage(currentWollyImage, 560, 270, 160, 160));
+            drawWithGlow(1, time, () => ctx.drawImage(currentWollyImage, 560, 270, currentWollyImage.naturalWidth * 8, 160));
           }
           return;
         }
@@ -2566,8 +2632,8 @@
       }
 
       function startIntroTalk() {
-        if (skipCutscene || chapter === 2) return;
-        introLinesLeft = [...introTalk[language].lines];
+        if (skipCutscene) return;
+        introLinesLeft = [...(chapter === 2 ? chapterTwoStory[language] : introTalk[language].lines)];
         introTalking = true;
         showIntroLine();
       }
@@ -2579,8 +2645,29 @@
         showIntroLine();
       }
 
+      // Chapter 2's story has speakers who are not in its battle, and a narrator.
+      function showStoryLine(speakerId, text) {
+        const names = translations[language].names;
+        const [name, picture] = {
+          pompai: [names[0], "pompai-talk.png"],
+          electro: [names[1], "electro-talk.png"],
+          skely: [names[2], "skely-talk.png"],
+          wolly: [chapterTwoTexts[language].friend, "wolly-talk.png"],
+          story: [storyTitles[language], ""]
+        }[speakerId];
+        openPopup(name, text, introTalk[language].next);
+        if (!picture) return;
+        const portrait = document.getElementById("tutorial-portrait");
+        portrait.src = picture;
+        portrait.hidden = false;
+      }
+
       function showIntroLine() {
         const [speakerIndex, text] = introLinesLeft.shift();
+        if (typeof speakerIndex === "string") {
+          showStoryLine(speakerIndex, text);
+          return;
+        }
         openPopup(party[speakerIndex].name, text, introTalk[language].next);
         // Talking portraits by party index: POMPAI, C.ELECTRO and SKELY.
         const portrait = document.getElementById("tutorial-portrait");
@@ -3151,7 +3238,8 @@
         createItemMenu(availableItems);
         applyTrainingLock();
         say(t("items"), availableItems.length ? t("browse") : t("emptyBag"));
-        status.textContent = availableItems.length ? t("itemDescription") : t("noItems");
+        status.textContent = availableItems.length ? t("itemDescription") : "";
+        if (!availableItems.length) showNotice(t("noItems"));
       }
 
       function openSnackTargetMenu(itemId) {
@@ -3505,13 +3593,13 @@
         const item = inventory[itemId];
         if (!item || item.quantity === 0) {
           openItemMenu();
-          status.textContent = t("noItems");
+          showNotice(t("noItems"));
           return;
         }
         if ((item.type === "heal" && !party.some(member => member.hp < member.max)) ||
             (item.type === "partyHeal" && !party.some(member => member.hp < member.max))) {
           say(t("items"), `${item.name} — ${item.effect}`);
-          status.textContent = t("noHealing");
+          showNotice(t("noHealing"));
           return;
         }
         if (item.type === "snack") {
@@ -3524,7 +3612,7 @@
           }
           const target = party[targetIndex];
           if (target.hp >= target.max) {
-            status.textContent = t("fullHp", { name: target.name });
+            showNotice(t("fullHp", { name: target.name }));
             return;
           }
         }
@@ -3583,6 +3671,7 @@
         if (!result) {
           item.quantity++;
           result = t("itemKept", { name: actor.name, item: item.name });
+          showNotice(result);
         } else {
           itemPoseIndex = actorIndex;
           itemPoseTimer = itemUseTime;
