@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#111323">
-  <title>Nix the Puppeteer</title>
+  <title>Nix, the Shadow's Core</title>
   <style>
     :root {
       color-scheme: dark;
@@ -67,6 +67,11 @@
     #title-screen { align-content: center; justify-items: center; gap: 10px; }
     #title-screen .title-card img { width: min(100px, 14vh); }
     #title-screen .title-card h1 { font-size: clamp(1.5rem, 5vh, 2.4rem); }
+    /* Thread is drawn small inside its picture, so it is shown larger, with the empty top pulled in. */
+    #title-screen .title-card img.thread { width: min(220px, 28vh); margin: calc(min(220px, 28vh) * -.22) 0 0; }
+    /* The chapter 1 friends are not shown on chapter 2's menu, which leaves room for Thread. */
+    #title-screen.chapter-two #title-friends { display: none; }
+    #title-screen.chapter-two .title-card { max-height: calc(100dvh - 160px); }
     #title-screen .title-card { max-height: calc(100dvh - 150px - min(140px, 20vh)); padding-block: 16px; }
     /* The three friends sit on the top edge of the menu box: the negative margin closes the grid gap. */
     #title-friends { height: min(140px, 20vh); width: auto; margin-bottom: -10px; image-rendering: pixelated; }
@@ -120,6 +125,8 @@
     }
     .eyebrow { margin: 0 0 6px; color: #a7e4dc; font-size: .72rem; font-weight: 900; letter-spacing: .2em; text-transform: uppercase; }
     h1 { margin: 0; font-size: clamp(1.4rem, 3vw, 2.4rem); letter-spacing: -.05em; line-height: 1; }
+    /* A long battle title wraps before it reaches the boss HP bar in the middle. */
+    @media (min-width: 681px) { #game-title { max-width: calc(50vw - 190px); } }
     .subtitle { margin: 8px 0 0; color: #c6d5e0; font-size: .95rem; }
     .encounter { flex: 0 0 auto; padding: 10px 14px; border: 2px solid #77909f; background: #182031; color: #f9df84; font-size: .85rem; font-weight: 900; box-shadow: 0 4px 0 #090b15; }
     .header-controls { display: flex; flex-direction: column; align-items: flex-end; gap: 7px; }
@@ -305,12 +312,12 @@
   </div>
   <div class="notice" id="notice" role="alert" hidden></div>
   <main class="title-screen" id="title-screen">
-    <p class="version" lang="en" dir="ltr">VERSION <span id="version-number">13</span></p>
+    <p class="version" lang="en" dir="ltr">VERSION <span id="version-number">14</span></p>
     <img id="title-friends" src="friends.png" alt="">
     <div class="title-card">
       <p class="soul-counter" lang="en">&#9829; DARK SOULS: <strong id="soul-count">0</strong></p>
       <img src="nix.png" alt="">
-      <h1>Nix the Puppeteer</h1>
+      <h1>Nix, the Shadow's Core</h1>
       <p id="language-prompt" hidden><span lang="en">Choose your language</span><br><span lang="nl">Kies je taal</span><br><span lang="ar" dir="rtl">اختر لغتك</span></p>
       <div class="language-options">
         <button type="button" id="start-button" class="selected" lang="en">START</button>
@@ -362,7 +369,7 @@
     <header>
       <div>
         <p class="eyebrow">A strange little story</p>
-        <h1 id="game-title">Nix the Puppeteer</h1>
+        <h1 id="game-title">Nix, the Shadow's Core</h1>
         <p class="subtitle">Three friends. One very dramatic pit battle.</p>
       </div>
       <div class="header-controls">
@@ -495,12 +502,12 @@
       // Counts down after the practice super, so its effect can be seen.
       let trainingEndLeft = 0;
       let training = false;
-      // Chapter 2 is a test for now: the chapter 1 battle with Pompai, Wolly and a stand-in enemy.
+      // Chapter 2 is a test for now: the chapter 1 battle with Pompai, Wolly and chapter 2's own enemy.
       let chapter = 1;
       const chapterTwoTexts = {
-        en: { enemy: "Test Enemy", friend: "WOLLY", weapon: "test attack", title: "Chapter 2", subtitle: "Two friends. A test fight.", encounter: "CHAPTER 2", wonEnding: "TEST FIGHT WON", wonStatus: "The test is over.", wonMessage: "You won the test fight.", lostEnding: "TEST FIGHT LOST", lostMessage: "You lost the test fight." },
-        nl: { enemy: "Testvijand", friend: "WOLLY", weapon: "testaanval", title: "Hoofdstuk 2", subtitle: "Twee vrienden. Een testgevecht.", encounter: "HOOFDSTUK 2", wonEnding: "TESTGEVECHT GEWONNEN", wonStatus: "De test is voorbij.", wonMessage: "Je hebt het testgevecht gewonnen.", lostEnding: "TESTGEVECHT VERLOREN", lostMessage: "Je hebt het testgevecht verloren." },
-        ar: { enemy: "عدو التجربة", friend: "وولي", weapon: "هجوم تجريبي", title: "الفصل 2", subtitle: "صديقان. معركة تجريبية.", encounter: "الفصل 2", wonEnding: "فزت بالمعركة التجريبية", wonStatus: "انتهت التجربة.", wonMessage: "لقد فزت بالمعركة التجريبية.", lostEnding: "خسرت المعركة التجريبية", lostMessage: "لقد خسرت المعركة التجريبية." }
+        en: { enemy: "Thread", friend: "WOLLY", weapon: "test attack", title: "Thread, the Grave of the Lost", subtitle: "Two friends. A test fight.", encounter: "CHAPTER 2", wonEnding: "TEST FIGHT WON", wonStatus: "The test is over.", wonMessage: "You won the test fight.", lostEnding: "TEST FIGHT LOST", lostMessage: "You lost the test fight." },
+        nl: { enemy: "Thread", friend: "WOLLY", weapon: "testaanval", title: "Thread, het graf van de verlorenen", subtitle: "Twee vrienden. Een testgevecht.", encounter: "HOOFDSTUK 2", wonEnding: "TESTGEVECHT GEWONNEN", wonStatus: "De test is voorbij.", wonMessage: "Je hebt het testgevecht gewonnen.", lostEnding: "TESTGEVECHT VERLOREN", lostMessage: "Je hebt het testgevecht verloren." },
+        ar: { enemy: "ثريد", friend: "وولي", weapon: "هجوم تجريبي", title: "ثريد، قبر الضائعين", subtitle: "صديقان. معركة تجريبية.", encounter: "الفصل 2", wonEnding: "فزت بالمعركة التجريبية", wonStatus: "انتهت التجربة.", wonMessage: "لقد فزت بالمعركة التجريبية.", lostEnding: "خسرت المعركة التجريبية", lostMessage: "لقد خسرت المعركة التجريبية." }
       };
 
       // The story that opens chapter 2, as [speaker, text].
@@ -554,7 +561,7 @@
       function chapterWords(text) {
         if (chapter !== 2) return text;
         const enemy = chapterTwoTexts[language].enemy;
-        // Dutch writes the possessive as "Nix'", which becomes "Testvijands".
+        // Dutch writes the possessive as "Nix'", which becomes "Threads".
         const dutchOwner = language === "nl" ? `${enemy}s` : `${enemy}'`;
         return text.replace(/Nix'(?!s)/g, dutchOwner).replace(/Nix|NIX|نيكس/g, enemy);
       }
@@ -641,16 +648,16 @@
 
       // Modes come from the shop, which opens after the first win.
       function hitlessMode() {
-        return chapter === 1 && !training && darkSouls() > 0 && shopData.mode === "hitless";
+        return !training && darkSouls() > 0 && shopData.mode === "hitless";
       }
 
       // How many times stronger and faster Nix's attacks are.
       function attackBoost() {
-        return chapter === 1 && !training && darkSouls() > 0 && shopData.mode === "double" ? 2 : 1;
+        return !training && darkSouls() > 0 && shopData.mode === "double" ? 2 : 1;
       }
 
       function soloMode() {
-        return chapter === 1 && !training && darkSouls() > 0 && shopData.mode === "solo";
+        return !training && darkSouls() > 0 && shopData.mode === "solo";
       }
 
       // Picks who chooses first. In 1PT only one friend gets a turn each round.
@@ -666,6 +673,21 @@
         party.forEach((member, index) => { if (index !== actorIndex) actorsActed.add(index); });
       }
 
+      // Chapter 2 has two friends and its own enemy, so the mode texts are reworded for it.
+      const chapterTwoSolo = {
+        en: "Only one friend acts each round: Pompai, then Wolly.",
+        nl: "Elke ronde doet maar één vriend iets: Pompai, dan Wolly.",
+        ar: "صديق واحد فقط يتصرف في كل جولة: بومباي ثم وولي."
+      };
+
+      function modeText(lang, mode) {
+        const [name, description] = shopTexts[lang].modes[mode];
+        if (chapter !== 2) return [name, description];
+        const enemy = chapterTwoTexts[lang].enemy;
+        const reword = text => text.replace(/Nix'/g, lang === "nl" ? `${enemy}s` : `${enemy}'`).replace(/NIX/g, enemy.toUpperCase()).replace(/Nix|نيكس/g, enemy);
+        return [reword(name), reword(mode === "solo" ? chapterTwoSolo[lang] : description)];
+      }
+
       function renderShop() {
         const lang = shopData.language;
         const text = shopTexts[lang];
@@ -673,7 +695,7 @@
         document.getElementById("shop-title").textContent = text.title;
         document.getElementById("shop-back").textContent = text.back;
         document.getElementById("shop-modes").replaceChildren(...gameModes.map(mode => {
-          const [name, description] = text.modes[mode];
+          const [name, description] = modeText(lang, mode);
           const button = document.createElement("button");
           button.type = "button";
           const selected = shopData.mode === mode;
@@ -826,11 +848,11 @@
         chaptersButton.focus();
       }
 
-      // Both chapters are battles, so each goes on to the language choice.
+      // Chapter 2 has its own main menu. Chapter 1 goes straight on to the language choice.
       function openChapter(number) {
         closeChapters();
         chapter = number;
-        showLanguageChoice(true);
+        showLanguageChoice(number === 1);
       }
 
       function moveChaptersFocus(step) {
@@ -1117,7 +1139,7 @@
       const leaveTexts = { en: "Keep holding to leave...", nl: "Blijf vasthouden om te stoppen...", ar: "استمر بالضغط للمغادرة..." };
       const translations = {
         en: {
-          title: "Nix the Puppeteer", discuss: "NIX", eyebrow: "A strange little story", subtitle: "Three friends. One very dramatic pit battle.", encounter: "ENCOUNTER 01",
+          title: "Nix, the Shadow's Core", discuss: "NIX", eyebrow: "A strange little story", subtitle: "Three friends. One very dramatic pit battle.", encounter: "ENCOUNTER 01",
           controls: "Choose: 1–3 or click a command · Dodge: left / right, jump with up", controllerHint: "Controller: D-pad / left stick to move · A / Cross to confirm or strike · B / Circle to go back",
           controllerOn: "CONTROLLER: ON", controllerOff: "CONTROLLER: OFF", controllerLabel: "Controller controls",
           controllerPress: "Click the game and press a controller button to connect.", controllerSecure: "Controller controls need HTTPS, localhost, or a local file.",
@@ -1156,7 +1178,7 @@
           debugInvalid: "Enter whole numbers within the shown limits. At least one friend must have HP."
         },
         nl: {
-          title: "Nix de poppenspeler", discuss: "NIX", eyebrow: "Een vreemd klein verhaal", subtitle: "Drie vrienden. Een dramatisch gevecht in de put.", encounter: "GEVECHT 01",
+          title: "Nix, de kern van de schaduw", discuss: "NIX", eyebrow: "Een vreemd klein verhaal", subtitle: "Drie vrienden. Een dramatisch gevecht in de put.", encounter: "GEVECHT 01",
           controls: "Kies: 1–3 of klik op een actie · Ontwijk: links / rechts, spring met omhoog", controllerHint: "Controller: D-pad / linker joystick om te bewegen · A / kruisje om te bevestigen of aan te vallen · B / rondje om terug te gaan",
           controllerOn: "CONTROLLER: AAN", controllerOff: "CONTROLLER: UIT", controllerLabel: "Controllerbesturing",
           controllerPress: "Klik op het spel en druk op een controllerknop om te verbinden.", controllerSecure: "Controllerbesturing vereist HTTPS, localhost of een lokaal bestand.",
@@ -1195,7 +1217,7 @@
           debugInvalid: "Vul gehele getallen binnen de grenzen in. Ten minste één vriend moet HP hebben."
         },
         ar: {
-          title: "نيكس محرك الدمى", discuss: "نيكس", eyebrow: "حكاية صغيرة غريبة", subtitle: "ثلاثة أصدقاء. معركة مثيرة في الحفرة.", encounter: "المواجهة 01",
+          title: "نيكس، نواة الظل", discuss: "نيكس", eyebrow: "حكاية صغيرة غريبة", subtitle: "ثلاثة أصدقاء. معركة مثيرة في الحفرة.", encounter: "المواجهة 01",
           controls: "الاختيار: 1–3 أو انقر على أمر · المراوغة: يمين / يسار، والقفز بالأعلى", controllerHint: "يد التحكم: الأسهم أو العصا اليسرى للحركة · A / × للتأكيد أو الضرب · B / ○ للعودة",
           controllerOn: "يد التحكم: مفعلة", controllerOff: "يد التحكم: معطلة", controllerLabel: "التحكم بيد اللعب",
           controllerPress: "انقر على اللعبة واضغط زراً في يد التحكم للاتصال.", controllerSecure: "تحتاج يد التحكم إلى HTTPS أو localhost أو ملف محلي.",
@@ -1265,6 +1287,9 @@
       let stickPointer = null;
       let stickX = 0;
       let stickY = 0;
+      // The joystick's exact direction, for turning the green soul's shield.
+      let stickAimX = 0;
+      let stickAimY = 0;
       let gamepadMenuIndex = 0;
       let debugHoldStart = null;
       let debugHoldTriggered = false;
@@ -1306,6 +1331,9 @@
       const lumaItemImage = new Image();
       lumaItemImage.src = "luma-item.png";
       lumaItemImage.onerror = () => console.error("Could not load luma-item.png");
+      const chapterTwoBossImage = new Image();
+      chapterTwoBossImage.src = "chapter2-boss.png";
+      chapterTwoBossImage.onerror = () => console.error("Could not load chapter2-boss.png");
       const wollyImage = new Image();
       wollyImage.src = "wolly.png";
       wollyImage.onerror = () => console.error("Could not load wolly.png");
@@ -1540,8 +1568,9 @@
       let lastTime = 0;
       let ending = "";
 
+      // Chapter 2 has the green soul where chapter 1 has the yellow one.
       function yellowSoulActive() {
-        return round >= enemyAttacks.length && breakBarRemaining > 0;
+        return chapter === 1 && round >= enemyAttacks.length && breakBarRemaining > 0;
       }
 
       function yellowSoulVisible() {
@@ -1576,7 +1605,7 @@
         const ink = attackPick - redAttackCount();
         if (ink < 0) return enemyAttacks[attackPick];
         const [name, description] = inkAttacks[language][ink];
-        return { name, description, interval: inkAttacks.intervals[ink], color: "#000000" };
+        return { name, description: chapterWords(description), interval: inkAttacks.intervals[ink], color: "#000000" };
       }
 
       // The battle song is made with Web Audio, so there is no music file.
@@ -2014,6 +2043,15 @@
       }
 
       // The main menu shows START, TUTORIAL and SHOP; START swaps them for the languages.
+      // The title screen's name and picture belong to the chapter being played.
+      function showChapterLook() {
+        document.querySelector("#title-screen h1").textContent = chapter === 2 ? chapterTwoTexts.en.title : translations.en.title;
+        const titlePicture = document.querySelector("#title-screen .title-card img");
+        titlePicture.src = chapter === 2 ? "chapter2-boss.png" : "nix.png";
+        titlePicture.classList.toggle("thread", chapter === 2);
+        titleScreen.classList.toggle("chapter-two", chapter === 2);
+      }
+
       function showLanguageChoice(choosing) {
         startButton.hidden = choosing;
         newFileButton.hidden = choosing;
@@ -2021,8 +2059,7 @@
         tutorialToggle.hidden = choosing;
         shopButton.hidden = choosing;
         chaptersButton.hidden = choosing;
-        // Leaving the language choice goes back to the normal START, which is chapter 1.
-        if (!choosing) chapter = 1;
+        showChapterLook();
         languageButtons.forEach(button => { button.hidden = !choosing; });
         languageBack.hidden = !choosing;
         document.getElementById("language-prompt").hidden = !choosing;
@@ -2094,7 +2131,7 @@
         // Practice starts with Pompai hurt by a random amount, so healing can be tried.
         if (training) party[0].hp -= 80 + Math.floor(Math.random() * 101);
         setMainMenu();
-        say(t("turn", { name: party[0].name }), soloMode() ? shopTexts[language].modes.solo[1] : t("initial"));
+        say(t("turn", { name: party[0].name }), soloMode() ? modeText(language, "solo")[1] : t("initial"));
         status.textContent = t("roundTurn", { round, name: party[0].name });
         commandBox.querySelector(".command").focus();
         // With practice on, the talk waits until the real fight starts.
@@ -2344,35 +2381,15 @@
         );
       }
 
-      // Stands in for a picture that has not been drawn yet.
-      function drawStandIn(x, y, size) {
-        ctx.save();
-        ctx.fillStyle = "#1b2030";
-        ctx.fillRect(x, y, size, size);
-        ctx.shadowBlur = 0;
-        ctx.strokeStyle = "#b3b3b3";
-        ctx.lineWidth = 4;
-        ctx.setLineDash([12, 8]);
-        ctx.strokeRect(x, y, size, size);
-        ctx.fillStyle = "#fffaf0";
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        ctx.font = `bold ${size / 2}px 'Trebuchet MS', sans-serif`;
-        ctx.fillText("?", x + size / 2, y + size / 2);
-        ctx.restore();
-      }
-
       function discussPosition(time) {
         return { x: 485 + Math.sin(time / 650) * 30, y: 52 + Math.sin(time / 325) * 10 };
       }
 
       function drawDiscuss(time) {
         const { x, y } = discussPosition(time);
-        if (chapter === 2 || (discussImage.complete && discussImage.naturalWidth)) {
-          const drawBoss = () => {
-            if (chapter === 2) drawStandIn(Math.round(x - 73), Math.round(y), 147);
-            else ctx.drawImage(discussImage, Math.round(x - 73), Math.round(y), 147, 147);
-          };
+        const bossImage = chapter === 2 ? chapterTwoBossImage : discussImage;
+        if (bossImage.complete && bossImage.naturalWidth) {
+          const drawBoss = () => ctx.drawImage(bossImage, Math.round(x - 73), Math.round(y), 147, 147);
           ctx.imageSmoothingEnabled = false;
           const progress = impactProgress();
           ctx.save();
@@ -2404,7 +2421,7 @@
           }
         }
         drawSuperNumbers(x, y);
-        if (!yellowSoulVisible()) return;
+        if (!yellowSoulVisible() && !(greenTurn && phase === "dodge")) return;
         rect(x - 61, y + 148, 122, 11, "#f3eee6");
         drawBar(x - 59, y + 150,118, 7, breakBarRemaining, breakBarMax, "#65caff");
         ctx.save();
@@ -2494,7 +2511,7 @@
         const chargeFlash = yellow && shotCharge() === 1 &&
           Math.floor(Math.max(0, elapsed - chargeStart - maxShotCharge) / 120) % 2 === 0;
         const color = chargeFlash ? "#ffffff" : heart.invulnerable > 0 && Math.floor(heart.invulnerable / 80) % 2
-          ? "#ffe0e4" : yellow ? "#ffe355" : "#f04462";
+          ? "#ffe0e4" : soulIsGreen() ? "#3ddc65" : yellow ? "#ffe355" : "#f04462";
         rect(x - 8, y - 10, 7, 7, color);
         rect(x + 1, y - 10, 7, 7, color);
         rect(x - 11, y - 6, 22, 8, color);
@@ -2528,6 +2545,19 @@
         }
       }
 
+      // Drawn pointing up, which is the way a bullet is travelling once drawBullet has turned it.
+      function drawKnife() {
+        // Blade, with a dark edge on one side and a shine on the other.
+        rect(-2, -15, 4, 3, "#f7f7f7");
+        rect(-4, -12, 8, 13, "#c9ced8");
+        rect(-4, -12, 2, 13, "#f7f7f7");
+        rect(2, -12, 2, 13, "#808895");
+        // Guard and handle
+        rect(-7, 1, 14, 3, "#e8b83e");
+        rect(-3, 4, 6, 10, "#7a4a2b");
+        rect(-3, 7, 6, 2, "#4a2a17");
+      }
+
       function drawBullet(bullet) {
         if (bullet.wait > 0) {
           drawWarning(bullet);
@@ -2537,6 +2567,11 @@
         ctx.translate(bullet.x, bullet.y);
         // Black fire: the head leads and the flame trails behind the direction of travel.
         ctx.rotate(Math.atan2(bullet.vy, bullet.vx) + Math.PI / 2);
+        if (chapter === 2) {
+          drawKnife();
+          ctx.restore();
+          return;
+        }
         const flicker = Math.floor(elapsed / 90 + bullet.x / 20) % 2 === 0 ? -2 : 2;
         // Dim rim first, so the black flame stands out against the dark box.
         const rim = bullet.ink ? "#3fae7a" : "#8d849c";
@@ -2940,7 +2975,7 @@
         }
         if (attackBoost() > 1) {
           ctx.fillStyle = "#ff5a5a";
-          ctx.fillText(shopTexts[language].modes.double[0], 857, 533, 100);
+          ctx.fillText(modeText(language, "double")[0], 857, 533, 100);
         }
         if (attackBuffRounds > 0) {
           ctx.fillStyle = "#1eae50";
@@ -2949,6 +2984,10 @@
       }
 
       function drawArena() {
+        if (greenTurn) {
+          drawGreenArena();
+          return;
+        }
         if (attackPick === 6 && !scytheTurn && !slowShotTurn) drawGun();
         rect(arena.x - 3, arena.y - 3, arena.w + 6, arena.h + 6, "#f3eee6");
         rect(arena.x, arena.y, arena.w, arena.h, "#0b0b13");
@@ -2980,7 +3019,7 @@
       }
 
       function draw(time) {
-        const hideBreakBar = !yellowSoulVisible();
+        const hideBreakBar = !yellowSoulVisible() && !(greenTurn && phase === "dodge");
         if (breakBarStatus.hidden !== hideBreakBar) breakBarStatus.hidden = hideBreakBar;
         // The tablet dodge buttons only show while there is something to dodge.
         game.classList.toggle("dodging", phase === "dodge");
@@ -3283,6 +3322,13 @@
         attackWave = 0;
         nextIncomingTarget = 0;
         bullets.length = 0;
+        greenTurn = false;
+        arena.x = 280;
+        arena.w = 400;
+        if (chapter === 2 && round >= enemyAttacks.length && breakBarRemaining > 0) {
+          startGreenTurn(result);
+          return;
+        }
         const yellowSoul = yellowSoulActive();
         // The yellow soul box sits lower so Nix stays visible to shoot at.
         arena.y = yellowSoul ? 242 : 140;
@@ -4118,12 +4164,16 @@
         // A small dead zone to move, and a bigger one to jump so it does not happen by accident.
         stickX = Math.abs(x) > .25 ? Math.sign(x) : 0;
         stickY = y < -.6 ? -1 : 0;
+        stickAimX = x;
+        stickAimY = y;
       }
 
       function releaseStick() {
         stickPointer = null;
         stickX = 0;
         stickY = 0;
+        stickAimX = 0;
+        stickAimY = 0;
         joystickKnob.style.transform = "";
       }
 
@@ -4239,6 +4289,10 @@
 
       function updateDodge(delta) {
         elapsed += delta;
+        if (greenTurn) {
+          updateGreenSoul(delta);
+          return;
+        }
         let yellowSoul = yellowSoulActive();
         const yellowSword = yellowSwordTurn;
         const intro = yellowSword ? yellowIntro : 0;
@@ -4301,6 +4355,173 @@
           if (phase !== "dodge") return;
         }
         if (!soulLesson && elapsed >= 6000 + (yellowSword ? yellowIntro : 0)) finishEnemyTurn();
+      }
+
+      // Green soul: the heart cannot move. A shield turned up, down, left or right
+      // bounces Thread's knives back at Thread.
+      let greenTurn = false;
+      // On the first green turn a green sword stabs the red soul to turn it green.
+      let greenSwordTurn = false;
+      const greenIntroTime = () => greenSwordTurn ? yellowIntro : 0;
+      const soulIsGreen = () => greenTurn && (!greenSwordTurn || elapsed >= swordStrikeTime);
+      let shieldSide = "up";
+      const greenShieldReach = 34;
+      const greenSides = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
+      const greenTexts = {
+        en: { name: "GREEN SOUL", button: "SHIELD!", description: "You can't move! Turn your shield with arrows, WASD, the stick or the joystick to bounce the knives back at Thread." },
+        nl: { name: "GROENE ZIEL", button: "SCHILD!", description: "Je kunt niet bewegen! Draai je schild met pijltjes, WASD of de joystick en kaats de messen terug naar Thread." },
+        ar: { name: "الروح الخضراء", button: "الدرع!", description: "لا يمكنك الحركة! أدر درعك بالأسهم أو WASD أو عصا التحكم لترد السكاكين على ثريد." }
+      };
+
+      function startGreenTurn(result) {
+        greenTurn = true;
+        greenSwordTurn = round === enemyAttacks.length;
+        yellowSwordTurn = false;
+        scytheTurn = false;
+        slowShotTurn = false;
+        soulLesson = null;
+        // A square box, so knives from every side take the same time. It sits low to keep Thread in view.
+        arena.x = 388;
+        arena.w = 184;
+        arena.y = 242;
+        arena.h = 184;
+        heart.x = arena.x + arena.w / 2;
+        heart.y = arena.y + arena.h / 2;
+        heart.vy = 0;
+        heart.invulnerable = 0;
+        shieldSide = "up";
+        const text = greenTexts[language];
+        shootTouch.hidden = true;
+        createButtons([{ label: text.button, action: () => {} }]);
+        playEffect(laughSound, volumes.sound);
+        say(t("discuss"), `${result} ${text.name}: ${text.description}`);
+        status.textContent = text.description;
+      }
+
+      // The newest arrow key wins; otherwise the controller or the joystick decides.
+      function aimShield() {
+        const arrows = { arrowup: "up", w: "up", arrowdown: "down", s: "down", arrowleft: "left", a: "left", arrowright: "right", d: "right" };
+        const pressed = Array.from(keys).filter(key => arrows[key]).pop();
+        if (pressed) {
+          shieldSide = arrows[pressed];
+          return;
+        }
+        const held = ["up", "down", "left", "right"].find(side => gamepadInputs.has(side));
+        if (held) shieldSide = held;
+        else if (Math.hypot(stickAimX, stickAimY) > .35) {
+          if (Math.abs(stickAimX) > Math.abs(stickAimY)) shieldSide = stickAimX < 0 ? "left" : "right";
+          else shieldSide = stickAimY < 0 ? "up" : "down";
+        }
+      }
+
+      function updateGreenSoul(delta) {
+        aimShield();
+        heart.invulnerable = Math.max(0, heart.invulnerable - delta);
+        // The knives wait until the sword has done its work.
+        if (elapsed > greenIntroTime()) spawnClock += delta;
+        // No new knives near the end, so the last ones can still be bounced back.
+        if (spawnClock >= 650 && elapsed < 5000 + greenIntroTime()) {
+          spawnClock -= 650;
+          const side = Object.keys(greenSides)[Math.floor(Math.random() * 4)];
+          const [dx, dy] = greenSides[side];
+          bullets.push({ side, x: heart.x + dx * 130, y: heart.y + dy * 130, vx: -dx * 2.2, vy: -dy * 2.2 });
+        }
+        const boss = discussPosition(lastTime);
+        for (let i = bullets.length - 1; i >= 0; i--) {
+          const knife = bullets[i];
+          if (knife.deflected) {
+            const dx = boss.x - knife.x;
+            const dy = boss.y + 73 - knife.y;
+            const distance = Math.hypot(dx, dy);
+            if (distance < 40) {
+              bullets.splice(i, 1);
+              if (hitThreadWithKnife()) return;
+              continue;
+            }
+            knife.vx = dx / distance * 10;
+            knife.vy = dy / distance * 10;
+            knife.x += knife.vx * delta / 16;
+            knife.y += knife.vy * delta / 16;
+            continue;
+          }
+          const speed = attackBoost() * delta / 16;
+          knife.x += knife.vx * speed;
+          knife.y += knife.vy * speed;
+          // How far the knife still has to go to reach the heart.
+          const [sideX, sideY] = greenSides[knife.side];
+          const gap = (knife.x - heart.x) * sideX + (knife.y - heart.y) * sideY;
+          if (gap <= greenShieldReach && gap > 14 && knife.side === shieldSide) {
+            knife.deflected = true;
+          } else if (gap <= 10) {
+            bullets.splice(i, 1);
+            if (hurtGreenSoul()) return;
+          }
+        }
+        if (elapsed >= 6000 + greenIntroTime() && !bullets.length) finishEnemyTurn();
+      }
+
+      // Returns true when this knife beat Thread, which ends the turn.
+      function hitThreadWithKnife() {
+        const damage = Math.min(foe.hp, 20);
+        foe.hp -= damage;
+        let bonus = 0;
+        let barBroken = false;
+        if (breakBarRemaining > 0) {
+          breakBarRemaining = Math.max(0, breakBarRemaining - 5);
+          barBroken = breakBarRemaining === 0;
+          if (barBroken) {
+            bonus = Math.min(400, foe.hp);
+            foe.hp -= bonus;
+          }
+          updateBreakBarStatus();
+        }
+        updateEnemyHealth();
+        status.textContent = barBroken ? t("breakBarHit", { bonus }) : t("shotHit", { damage });
+        if (foe.hp > 0) return false;
+        beginEnemyTurn("");
+        return true;
+      }
+
+      // Returns true when the hit lost the fight.
+      function hurtGreenSoul() {
+        const living = party.filter(member => member.hp > 0);
+        if (heart.invulnerable > 0 || !living.length) return false;
+        const target = living[nextIncomingTarget % living.length];
+        const damage = (target.defending ? 30 : 60) * attackBoost();
+        target.hp = Math.max(0, target.hp - damage);
+        nextIncomingTarget++;
+        heart.invulnerable = 400;
+        status.textContent = target.defending
+          ? t("defendedHit", { name: target.name, damage })
+          : t("hit", { name: target.name, damage });
+        return checkForLoss();
+      }
+
+      function drawGreenArena() {
+        rect(arena.x - 3, arena.y - 3, arena.w + 6, arena.h + 6, "#f3eee6");
+        rect(arena.x, arena.y, arena.w, arena.h, "#0b0b13");
+        drawHeart();
+        if (greenSwordTurn && elapsed < yellowIntro) {
+          ctx.save();
+          ctx.beginPath();
+          ctx.rect(arena.x, arena.y, arena.w, arena.h);
+          ctx.clip();
+          drawSoulSword("#3ddc65", "#e4ffe9", "#17803a");
+          ctx.restore();
+        }
+        // The shield appears once the soul is green.
+        if (soulIsGreen()) {
+          const [dx, dy] = greenSides[shieldSide];
+          const x = heart.x + dx * 26;
+          const y = heart.y + dy * 26;
+          if (dy) rect(x - 22, y - 3, 44, 6, "#3ddc65");
+          else rect(x - 3, y - 22, 6, 44, "#3ddc65");
+        }
+        // Not clipped to the box, so bounced knives can be seen flying up to Thread.
+        for (const knife of bullets) drawBullet(knife);
+        ctx.fillStyle = "#fff5df";
+        ctx.font = "bold 13px 'Trebuchet MS', sans-serif";
+        ctx.fillText(`${Math.max(0, Math.ceil((6000 + greenIntroTime() - elapsed) / 1000))}`, arena.x + arena.w - 24, arena.y + 17);
       }
 
       // Only called right after a hit lands.
@@ -4645,6 +4866,10 @@
       shootTouch.addEventListener("lostpointercapture", () => cancelCharge("touch"));
 
       tutorialToggle.addEventListener("click", () => {
+        if (chapter === 2) {
+          showNotice("The tutorial is only in chapter 1 for now.", "en");
+          return;
+        }
         tutorialEnabled = !tutorialEnabled;
         tutorialToggle.textContent = `TUTORIAL: ${tutorialEnabled ? "ON" : "OFF"}`;
         tutorialToggle.setAttribute("aria-pressed", String(tutorialEnabled));
