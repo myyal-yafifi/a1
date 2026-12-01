@@ -94,7 +94,7 @@
     #volume-rows { margin-bottom: 14px; }
     #settings-reset, #settings-back { width: 100%; margin-top: 8px; }
     #settings-title, #chapters-title { font-size: clamp(1.3rem, 6vw, 1.9rem); overflow-wrap: anywhere; }
-    #language-setting, #song-style { width: 100%; margin-bottom: 8px; }
+    #language-setting { width: 100%; margin-bottom: 8px; }
     #skip-cutscene { width: 100%; margin-bottom: 14px; }
     #title-screen #new-file-button.confirming { border-color: #ff5a5a; background: #3a0d14; color: #ffb3b3; }
     #shop-button.locked { opacity: .65; cursor: not-allowed; }
@@ -312,7 +312,7 @@
   </div>
   <div class="notice" id="notice" role="alert" hidden></div>
   <main class="title-screen" id="title-screen">
-    <p class="version" lang="en" dir="ltr">VERSION <span id="version-number">17</span></p>
+    <p class="version" lang="en" dir="ltr">VERSION <span id="version-number">18</span></p>
     <img id="title-friends" src="friends.png" alt="">
     <div class="title-card">
       <p class="soul-counter">&#9829; <span id="soul-label">DARK SOULS</span>: <strong id="soul-count">0</strong></p>
@@ -358,7 +358,6 @@
       <p id="settings-help">Press a button below, then the new key or controller button. Esc cancels. The left stick always moves.</p>
       <div id="volume-rows"></div>
       <button type="button" id="language-setting">LANGUAGE: English</button>
-      <button type="button" id="song-style">SONG: GUITAR</button>
       <button type="button" id="skip-cutscene" aria-pressed="false">SKIP CUTSCENE: OFF</button>
       <div id="settings-rows"></div>
       <button type="button" id="settings-reset">RESET TO DEFAULT</button>
@@ -1073,39 +1072,8 @@
         button.setAttribute("aria-pressed", String(skipCutscene));
       }
 
-      // The instrument that plays the guitar's part in the battle song.
-      const songStyleStorageKey = "nixSongStyle";
-      const songStyles = ["guitar", "banjo", "epiano"];
-      let songStyle = "guitar";
-
-      function loadSongStyle() {
-        try {
-          const saved = localStorage.getItem(songStyleStorageKey);
-          if (songStyles.includes(saved)) songStyle = saved;
-        } catch (error) {
-          console.warn("Could not load the song setting", error);
-        }
-        showSongStyle();
-      }
-
-      function setSongStyle(style) {
-        songStyle = style;
-        try {
-          localStorage.setItem(songStyleStorageKey, style);
-        } catch (error) {
-          console.warn("Could not save the song setting", error);
-        }
-        showSongStyle();
-      }
-
-      function nextSongStyle() {
-        setSongStyle(songStyles[(songStyles.indexOf(songStyle) + 1) % songStyles.length]);
-      }
-
-      function showSongStyle() {
-        const text = menuTexts[language];
-        document.getElementById("song-style").textContent = `${text.song}: ${text.songs[songStyle]}`;
-      }
+      // The battle song is always played on the guitar.
+      const songStyle = "guitar";
 
       function renderVolumes() {
         const text = menuTexts[language];
@@ -1973,7 +1941,7 @@
       }
 
       // A deep "ha ha ha" that slides down and echoes. Two vocal filters make the buzz sound like a voice.
-      function laughSound(context, output, time) {
+      function laughSound(context, output, time, speed = 1) {
         const voice = context.createGain();
         const echo = context.createDelay();
         const feedback = context.createGain();
@@ -1983,8 +1951,8 @@
         voice.connect(echo).connect(feedback).connect(echo);
         feedback.connect(output);
         [230, 215, 196, 180, 160, 125].forEach((pitch, index) => {
-          const start = time + index * .17;
-          const length = index === 5 ? .4 : .13;
+          const start = time + index * .17 * speed;
+          const length = (index === 5 ? .4 : .13) * speed;
           const gain = context.createGain();
           gain.gain.setValueAtTime(.001, start);
           gain.gain.exponentialRampToValueAtTime(1, start + .025);
@@ -2081,6 +2049,188 @@
         }
       }
 
+      // ---- Chapter 2's song: the same tempo, chords and tune, played by deeper instruments. ----
+      // Measured with an offline render: its loop is about 20% louder than chapter 1's, so it is turned down to match.
+      const chapterTwoSongLevel = .82;
+
+      // A bowed cello: two slightly different buzzing strings, a soft start and a little vibrato.
+      function celloNote(context, output, note, time, length, volume) {
+        const filter = context.createBiquadFilter();
+        const gain = context.createGain();
+        const vibrato = context.createOscillator();
+        const depth = context.createGain();
+        filter.type = "lowpass";
+        filter.frequency.setValueAtTime(500, time);
+        filter.frequency.linearRampToValueAtTime(1400, time + length * .4);
+        gain.gain.setValueAtTime(0, time);
+        gain.gain.linearRampToValueAtTime(volume, time + .05);
+        gain.gain.setValueAtTime(volume, time + length * .7);
+        gain.gain.linearRampToValueAtTime(0, time + length);
+        vibrato.frequency.value = 5.5;
+        depth.gain.value = 8;
+        vibrato.connect(depth);
+        [-7, 7].forEach(spread => {
+          const tone = context.createOscillator();
+          tone.type = "sawtooth";
+          tone.frequency.value = noteFrequency(note);
+          tone.detune.value = spread;
+          depth.connect(tone.detune);
+          tone.connect(filter);
+          tone.start(time);
+          tone.stop(time + length);
+        });
+        filter.connect(gain).connect(output);
+        vibrato.start(time);
+        vibrato.stop(time + length);
+      }
+
+      // A big low drum: a tone that sinks slowly in pitch.
+      function deepDrum(context, output, time, volume, pitch, length = .5) {
+        const tone = context.createOscillator();
+        const gain = context.createGain();
+        tone.frequency.setValueAtTime(pitch, time);
+        tone.frequency.exponentialRampToValueAtTime(pitch * .5, time + length * .6);
+        gain.gain.setValueAtTime(volume, time);
+        gain.gain.exponentialRampToValueAtTime(.001, time + length);
+        tone.connect(gain).connect(output);
+        tone.start(time);
+        tone.stop(time + length);
+      }
+
+      // A low gong: a few soft tones that ring for a long time.
+      function gongHit(context, output, time, volume) {
+        [73, 110, 165, 233].forEach((frequency, index) => {
+          const tone = context.createOscillator();
+          const gain = context.createGain();
+          tone.type = "triangle";
+          tone.frequency.value = frequency;
+          gain.gain.setValueAtTime(volume / (index + 1), time);
+          gain.gain.exponentialRampToValueAtTime(.001, time + 2.2);
+          tone.connect(gain).connect(output);
+          tone.start(time);
+          tone.stop(time + 2.2);
+        });
+      }
+
+      // The song opens with a build-up, then a short laugh, then the song itself.
+      // The laugh lasts about a second: 5 steps of silence for it, so the song comes in just after.
+      const chapterTwoLaughSteps = 5;
+      // About 4 seconds: 21 steps of 0.19 seconds.
+      const chapterTwoHypeSteps = 21;
+      const chapterTwoIntroSteps = chapterTwoHypeSteps + chapterTwoLaughSteps;
+      const chapterTwoLaughLevel = 2.5;
+      // The song itself is a little faster than chapter 1's 160 beats a minute: 176. The build-up and laugh keep their length.
+      const chapterTwoTick = 60 / 176 / 2;
+
+      // How long a step lasts: chapter 2's song speeds up once the laugh is over.
+      function songStepLength(step) {
+        return chapter === 2 && step >= chapterTwoIntroSteps ? chapterTwoTick : songStep;
+      }
+
+      // The build-up is chapter 1's opening, the climbing piano warning, played a little faster and twice over,
+      // with more piano the second time, and a drum roll that gets higher and louder.
+      // Everything ends exactly on the last step, so the laugh that follows is heard alone.
+      function playChapterTwoHype(context, output, step, time) {
+        const hypeTime = chapterTwoHypeSteps * songStep;
+        const end = time + songStep * (chapterTwoHypeSteps - step);
+        // The two bars of chapter 1's intro are 16 notes. Two goes round fit exactly in the build-up,
+        // which makes the notes about one and a half times as fast as in chapter 1.
+        const warning = [69, 72, 76, 72, 81, 76, 72, 76, 64, 68, 71, 76, 80, 83, 88, 92];
+        const noteGap = hypeTime / 32;
+        const stepStart = step * songStep;
+        for (let k = Math.ceil(stepStart / noteGap - 1e-9); k < 32 && k * noteGap < stepStart + songStep - 1e-9; k++) {
+          const start = time + (k * noteGap - stepStart);
+          const place = k % 16;
+          const round = Math.floor(k / 16);
+          const note = warning[place];
+          const length = Math.min(.5, end - start);
+          const volume = .13 + .08 * round + .08 * k / 32;
+          pianoNote(context, output, note, start, length, volume);
+          // The second time round there is more piano: the octave below and above, and a fifth on top.
+          if (round === 1) {
+            pianoNote(context, output, note - 12, start, length, volume * .6);
+            if (note <= 88) pianoNote(context, output, note + 12, start, length, volume * .4);
+            pianoNote(context, output, note + 7, start, length, volume * .35);
+          }
+          // The deep notes under each bar, as in chapter 1, and a chord hit with them the second time.
+          if (place === 0 || place === 8) {
+            const deep = place ? [28, 40] : [33, 45];
+            deep.forEach(low => pianoNote(context, output, low, start, Math.min(.8, end - start), .2 + .05 * round));
+            if (round === 1) [0, 3, 7].forEach(interval => pianoNote(context, output, deep[1] + 12 + interval, start, Math.min(.7, end - start), .13));
+          }
+        }
+        // Rising drum: a beat every two steps, then every step, climbing in pitch and volume.
+        const progress = step / chapterTwoHypeSteps;
+        if (step < 10 ? step % 2 === 0 : true) deepDrum(context, output, time, .3 + .4 * progress, 60 + 90 * progress, .25);
+        // The last hit is short and big, so nothing rings into the laugh.
+        if (step === chapterTwoHypeSteps - 1) {
+          deepDrum(context, output, time, .8, 170, .12);
+          kickDrum(context, output, time, .6);
+        }
+      }
+      // The same eight steps in every bar as chapter 1, but the weight is different:
+      // a slow, heavy beat on 1 and 5 with the snare on 5 only, and the "ands" (the upbeat) are played by short cello chords.
+      function playChapterTwoStep(context, output, guitar, step, time) {
+        if (step < chapterTwoHypeSteps) {
+          playChapterTwoHype(context, output, step, time);
+          return;
+        }
+        if (step < chapterTwoIntroSteps) {
+          // Silence, except for the laugh.
+          if (step === chapterTwoHypeSteps) {
+            const level = context.createGain();
+            level.gain.value = chapterTwoLaughLevel;
+            level.connect(output);
+            laughSound(context, level, time, .75);
+          }
+          return;
+        }
+        // From here the song counts its own bars.
+        const songPosition = step - chapterTwoIntroSteps;
+        const beat = songPosition % stepsPerBar;
+        const index = Math.floor(songPosition / stepsPerBar) % songChords.length;
+        const chord = songChords[index];
+        const melody = songMelody[index][beat];
+        const root = chord[0] - 24;
+        // The tune: a cello and a low guitar, an octave deeper than chapter 1, with a deep guitar underneath.
+        if (melody) {
+          celloNote(context, output, melody - 24, time, chapterTwoTick * 2, .2);
+          guitarNote(context, guitar, melody - 24, time, chapterTwoTick * 2, .4);
+          guitarNote(context, guitar, melody - 36, time, chapterTwoTick * 1.5, .25);
+        }
+        // Slow, heavy low guitar on the two big beats of the bar.
+        if (beat === 0 || beat === 4) {
+          guitarNote(context, guitar, root + 12, time, chapterTwoTick * 3.5, .5);
+          guitarNote(context, guitar, root + 19, time, chapterTwoTick * 3.5, .25);
+        }
+        // The upbeat: short cello chord tones on every "and".
+        if (beat % 2) celloNote(context, output, chord[(beat >> 1) % 3], time, chapterTwoTick * .8, .1);
+        // Sub bass on a pattern of its own, a low piano, and strings that hold each chord for the whole bar.
+        if ([0, 3, 4, 6].includes(beat)) sawNote(context, output, root, time, chapterTwoTick * 1.6, .16, 260, .01);
+        pianoNote(context, output, chord[[0, 2, 1, 2][beat % 4]] - 12, time, .4, .08);
+        if (beat === 0) {
+          chord.forEach(note => [-9, 9].forEach(detune =>
+            sawNote(context, output, note, time, chapterTwoTick * stepsPerBar, .026, 700, .5, detune)));
+        }
+        // Drums: a floor tom on 1, 4 and 7, a big kick and a low snare on 5, and a gong every 4 bars.
+        if (beat === 0) deepDrum(context, output, time, .6, 80);
+        if (beat === 3) deepDrum(context, output, time, .4, 100);
+        if (beat === 6) deepDrum(context, output, time, .3, 70);
+        if (beat === 4) {
+          kickDrum(context, output, time, .5);
+          noiseHit(context, output, time, .3, .25, 900);
+        }
+        if (beat === 0 && index % 4 === 0) gongHit(context, output, time, .2);
+        // The first beat after the laugh lands hard.
+        if (songPosition === 0) {
+          deepDrum(context, output, time, .8, 90);
+          kickDrum(context, output, time, .7);
+          noiseHit(context, output, time, 1.4, .2, 5000);
+        }
+        // Toms roll up into the start of the loop.
+        if (index === songChords.length - 1 && beat >= 4) deepDrum(context, output, time, .25 + (beat - 4) * .08, 90 + beat * 10);
+      }
+
       function stopSong() {
         if (!song) return;
         // Disconnecting also silences the notes that were already planned.
@@ -2090,8 +2240,9 @@
 
       // Called every frame: starts or stops the song and plans the next few notes.
       function updateSong() {
-        // The song waits until the talk before the fight is over.
-        const wanted = musicEnabled && !introTalking && ["menu", "timing", "impact", "dodge"].includes(phase);
+        // The song waits until the talk before the fight is over. Chapter 2's song is the boss fight song,
+        // so it also waits until the soul guide has finished and the real fight begins.
+        const wanted = musicEnabled && !introTalking && !(chapter === 2 && training) && ["menu", "timing", "impact", "dodge"].includes(phase);
         if (!wanted) {
           stopSong();
           return;
@@ -2099,7 +2250,7 @@
         if (!getAudio()) return;
         if (!song) {
           const output = audio.createGain();
-          output.gain.value = .45 * volumes.music / 100;
+          output.gain.value = .45 * volumes.music / 100 * (chapter === 2 ? chapterTwoSongLevel : 1);
           const limiter = audio.createDynamicsCompressor();
           output.connect(limiter).connect(audio.destination);
           guitarDrive = createGuitarAmp(audio, output);
@@ -2108,9 +2259,9 @@
         // After a pause, carry on from now instead of playing the missed notes all at once.
         if (song.time < audio.currentTime) song.time = audio.currentTime + .05;
         while (song.time < audio.currentTime + .3) {
-          playSongStep(audio, song.output, guitarDrive, song.step, song.time);
+          (chapter === 2 ? playChapterTwoStep : playSongStep)(audio, song.output, guitarDrive, song.step, song.time);
+          song.time += songStepLength(song.step);
           song.step++;
-          song.time += songStep;
         }
       }
 
@@ -2148,7 +2299,7 @@
           newFile: "NEW FILE", erase: "PRESS AGAIN TO ERASE EVERYTHING", settings: "SETTINGS/MUSIC", chaptersLabel: "Chapters, locked, needs 1 dark soul", shopLabel: "Shop, locked",
           shopLocked: "The shop is locked. Beat Nix once to get a dark soul.", chaptersLocked: "Chapters are locked. Beat Nix once to get a dark soul.",
           help: "Press a button below, then the new key or controller button. Esc cancels. The left stick always moves.",
-          language: "LANGUAGE", song: "SONG", songs: { guitar: "GUITAR", banjo: "BANJO", epiano: "ELECTRIC PIANO" }, skip: "SKIP CUTSCENE", reset: "RESET TO DEFAULT", press: "PRESS...",
+          language: "LANGUAGE", skip: "SKIP CUTSCENE", reset: "RESET TO DEFAULT", press: "PRESS...",
           sound: "Sound", music: "Music", quieter: "quieter", louder: "louder", keyboard: "keyboard", controller: "controller",
           actions: { up: "Up / jump", down: "Down", left: "Left", right: "Right", action: "Strike / red jump / shoot", confirm: "Confirm / strike", jump: "Jump", shoot: "Shoot (yellow soul)", back: "Back / undo", fight: "Fight / choice 1", item: "Item / choice 2", defend: "Defend / choice 3", choice4: "Choice 4", choice5: "Choice 5" }
         },
@@ -2157,7 +2308,7 @@
           newFile: "NIEUW BESTAND", erase: "DRUK NOG EENS OM ALLES TE WISSEN", settings: "INSTELLINGEN/MUZIEK", chaptersLabel: "Hoofdstukken, op slot, 1 donkere ziel nodig", shopLabel: "Winkel, op slot",
           shopLocked: "De winkel zit op slot. Versla Nix één keer om een donkere ziel te krijgen.", chaptersLocked: "De hoofdstukken zitten op slot. Versla Nix één keer om een donkere ziel te krijgen.",
           help: "Druk hieronder op een knop en daarna op de nieuwe toets of controllerknop. Esc annuleert. Met de linkerstick beweeg je altijd.",
-          language: "TAAL", song: "LIED", songs: { guitar: "GITAAR", banjo: "BANJO", epiano: "ELEKTRISCHE PIANO" }, skip: "TUSSENSCÈNE OVERSLAAN", reset: "STANDAARD HERSTELLEN", press: "DRUK...",
+          language: "TAAL", skip: "TUSSENSCÈNE OVERSLAAN", reset: "STANDAARD HERSTELLEN", press: "DRUK...",
           sound: "Geluid", music: "Muziek", quieter: "zachter", louder: "harder", keyboard: "toetsenbord", controller: "controller",
           actions: { up: "Omhoog / spring", down: "Omlaag", left: "Links", right: "Rechts", action: "Slaan / rode sprong / schieten", confirm: "Bevestigen / slaan", jump: "Springen", shoot: "Schieten (gele ziel)", back: "Terug / ongedaan", fight: "Vecht / keuze 1", item: "Item / keuze 2", defend: "Verdedig / keuze 3", choice4: "Keuze 4", choice5: "Keuze 5" }
         },
@@ -2166,7 +2317,7 @@
           newFile: "ملف جديد", erase: "اضغط مرة أخرى لمسح كل شيء", settings: "الإعدادات/الموسيقى", chaptersLabel: "الفصول مقفلة، تحتاج إلى روح مظلمة واحدة", shopLabel: "المتجر مقفل",
           shopLocked: "المتجر مقفل. اهزم نيكس مرة لتحصل على روح مظلمة.", chaptersLocked: "الفصول مقفلة. اهزم نيكس مرة لتحصل على روح مظلمة.",
           help: "اضغط زراً أدناه ثم المفتاح أو زر التحكم الجديد. Esc للإلغاء. العصا اليسرى تحرّك دائماً.",
-          language: "اللغة", song: "الأغنية", songs: { guitar: "غيتار", banjo: "بانجو", epiano: "بيانو كهربائي" }, skip: "تخطي المشهد", reset: "استعادة الافتراضي", press: "اضغط...",
+          language: "اللغة", skip: "تخطي المشهد", reset: "استعادة الافتراضي", press: "اضغط...",
           sound: "الصوت", music: "الموسيقى", quieter: "أخفض", louder: "أعلى", keyboard: "لوحة المفاتيح", controller: "يد التحكم",
           actions: { up: "أعلى / قفز", down: "أسفل", left: "يسار", right: "يمين", action: "ضرب / قفز أحمر / إطلاق", confirm: "تأكيد / ضرب", jump: "قفز", shoot: "إطلاق (الروح الصفراء)", back: "رجوع / تراجع", fight: "قاتل / خيار 1", item: "أداة / خيار 2", defend: "دافع / خيار 3", choice4: "خيار 4", choice5: "خيار 5" }
         }
@@ -2201,7 +2352,6 @@
         document.getElementById("settings-reset").textContent = text.reset;
         document.getElementById("settings-back").textContent = text.back;
         showLanguageSetting();
-        showSongStyle();
         showSkipCutscene();
         showChapterLook();
       }
@@ -5179,9 +5329,7 @@
       loadControls();
       loadVolumes();
       loadSkipCutscene();
-      loadSongStyle();
       document.getElementById("language-setting").addEventListener("click", nextLanguage);
-      document.getElementById("song-style").addEventListener("click", nextSongStyle);
       document.getElementById("skip-cutscene").addEventListener("click", () => setSkipCutscene(!skipCutscene));
       settingsButton.addEventListener("click", openSettings);
       document.getElementById("settings-back").addEventListener("click", closeSettings);
@@ -5191,7 +5339,6 @@
         volumes = { ...defaultVolumes };
         saveVolumes();
         setSkipCutscene(false);
-        setSongStyle("guitar");
         waitingFor = null;
         renderSettings();
       });
