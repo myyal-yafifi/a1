@@ -305,7 +305,7 @@
   </div>
   <div class="notice" id="notice" role="alert" hidden></div>
   <main class="title-screen" id="title-screen">
-    <p class="version" lang="en" dir="ltr">VERSION <span id="version-number">12</span></p>
+    <p class="version" lang="en" dir="ltr">VERSION <span id="version-number">13</span></p>
     <img id="title-friends" src="friends.png" alt="">
     <div class="title-card">
       <p class="soul-counter" lang="en">&#9829; DARK SOULS: <strong id="soul-count">0</strong></p>
@@ -1269,6 +1269,8 @@
       let debugHoldStart = null;
       let debugHoldTriggered = false;
       let debugOpen = false;
+      // F and G held together open the debug menu. Key positions, so any keyboard language works.
+      const debugKeys = new Set();
       let debugInputs = [];
       let debugInputIndex = 0;
       let debugPreviousFocus = null;
@@ -4533,6 +4535,15 @@
           }
           return;
         }
+        if (event.code === "KeyF" || event.code === "KeyG") {
+          debugKeys.add(event.code);
+          if (debugKeys.size === 2) {
+            event.preventDefault();
+            debugKeys.clear();
+            openDebugMenu();
+            return;
+          }
+        }
         if (event.target === controllerToggle && (key === " " || key === "enter")) return;
         if (["arrowleft", "arrowright", "arrowup", "arrowdown", " "].includes(key)) event.preventDefault();
         if (phase === "timing" && (key === " " || key === "enter")) {
@@ -4549,6 +4560,7 @@
         else keys.add(key);
       });
       window.addEventListener("keyup", event => {
+        debugKeys.delete(event.code);
         const key = translateKey(event.key.toLowerCase());
         if (key === "escape") backKeyHeld = false;
         keys.delete(key);
@@ -4561,6 +4573,7 @@
         fightHold = null;
         backKeyHeld = false;
         debugHoldStart = null;
+        debugKeys.clear();
       });
       window.addEventListener("keydown", wakeAudio);
       window.addEventListener("pointerdown", wakeAudio);
