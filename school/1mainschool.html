@@ -96,7 +96,8 @@
     .volume-row { display: grid; grid-template-columns: minmax(0, 1fr) 44px 60px 44px; align-items: center; gap: 6px; margin-bottom: 6px; font-size: .85rem; }
     #volume-rows { margin-bottom: 14px; }
     #settings-reset, #settings-back { width: 100%; margin-top: 8px; }
-    #song-style { width: 100%; margin-bottom: 8px; }
+    #settings-title, #chapters-title { font-size: clamp(1.3rem, 6vw, 1.9rem); overflow-wrap: anywhere; }
+    #language-setting, #song-style { width: 100%; margin-bottom: 8px; }
     #skip-cutscene { width: 100%; margin-bottom: 14px; }
     #title-screen #new-file-button.confirming { border-color: #ff5a5a; background: #3a0d14; color: #ffb3b3; }
     #shop-button.locked { opacity: .65; cursor: not-allowed; }
@@ -314,28 +315,28 @@
   </div>
   <div class="notice" id="notice" role="alert" hidden></div>
   <main class="title-screen" id="title-screen">
-    <p class="version" lang="en" dir="ltr">VERSION <span id="version-number">15</span></p>
+    <p class="version" lang="en" dir="ltr">VERSION <span id="version-number">16</span></p>
     <img id="title-friends" src="friends.png" alt="">
     <div class="title-card">
-      <p class="soul-counter" lang="en">&#9829; DARK SOULS: <strong id="soul-count">0</strong></p>
+      <p class="soul-counter">&#9829; <span id="soul-label">DARK SOULS</span>: <strong id="soul-count">0</strong></p>
       <img src="nix.png" alt="">
       <h1>Nix, the Shadow's Core</h1>
       <p id="language-prompt" hidden><span lang="en">Choose your language</span><br><span lang="nl">Kies je taal</span><br><span lang="ar" dir="rtl">اختر لغتك</span></p>
       <div class="language-options">
-        <button type="button" id="start-button" class="selected" lang="en">START</button>
+        <button type="button" id="start-button" class="selected">START</button>
         <button type="button" data-language="en" lang="en" hidden>1 &nbsp; English</button>
         <button type="button" data-language="nl" lang="nl" hidden>2 &nbsp; Nederlands</button>
         <button type="button" data-language="ar" lang="ar" hidden>3 &nbsp; العربية</button>
-        <button type="button" id="tutorial-toggle" aria-pressed="false" lang="en">TUTORIAL: OFF</button>
+        <button type="button" id="tutorial-toggle" aria-pressed="false">TUTORIAL: OFF</button>
         <div class="title-row">
-          <button type="button" id="chapters-button" lang="en" class="locked" aria-disabled="true" aria-label="Chapters, locked, needs 1 dark soul"><span class="shop-lock" aria-hidden="true">&#128274;</span> CHAPTERS</button>
-          <button type="button" id="shop-button" lang="en" class="locked" aria-disabled="true" aria-label="Shop, locked"><span class="shop-lock" aria-hidden="true">&#128274;</span> SHOP</button>
+          <button type="button" id="chapters-button" class="locked" aria-disabled="true" aria-label="Chapters, locked, needs 1 dark soul"><span class="shop-lock" aria-hidden="true">&#128274;</span> <span class="menu-label">CHAPTERS</span></button>
+          <button type="button" id="shop-button" class="locked" aria-disabled="true" aria-label="Shop, locked"><span class="shop-lock" aria-hidden="true">&#128274;</span> <span class="menu-label">SHOP</span></button>
         </div>
       </div>
-      <p>↑ ↓ / D-pad &nbsp; • &nbsp; Enter / A / Cross</p>
+      <p dir="ltr">↑ ↓ / D-pad &nbsp; • &nbsp; Enter / A / Cross</p>
     </div>
-    <button type="button" id="new-file-button" lang="en">NEW FILE</button>
-    <button type="button" id="settings-button" lang="en">SETTINGS/MUSIC</button>
+    <button type="button" id="new-file-button">NEW FILE</button>
+    <button type="button" id="settings-button">SETTINGS/MUSIC</button>
   </main>
   <main class="title-screen" id="shop" aria-labelledby="shop-title" hidden>
     <div class="title-card shop-card">
@@ -345,7 +346,7 @@
     </div>
   </main>
   <main class="title-screen" id="chapters" aria-labelledby="chapters-title" hidden>
-    <div class="title-card shop-card" lang="en" dir="ltr">
+    <div class="title-card shop-card">
       <h1 id="chapters-title">CHAPTERS</h1>
       <div id="chapter-list">
         <button type="button" id="chapter-one">CHAPTER 1</button>
@@ -355,7 +356,7 @@
     </div>
   </main>
   <main class="title-screen" id="settings" aria-labelledby="settings-title" hidden>
-    <div class="title-card shop-card" lang="en">
+    <div class="title-card shop-card">
       <h1 id="settings-title">SETTINGS/MUSIC</h1>
       <p id="settings-help">Press a button below, then the new key or controller button. Esc cancels. The left stick always moves.</p>
       <div id="volume-rows"></div>
@@ -777,7 +778,7 @@
       function pressNewFile() {
         if (!newFileButton.classList.contains("confirming")) {
           newFileButton.classList.add("confirming");
-          newFileButton.textContent = "PRESS AGAIN TO ERASE EVERYTHING";
+          newFileButton.textContent = menuTexts[language].erase;
           return;
         }
         try {
@@ -790,14 +791,14 @@
 
       function cancelNewFile() {
         newFileButton.classList.remove("confirming");
-        newFileButton.textContent = "NEW FILE";
+        newFileButton.textContent = menuTexts[language].newFile;
       }
 
       function showShopUnlocked() {
         shopButton.classList.remove("locked", "burning");
         shopButton.removeAttribute("aria-disabled");
         shopButton.removeAttribute("aria-label");
-        shopButton.textContent = "SHOP";
+        shopButton.textContent = menuTexts[language].shop;
       }
 
       // A dark soul flies from the counter into the lock and burns it away.
@@ -845,7 +846,7 @@
           shopButton.classList.remove("denied");
           void shopButton.offsetWidth;
           shopButton.classList.add("denied");
-          showNotice("The shop is locked. Beat Nix once to get a dark soul.", "en");
+          showNotice(menuTexts[language].shopLocked);
           return;
         }
         phase = "shop";
@@ -878,7 +879,7 @@
         chaptersButton.classList.remove("locked", "denied");
         chaptersButton.removeAttribute("aria-disabled");
         chaptersButton.removeAttribute("aria-label");
-        chaptersButton.textContent = "CHAPTERS";
+        chaptersButton.textContent = menuTexts[language].chapters;
       }
 
       function openChapters() {
@@ -886,7 +887,7 @@
           chaptersButton.classList.remove("denied");
           void chaptersButton.offsetWidth;
           chaptersButton.classList.add("denied");
-          showNotice("Chapters are locked. Beat Nix once to get a dark soul.", "en");
+          showNotice(menuTexts[language].chaptersLocked);
           return;
         }
         phase = "chapters";
@@ -1070,19 +1071,20 @@
 
       function showSkipCutscene() {
         const button = document.getElementById("skip-cutscene");
-        button.textContent = `SKIP CUTSCENE: ${skipCutscene ? "ON" : "OFF"}`;
+        const text = menuTexts[language];
+        button.textContent = `${text.skip}: ${skipCutscene ? text.on : text.off}`;
         button.setAttribute("aria-pressed", String(skipCutscene));
       }
 
       // The instrument that plays the guitar's part in the battle song.
       const songStyleStorageKey = "nixSongStyle";
-      const songStyles = { guitar: "GUITAR", banjo: "BANJO", epiano: "ELECTRIC PIANO" };
+      const songStyles = ["guitar", "banjo", "epiano"];
       let songStyle = "guitar";
 
       function loadSongStyle() {
         try {
           const saved = localStorage.getItem(songStyleStorageKey);
-          if (Object.keys(songStyles).includes(saved)) songStyle = saved;
+          if (songStyles.includes(saved)) songStyle = saved;
         } catch (error) {
           console.warn("Could not load the song setting", error);
         }
@@ -1100,26 +1102,27 @@
       }
 
       function nextSongStyle() {
-        const styles = Object.keys(songStyles);
-        setSongStyle(styles[(styles.indexOf(songStyle) + 1) % styles.length]);
+        setSongStyle(songStyles[(songStyles.indexOf(songStyle) + 1) % songStyles.length]);
       }
 
       function showSongStyle() {
-        document.getElementById("song-style").textContent = `SONG: ${songStyles[songStyle]}`;
+        const text = menuTexts[language];
+        document.getElementById("song-style").textContent = `${text.song}: ${text.songs[songStyle]}`;
       }
 
       function renderVolumes() {
-        const rows = [["sound", "Sound"], ["music", "Music"]].map(([id, label]) => {
+        const text = menuTexts[language];
+        const rows = [["sound", text.sound], ["music", text.music]].map(([id, label]) => {
           const row = document.createElement("div");
           row.className = "volume-row";
           const name = document.createElement("span");
           name.textContent = label;
           const value = document.createElement("strong");
           value.textContent = `${volumes[id]}%`;
-          const [less, more] = [["\u2212", -10, "quieter"], ["+", 10, "louder"]].map(([text, step, word]) => {
+          const [less, more] = [["\u2212", -10, text.quieter], ["+", 10, text.louder]].map(([sign, step, word]) => {
             const button = document.createElement("button");
             button.type = "button";
-            button.textContent = text;
+            button.textContent = sign;
             button.setAttribute("aria-label", `${label} ${word}`);
             button.addEventListener("click", () => {
               volumes[id] = Math.max(0, Math.min(maxVolume, volumes[id] + step));
@@ -1145,9 +1148,11 @@
           const button = document.createElement("button");
           button.type = "button";
           const waiting = waitingFor?.device === device && waitingFor.id === id;
-          button.textContent = waiting ? "PRESS..." : text;
+          button.textContent = waiting ? menuTexts[language].press : text;
+          // Key and button names read left to right in every language.
+          button.dir = waiting ? "auto" : "ltr";
           button.classList.toggle("waiting", waiting);
-          button.setAttribute("aria-label", `${label}, ${device === "keys" ? "keyboard" : "controller"}: ${button.textContent}`);
+          button.setAttribute("aria-label", `${label}, ${menuTexts[language][device === "keys" ? "keyboard" : "controller"]}: ${button.textContent}`);
           button.addEventListener("click", () => {
             waitingFor = { device, id };
             renderSettings();
@@ -1155,7 +1160,8 @@
           return button;
         };
         renderVolumes();
-        document.getElementById("settings-rows").replaceChildren(...controlActions.filter(([id]) => !hiddenActions.includes(id)).map(([id, label]) => {
+        document.getElementById("settings-rows").replaceChildren(...controlActions.filter(([id]) => !hiddenActions.includes(id)).map(([id]) => {
+          const label = menuTexts[language].actions[id];
           const row = document.createElement("div");
           row.className = "binding-row";
           const name = document.createElement("span");
@@ -2138,6 +2144,71 @@
         buttons.forEach((button, buttonIndex) => button.classList.toggle("selected", buttonIndex === titleIndex));
       }
 
+      // Every word on the main menu, the chapters screen and the settings.
+      const menuTexts = {
+        en: {
+          souls: "DARK SOULS", start: "START", tutorial: "TUTORIAL", soulGuide: "SOUL GUIDE", on: "ON", off: "OFF", chapters: "CHAPTERS", shop: "SHOP", chapter: "CHAPTER", back: "BACK",
+          newFile: "NEW FILE", erase: "PRESS AGAIN TO ERASE EVERYTHING", settings: "SETTINGS/MUSIC", chaptersLabel: "Chapters, locked, needs 1 dark soul", shopLabel: "Shop, locked",
+          shopLocked: "The shop is locked. Beat Nix once to get a dark soul.", chaptersLocked: "Chapters are locked. Beat Nix once to get a dark soul.",
+          help: "Press a button below, then the new key or controller button. Esc cancels. The left stick always moves.",
+          language: "LANGUAGE", song: "SONG", songs: { guitar: "GUITAR", banjo: "BANJO", epiano: "ELECTRIC PIANO" }, skip: "SKIP CUTSCENE", reset: "RESET TO DEFAULT", press: "PRESS...",
+          sound: "Sound", music: "Music", quieter: "quieter", louder: "louder", keyboard: "keyboard", controller: "controller",
+          actions: { up: "Up / jump", down: "Down", left: "Left", right: "Right", action: "Strike / red jump / shoot", confirm: "Confirm / strike", jump: "Jump", shoot: "Shoot (yellow soul)", back: "Back / undo", fight: "Fight / choice 1", item: "Item / choice 2", defend: "Defend / choice 3", choice4: "Choice 4", choice5: "Choice 5" }
+        },
+        nl: {
+          souls: "DONKERE ZIELEN", start: "START", tutorial: "UITLEG", soulGuide: "ZIELENGIDS", on: "AAN", off: "UIT", chapters: "HOOFDSTUKKEN", shop: "WINKEL", chapter: "HOOFDSTUK", back: "TERUG",
+          newFile: "NIEUW BESTAND", erase: "DRUK NOG EENS OM ALLES TE WISSEN", settings: "INSTELLINGEN/MUZIEK", chaptersLabel: "Hoofdstukken, op slot, 1 donkere ziel nodig", shopLabel: "Winkel, op slot",
+          shopLocked: "De winkel zit op slot. Versla Nix één keer om een donkere ziel te krijgen.", chaptersLocked: "De hoofdstukken zitten op slot. Versla Nix één keer om een donkere ziel te krijgen.",
+          help: "Druk hieronder op een knop en daarna op de nieuwe toets of controllerknop. Esc annuleert. Met de linkerstick beweeg je altijd.",
+          language: "TAAL", song: "LIED", songs: { guitar: "GITAAR", banjo: "BANJO", epiano: "ELEKTRISCHE PIANO" }, skip: "TUSSENSCÈNE OVERSLAAN", reset: "STANDAARD HERSTELLEN", press: "DRUK...",
+          sound: "Geluid", music: "Muziek", quieter: "zachter", louder: "harder", keyboard: "toetsenbord", controller: "controller",
+          actions: { up: "Omhoog / spring", down: "Omlaag", left: "Links", right: "Rechts", action: "Slaan / rode sprong / schieten", confirm: "Bevestigen / slaan", jump: "Springen", shoot: "Schieten (gele ziel)", back: "Terug / ongedaan", fight: "Vecht / keuze 1", item: "Item / keuze 2", defend: "Verdedig / keuze 3", choice4: "Keuze 4", choice5: "Keuze 5" }
+        },
+        ar: {
+          souls: "الأرواح المظلمة", start: "ابدأ", tutorial: "التدريب", soulGuide: "دليل الروح", on: "مفعّل", off: "متوقف", chapters: "الفصول", shop: "المتجر", chapter: "الفصل", back: "رجوع",
+          newFile: "ملف جديد", erase: "اضغط مرة أخرى لمسح كل شيء", settings: "الإعدادات/الموسيقى", chaptersLabel: "الفصول مقفلة، تحتاج إلى روح مظلمة واحدة", shopLabel: "المتجر مقفل",
+          shopLocked: "المتجر مقفل. اهزم نيكس مرة لتحصل على روح مظلمة.", chaptersLocked: "الفصول مقفلة. اهزم نيكس مرة لتحصل على روح مظلمة.",
+          help: "اضغط زراً أدناه ثم المفتاح أو زر التحكم الجديد. Esc للإلغاء. العصا اليسرى تحرّك دائماً.",
+          language: "اللغة", song: "الأغنية", songs: { guitar: "غيتار", banjo: "بانجو", epiano: "بيانو كهربائي" }, skip: "تخطي المشهد", reset: "استعادة الافتراضي", press: "اضغط...",
+          sound: "الصوت", music: "الموسيقى", quieter: "أخفض", louder: "أعلى", keyboard: "لوحة المفاتيح", controller: "يد التحكم",
+          actions: { up: "أعلى / قفز", down: "أسفل", left: "يسار", right: "يمين", action: "ضرب / قفز أحمر / إطلاق", confirm: "تأكيد / ضرب", jump: "قفز", shoot: "إطلاق (الروح الصفراء)", back: "رجوع / تراجع", fight: "قاتل / خيار 1", item: "أداة / خيار 2", defend: "دافع / خيار 3", choice4: "خيار 4", choice5: "خيار 5" }
+        }
+      };
+
+      // A locked button keeps its padlock, so only its words are replaced.
+      function setMenuLabel(button, text) {
+        (button.querySelector(".menu-label") || button).textContent = text;
+      }
+
+      function showMenuLanguage() {
+        const text = menuTexts[language];
+        [titleScreen, chaptersScreen, settingsScreen].forEach(screen => {
+          screen.lang = language;
+          screen.dir = language === "ar" ? "rtl" : "ltr";
+        });
+        document.documentElement.lang = language;
+        document.getElementById("soul-label").textContent = text.souls;
+        startButton.textContent = text.start;
+        setMenuLabel(chaptersButton, text.chapters);
+        setMenuLabel(shopButton, text.shop);
+        if (chaptersButton.hasAttribute("aria-label")) chaptersButton.setAttribute("aria-label", text.chaptersLabel);
+        if (shopButton.hasAttribute("aria-label")) shopButton.setAttribute("aria-label", text.shopLabel);
+        cancelNewFile();
+        settingsButton.textContent = text.settings;
+        document.getElementById("chapters-title").textContent = text.chapters;
+        document.getElementById("chapter-one").textContent = `${text.chapter} 1`;
+        document.getElementById("chapter-two").textContent = `${text.chapter} 2`;
+        document.getElementById("chapters-back").textContent = text.back;
+        document.getElementById("settings-title").textContent = text.settings;
+        document.getElementById("settings-help").textContent = text.help;
+        document.getElementById("settings-reset").textContent = text.reset;
+        document.getElementById("settings-back").textContent = text.back;
+        showLanguageSetting();
+        showSongStyle();
+        showSkipCutscene();
+        showChapterLook();
+      }
+
       // The language is asked once, before anything else, and can be changed in the settings.
       const languageStorageKey = "nixLanguage";
       const languageNames = { en: "English", nl: "Nederlands", ar: "العربية" };
@@ -2163,16 +2234,17 @@
         } catch (error) {
           console.warn("Could not save the language", error);
         }
-        showLanguageSetting();
+        showMenuLanguage();
       }
 
       function showLanguageSetting() {
-        document.getElementById("language-setting").textContent = `LANGUAGE: ${languageNames[language]}`;
+        document.getElementById("language-setting").textContent = `${menuTexts[language].language}: ${languageNames[language]}`;
       }
 
       function nextLanguage() {
         const languages = Object.keys(languageNames);
         setLanguage(languages[(languages.indexOf(language) + 1) % languages.length]);
+        renderSettings();
       }
 
       // A shop lock that has not burned yet does so once the main menu is showing.
@@ -2183,7 +2255,7 @@
       // The main menu shows START, TUTORIAL and SHOP; the first visit shows the languages instead.
       // The title screen's name and picture belong to the chapter being played.
       function showChapterLook() {
-        document.querySelector("#title-screen h1").textContent = chapter === 2 ? chapterTwoTexts.en.title : translations.en.title;
+        document.querySelector("#title-screen h1").textContent = chapter === 2 ? chapterTwoTexts[language].title : translations[language].title;
         const titlePicture = document.querySelector("#title-screen .title-card img");
         titlePicture.src = chapter === 2 ? "chapter2-boss.png" : "nix.png";
         titlePicture.classList.toggle("thread", chapter === 2);
@@ -2193,7 +2265,8 @@
 
       // Chapter 2's tutorial is the soul guide, which teaches the green soul.
       function showTutorialToggle() {
-        tutorialToggle.textContent = `${chapter === 2 ? "SOUL GUIDE" : "TUTORIAL"}: ${tutorialEnabled ? "ON" : "OFF"}`;
+        const text = menuTexts[language];
+        tutorialToggle.textContent = `${chapter === 2 ? text.soulGuide : text.tutorial}: ${tutorialEnabled ? text.on : text.off}`;
         tutorialToggle.setAttribute("aria-pressed", String(tutorialEnabled));
       }
 
