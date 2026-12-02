@@ -318,7 +318,7 @@
   </div>
   <div class="notice" id="notice" role="alert" hidden></div>
   <main class="title-screen" id="title-screen">
-    <p class="version" lang="en" dir="ltr">VERSION <span id="version-number">24</span></p>
+    <p class="version" lang="en" dir="ltr">VERSION <span id="version-number">25</span></p>
     <img id="title-friends" src="friends.png" alt="">
     <div class="title-card">
       <p class="soul-counter">&#9829; <span id="soul-label">DARK SOULS</span>: <strong id="soul-count">0</strong></p>
@@ -1012,18 +1012,18 @@
 
       // Chapter 1's shop opens with a dark soul, chapter 2's with a grave soul. Each lock burns once.
       function shopSoulCount() {
-        return chapter === 2 ? graveSouls() : darkSouls();
+        return chapter === 3 ? bankSouls() : chapter === 2 ? graveSouls() : darkSouls();
       }
 
       function shopBurnedKey() {
-        return chapter === 2 ? "graveLockBurned" : "lockBurned";
+        return chapter === 3 ? "bankLockBurned" : chapter === 2 ? "graveLockBurned" : "lockBurned";
       }
 
       function lockShop() {
         shopButton.classList.remove("burning");
         shopButton.classList.add("locked");
         shopButton.setAttribute("aria-disabled", "true");
-        shopButton.setAttribute("aria-label", menuTexts[language][chapter === 2 ? "shopLabelGrave" : "shopLabel"]);
+        shopButton.setAttribute("aria-label", menuTexts[language][shopTextKey("shopLabel")]);
         const lock = document.createElement("span");
         lock.className = "shop-lock";
         lock.setAttribute("aria-hidden", "true");
@@ -1040,7 +1040,7 @@
         if (shopSoulCount() && shopData[shopBurnedKey()]) showShopUnlocked();
         else if (!shopButton.classList.contains("locked")) lockShop();
         else if (!shopButton.querySelector(".shop-lock")) lockShop();
-        else shopButton.setAttribute("aria-label", menuTexts[language][chapter === 2 ? "shopLabelGrave" : "shopLabel"]);
+        else shopButton.setAttribute("aria-label", menuTexts[language][shopTextKey("shopLabel")]);
       }
 
       function showShopUnlocked() {
@@ -1096,7 +1096,7 @@
           shopButton.classList.remove("denied");
           void shopButton.offsetWidth;
           shopButton.classList.add("denied");
-          showNotice(menuTexts[language][chapter === 2 ? "shopLockedGrave" : "shopLocked"]);
+          showNotice(menuTexts[language][shopTextKey("shopLocked")]);
           return;
         }
         phase = "shop";
@@ -1172,6 +1172,23 @@
       // Counts from 0. Saved under its own name so counts from older versions are ignored.
       function darkSouls() {
         return Number.isInteger(shopData.darkSouls) && shopData.darkSouls >= 0 ? shopData.darkSouls : 0;
+      }
+
+      // Chapter 3's reward: one bank soul opens chapter 3's shop.
+      function bankSouls() {
+        return Number.isInteger(shopData.bankSouls) && shopData.bankSouls >= 0 ? shopData.bankSouls : 0;
+      }
+
+      function awardBankSoul() {
+        shopData.bankSouls = bankSouls() + 1;
+        shopData.language = language;
+        saveShop();
+        document.getElementById("soul-count").textContent = bankSouls();
+      }
+
+      // The shop's locked messages come in one version for each chapter.
+      function shopTextKey(base) {
+        return base + (chapter === 3 ? "Bank" : chapter === 2 ? "Grave" : "");
       }
 
       // Chapter 2's reward. One grave soul opens chapter 3, which is still coming soon.
@@ -2705,7 +2722,7 @@
       // Every word on the main menu, the chapters screen and the settings.
       const menuTexts = {
         en: {
-          souls: "DARK SOULS", graveSouls: "GRAVE SOULS", comingSoon: "COMING SOON", chapterThreeLocked: "Chapter 3 is locked. Beat Thread once to get a grave soul.", gotGraveSoul: "You got a GRAVE SOUL! Chapter 3 is unlocked.", start: "START", tutorial: "TUTORIAL", soulGuide: "SOUL GUIDE", on: "ON", off: "OFF", chapters: "CHAPTERS", shop: "SHOP", chapter: "CHAPTER", back: "BACK",
+          souls: "DARK SOULS", graveSouls: "GRAVE SOULS", bankSouls: "BANK SOULS", shopLockedBank: "The shop is locked. Beat Taxar once to get a bank soul.", shopLabelBank: "Shop, locked, needs 1 bank soul", gotBankSoul: "You got a BANK SOUL! The chapter 3 shop is unlocked.", comingSoon: "COMING SOON", chapterThreeLocked: "Chapter 3 is locked. Beat Thread once to get a grave soul.", gotGraveSoul: "You got a GRAVE SOUL! Chapter 3 is unlocked.", start: "START", tutorial: "TUTORIAL", soulGuide: "SOUL GUIDE", on: "ON", off: "OFF", chapters: "CHAPTERS", shop: "SHOP", chapter: "CHAPTER", back: "BACK",
           newFile: "NEW FILE", erase: "PRESS AGAIN TO ERASE EVERYTHING", settings: "SETTINGS/MUSIC", chaptersLabel: "Chapters, locked, needs 1 dark soul", shopLabel: "Shop, locked, needs 1 dark soul", shopLabelGrave: "Shop, locked, needs 1 grave soul",
           shopLocked: "The shop is locked. Beat Nix once to get a dark soul.", shopLockedGrave: "The shop is locked. Beat Thread once to get a grave soul.", chaptersLocked: "Chapters are locked. Beat Nix once to get a dark soul.",
           help: "Press a button below, then the new key or controller button. Esc cancels. The left stick always moves.",
@@ -2714,7 +2731,7 @@
           actions: { up: "Up / jump", down: "Down", left: "Left", right: "Right", action: "Strike / red jump / shoot", confirm: "Confirm / strike", jump: "Jump", shoot: "Shoot (yellow soul)", back: "Back / undo", fight: "Fight / choice 1", item: "Item / choice 2", defend: "Defend / choice 3", choice4: "Choice 4", choice5: "Choice 5" }
         },
         nl: {
-          souls: "DONKERE ZIELEN", graveSouls: "GRAFZIELEN", comingSoon: "BINNENKORT", chapterThreeLocked: "Hoofdstuk 3 zit op slot. Versla Thread één keer om een grafziel te krijgen.", gotGraveSoul: "Je kreeg een GRAFZIEL! Hoofdstuk 3 is ontgrendeld.", start: "START", tutorial: "UITLEG", soulGuide: "ZIELENGIDS", on: "AAN", off: "UIT", chapters: "HOOFDSTUKKEN", shop: "WINKEL", chapter: "HOOFDSTUK", back: "TERUG",
+          souls: "DONKERE ZIELEN", graveSouls: "GRAFZIELEN", bankSouls: "BANKZIELEN", shopLockedBank: "De winkel zit op slot. Versla Taxar één keer om een bankziel te krijgen.", shopLabelBank: "Winkel, op slot, 1 bankziel nodig", gotBankSoul: "Je kreeg een BANKZIEL! De winkel van hoofdstuk 3 is ontgrendeld.", comingSoon: "BINNENKORT", chapterThreeLocked: "Hoofdstuk 3 zit op slot. Versla Thread één keer om een grafziel te krijgen.", gotGraveSoul: "Je kreeg een GRAFZIEL! Hoofdstuk 3 is ontgrendeld.", start: "START", tutorial: "UITLEG", soulGuide: "ZIELENGIDS", on: "AAN", off: "UIT", chapters: "HOOFDSTUKKEN", shop: "WINKEL", chapter: "HOOFDSTUK", back: "TERUG",
           newFile: "NIEUW BESTAND", erase: "DRUK NOG EENS OM ALLES TE WISSEN", settings: "INSTELLINGEN/MUZIEK", chaptersLabel: "Hoofdstukken, op slot, 1 donkere ziel nodig", shopLabel: "Winkel, op slot, 1 donkere ziel nodig", shopLabelGrave: "Winkel, op slot, 1 grafziel nodig",
           shopLocked: "De winkel zit op slot. Versla Nix één keer om een donkere ziel te krijgen.", shopLockedGrave: "De winkel zit op slot. Versla Thread één keer om een grafziel te krijgen.", chaptersLocked: "De hoofdstukken zitten op slot. Versla Nix één keer om een donkere ziel te krijgen.",
           help: "Druk hieronder op een knop en daarna op de nieuwe toets of controllerknop. Esc annuleert. Met de linkerstick beweeg je altijd.",
@@ -2723,7 +2740,7 @@
           actions: { up: "Omhoog / spring", down: "Omlaag", left: "Links", right: "Rechts", action: "Slaan / rode sprong / schieten", confirm: "Bevestigen / slaan", jump: "Springen", shoot: "Schieten (gele ziel)", back: "Terug / ongedaan", fight: "Vecht / keuze 1", item: "Item / keuze 2", defend: "Verdedig / keuze 3", choice4: "Keuze 4", choice5: "Keuze 5" }
         },
         ar: {
-          souls: "الأرواح المظلمة", graveSouls: "أرواح القبر", comingSoon: "قريباً", chapterThreeLocked: "الفصل 3 مقفل. اهزم ثريد مرة لتحصل على روح قبر.", gotGraveSoul: "حصلت على روح قبر! تم فتح الفصل 3.", start: "ابدأ", tutorial: "التدريب", soulGuide: "دليل الروح", on: "مفعّل", off: "متوقف", chapters: "الفصول", shop: "المتجر", chapter: "الفصل", back: "رجوع",
+          souls: "الأرواح المظلمة", graveSouls: "أرواح القبر", bankSouls: "أرواح البنك", shopLockedBank: "المتجر مقفل. اهزم تاكسار مرة لتحصل على روح بنك.", shopLabelBank: "المتجر مقفل، يحتاج إلى روح بنك", gotBankSoul: "حصلت على روح بنك! تم فتح متجر الفصل 3.", comingSoon: "قريباً", chapterThreeLocked: "الفصل 3 مقفل. اهزم ثريد مرة لتحصل على روح قبر.", gotGraveSoul: "حصلت على روح قبر! تم فتح الفصل 3.", start: "ابدأ", tutorial: "التدريب", soulGuide: "دليل الروح", on: "مفعّل", off: "متوقف", chapters: "الفصول", shop: "المتجر", chapter: "الفصل", back: "رجوع",
           newFile: "ملف جديد", erase: "اضغط مرة أخرى لمسح كل شيء", settings: "الإعدادات/الموسيقى", chaptersLabel: "الفصول مقفلة، تحتاج إلى روح مظلمة واحدة", shopLabel: "المتجر مقفل، يحتاج إلى روح مظلمة", shopLabelGrave: "المتجر مقفل، يحتاج إلى روح قبر",
           shopLocked: "المتجر مقفل. اهزم نيكس مرة لتحصل على روح مظلمة.", shopLockedGrave: "المتجر مقفل. اهزم ثريد مرة لتحصل على روح قبر.", chaptersLocked: "الفصول مقفلة. اهزم نيكس مرة لتحصل على روح مظلمة.",
           help: "اضغط زراً أدناه ثم المفتاح أو زر التحكم الجديد. Esc للإلغاء. العصا اليسرى تحرّك دائماً.",
@@ -2750,7 +2767,7 @@
         setMenuLabel(chaptersButton, text.chapters);
         setMenuLabel(shopButton, text.shop);
         if (chaptersButton.hasAttribute("aria-label")) chaptersButton.setAttribute("aria-label", text.chaptersLabel);
-        if (shopButton.hasAttribute("aria-label")) shopButton.setAttribute("aria-label", text[chapter === 2 ? "shopLabelGrave" : "shopLabel"]);
+        if (shopButton.hasAttribute("aria-label")) shopButton.setAttribute("aria-label", text[shopTextKey("shopLabel")]);
         cancelNewFile();
         settingsButton.textContent = text.settings;
         document.getElementById("chapters-title").textContent = text.chapters;
@@ -2818,8 +2835,8 @@
         titlePicture.src = chapter === 2 ? "chapter2-boss.png" : chapter === 3 ? "taxar.png" : "nix.png";
         titlePicture.classList.toggle("thread", chapter === 2);
         document.getElementById("title-friends").src = chapter === 2 ? "chapter2-friends.png" : chapter === 3 ? "chapter3-friends.png" : "friends.png";
-        document.getElementById("soul-label").textContent = menuTexts[language][chapter === 2 ? "graveSouls" : "souls"];
-        document.getElementById("soul-count").textContent = chapter === 2 ? graveSouls() : darkSouls();
+        document.getElementById("soul-label").textContent = menuTexts[language][chapter === 3 ? "bankSouls" : chapter === 2 ? "graveSouls" : "souls"];
+        document.getElementById("soul-count").textContent = chapter === 3 ? bankSouls() : chapter === 2 ? graveSouls() : darkSouls();
         showShopForChapter();
         titleScreen.classList.toggle("chapter-two", chapter === 2);
         titleScreen.classList.toggle("chapter-three", chapter === 3);
@@ -3831,7 +3848,8 @@
         if (phase === "won" && (chapter === 2 || chapter === 3) && !introLinesLeft.length) {
           // The ending is over: show the reward (chapter 2 only) for a moment, then go back to the chapter's menu.
           if (chapter === 2) showNotice(menuTexts[language].gotGraveSoul);
-          setTimeout(leaveBattle, chapter === 2 ? 2600 : 600);
+          if (chapter === 3) showNotice(menuTexts[language].gotBankSoul);
+          setTimeout(leaveBattle, 2600);
           return;
         }
         if (trainingFinished) startRealFight();
@@ -4518,9 +4536,10 @@
           rememberWin();
           if (chapter === 1) unlockShop();
           if (chapter === 2) awardGraveSoul();
+          if (chapter === 3) awardBankSoul();
           ending = t("wonEnding");
           status.textContent = t("wonStatus");
-          say(t("won"), chapter === 2 ? `${t("wonMessage")} ${menuTexts[language].gotGraveSoul}` : t("wonMessage"));
+          say(t("won"), chapter === 2 ? `${t("wonMessage")} ${menuTexts[language].gotGraveSoul}` : chapter === 3 ? `${t("wonMessage")} ${menuTexts[language].gotBankSoul}` : t("wonMessage"));
           createButtons([{ label: t("playAgain"), action: leaveBattle }]);
           startWinTalk();
           return;
