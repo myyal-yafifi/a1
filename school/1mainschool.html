@@ -87,6 +87,7 @@
     #chapters-button.denied .shop-lock { animation: lock-shake .4s linear; }
     #chapter-list { display: grid; gap: 8px; }
     #chapter-list button { width: 100%; }
+    #chapter-three.locked { opacity: .65; cursor: not-allowed; }
     #chapters-back { width: 100%; margin-top: 8px; }
     .binding-row { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 6px; margin-bottom: 6px; font-size: .85rem; }
     .binding-row button.waiting { border-color: #ffe66d; background: #4a3b00; color: #ffe66d; }
@@ -312,7 +313,7 @@
   </div>
   <div class="notice" id="notice" role="alert" hidden></div>
   <main class="title-screen" id="title-screen">
-    <p class="version" lang="en" dir="ltr">VERSION <span id="version-number">19</span></p>
+    <p class="version" lang="en" dir="ltr">VERSION <span id="version-number">20</span></p>
     <img id="title-friends" src="friends.png" alt="">
     <div class="title-card">
       <p class="soul-counter">&#9829; <span id="soul-label">DARK SOULS</span>: <strong id="soul-count">0</strong></p>
@@ -348,6 +349,7 @@
       <div id="chapter-list">
         <button type="button" id="chapter-one">CHAPTER 1</button>
         <button type="button" id="chapter-two">CHAPTER 2</button>
+        <button type="button" id="chapter-three" class="locked" aria-disabled="true">CHAPTER 3</button>
       </div>
       <button type="button" id="chapters-back">BACK</button>
     </div>
@@ -790,6 +792,39 @@
         newFileButton.textContent = menuTexts[language].newFile;
       }
 
+      // Chapter 1's shop opens with a dark soul, chapter 2's with a grave soul. Each lock burns once.
+      function shopSoulCount() {
+        return chapter === 2 ? graveSouls() : darkSouls();
+      }
+
+      function shopBurnedKey() {
+        return chapter === 2 ? "graveLockBurned" : "lockBurned";
+      }
+
+      function lockShop() {
+        shopButton.classList.remove("burning");
+        shopButton.classList.add("locked");
+        shopButton.setAttribute("aria-disabled", "true");
+        shopButton.setAttribute("aria-label", menuTexts[language][chapter === 2 ? "shopLabelGrave" : "shopLabel"]);
+        const lock = document.createElement("span");
+        lock.className = "shop-lock";
+        lock.setAttribute("aria-hidden", "true");
+        lock.textContent = "\u{1F512}";
+        const label = document.createElement("span");
+        label.className = "menu-label";
+        label.textContent = menuTexts[language].shop;
+        shopButton.replaceChildren(lock, " ", label);
+      }
+
+      // Shows the shop the way this chapter's souls say it should look.
+      function showShopForChapter() {
+        if (shopButton.classList.contains("burning")) return;
+        if (shopSoulCount() && shopData[shopBurnedKey()]) showShopUnlocked();
+        else if (!shopButton.classList.contains("locked")) lockShop();
+        else if (!shopButton.querySelector(".shop-lock")) lockShop();
+        else shopButton.setAttribute("aria-label", menuTexts[language][chapter === 2 ? "shopLabelGrave" : "shopLabel"]);
+      }
+
       function showShopUnlocked() {
         shopButton.classList.remove("locked", "burning");
         shopButton.removeAttribute("aria-disabled");
@@ -799,6 +834,7 @@
 
       // A dark soul flies from the counter into the lock and burns it away.
       function burnShopLock() {
+        const burnedKey = shopBurnedKey();
         const lock = shopButton.querySelector(".shop-lock");
         const from = document.getElementById("soul-count").getBoundingClientRect();
         const to = lock.getBoundingClientRect();
@@ -832,7 +868,7 @@
         }, 1100);
         setTimeout(() => {
           showShopUnlocked();
-          shopData.lockBurned = true;
+          shopData[burnedKey] = true;
           saveShop();
         }, 2800);
       }
@@ -842,7 +878,7 @@
           shopButton.classList.remove("denied");
           void shopButton.offsetWidth;
           shopButton.classList.add("denied");
-          showNotice(menuTexts[language].shopLocked);
+          showNotice(menuTexts[language][chapter === 2 ? "shopLockedGrave" : "shopLocked"]);
           return;
         }
         phase = "shop";
@@ -906,6 +942,7 @@
         // Each chapter's tutorial starts switched off.
         tutorialEnabled = false;
         showLanguageChoice(false);
+        startShopBurn();
       }
 
       function moveChaptersFocus(step) {
@@ -917,6 +954,40 @@
       // Counts from 0. Saved under its own name so counts from older versions are ignored.
       function darkSouls() {
         return Number.isInteger(shopData.darkSouls) && shopData.darkSouls >= 0 ? shopData.darkSouls : 0;
+      }
+
+      // Chapter 2's reward. One grave soul opens chapter 3, which is still coming soon.
+      function graveSouls() {
+        return Number.isInteger(shopData.graveSouls) && shopData.graveSouls >= 0 ? shopData.graveSouls : 0;
+      }
+
+      function awardGraveSoul() {
+        shopData.graveSouls = graveSouls() + 1;
+        shopData.language = language;
+        saveShop();
+        document.getElementById("soul-count").textContent = graveSouls();
+      }
+
+      function showChapterThree() {
+        const button = document.getElementById("chapter-three");
+        const text = menuTexts[language];
+        const open = graveSouls() > 0;
+        button.classList.toggle("locked", !open);
+        if (open) button.removeAttribute("aria-disabled");
+        else button.setAttribute("aria-disabled", "true");
+        button.textContent = open ? `${text.chapter} 3: ${text.comingSoon}` : `${text.chapter} 3`;
+      }
+
+      function pressChapterThree() {
+        const button = document.getElementById("chapter-three");
+        if (graveSouls() > 0) {
+          showNotice(menuTexts[language].comingSoon);
+          return;
+        }
+        button.classList.remove("denied");
+        void button.offsetWidth;
+        button.classList.add("denied");
+        showNotice(menuTexts[language].chapterThreeLocked);
       }
 
       function unlockShop() {
@@ -1652,6 +1723,13 @@
 
       // Never the same attack twice in a row.
       function pickAttack() {
+        if (chapter === 2) {
+          const count = threadAttacks.intervals.length;
+          let knifePick = Math.floor(Math.random() * (attackPick < 0 ? count : count - 1));
+          if (attackPick >= 0 && knifePick >= attackPick) knifePick++;
+          attackPick = knifePick;
+          return;
+        }
         const total = redAttackCount() + inkAttacks.intervals.length;
         let pick = Math.floor(Math.random() * (attackPick < 0 ? total : total - 1));
         if (attackPick >= 0 && pick >= attackPick) pick++;
@@ -1659,6 +1737,10 @@
       }
 
       function currentAttack() {
+        if (chapter === 2) {
+          const [name, description] = threadAttacks[language][attackPick];
+          return { name, description, interval: threadAttacks.intervals[attackPick], color: "#000000" };
+        }
         if (scytheTurn) return { name: t("scytheName"), description: t("scytheDescription"), interval: 1000, color: "#000000" };
         if (slowShotTurn) {
           return {
@@ -1910,6 +1992,38 @@
         });
       }
 
+      // A mouse clawing: three quick scratches in a row, each with a tiny high squeak.
+      function clawSound(context, output, time) {
+        [0, .07, .14].forEach((offset, index) => {
+          const start = time + offset;
+          const source = context.createBufferSource();
+          const filter = context.createBiquadFilter();
+          const gain = context.createGain();
+          source.buffer = getNoise(context);
+          filter.type = "bandpass";
+          filter.Q.value = 3;
+          filter.frequency.setValueAtTime(5200 + index * 500, start);
+          filter.frequency.exponentialRampToValueAtTime(2200, start + .06);
+          gain.gain.setValueAtTime(.001, start);
+          gain.gain.exponentialRampToValueAtTime(1, start + .01);
+          gain.gain.exponentialRampToValueAtTime(.001, start + .065);
+          source.connect(filter).connect(gain).connect(output);
+          source.start(start);
+          source.stop(start + .07);
+        });
+        const squeak = context.createOscillator();
+        const level = context.createGain();
+        squeak.type = "sine";
+        squeak.frequency.setValueAtTime(2600, time);
+        squeak.frequency.exponentialRampToValueAtTime(3800, time + .12);
+        level.gain.setValueAtTime(.001, time);
+        level.gain.exponentialRampToValueAtTime(.08, time + .03);
+        level.gain.exponentialRampToValueAtTime(.001, time + .16);
+        squeak.connect(level).connect(output);
+        squeak.start(time);
+        squeak.stop(time + .17);
+      }
+
       // Magic: a rising whoosh with a run of sparkling notes on top.
       function spellSound(context, output, time) {
         const tone = (type, from, to, start, length, volume) => {
@@ -1992,7 +2106,7 @@
 
       // Pompai (the first friend) casts a spell, the other two slash.
       function playAttackSound(actor) {
-        playEffect(actor === 0 ? spellSound : slashSound, volumes.sound);
+        playEffect(actor === 0 ? spellSound : chapter === 2 && actor === 1 ? clawSound : slashSound, volumes.sound);
       }
 
       function previewSound(id) {
@@ -2295,27 +2409,27 @@
       // Every word on the main menu, the chapters screen and the settings.
       const menuTexts = {
         en: {
-          souls: "DARK SOULS", start: "START", tutorial: "TUTORIAL", soulGuide: "SOUL GUIDE", on: "ON", off: "OFF", chapters: "CHAPTERS", shop: "SHOP", chapter: "CHAPTER", back: "BACK",
-          newFile: "NEW FILE", erase: "PRESS AGAIN TO ERASE EVERYTHING", settings: "SETTINGS/MUSIC", chaptersLabel: "Chapters, locked, needs 1 dark soul", shopLabel: "Shop, locked",
-          shopLocked: "The shop is locked. Beat Nix once to get a dark soul.", chaptersLocked: "Chapters are locked. Beat Nix once to get a dark soul.",
+          souls: "DARK SOULS", graveSouls: "GRAVE SOULS", comingSoon: "COMING SOON", chapterThreeLocked: "Chapter 3 is locked. Beat Thread once to get a grave soul.", gotGraveSoul: "You got a GRAVE SOUL! Chapter 3 is unlocked.", start: "START", tutorial: "TUTORIAL", soulGuide: "SOUL GUIDE", on: "ON", off: "OFF", chapters: "CHAPTERS", shop: "SHOP", chapter: "CHAPTER", back: "BACK",
+          newFile: "NEW FILE", erase: "PRESS AGAIN TO ERASE EVERYTHING", settings: "SETTINGS/MUSIC", chaptersLabel: "Chapters, locked, needs 1 dark soul", shopLabel: "Shop, locked, needs 1 dark soul", shopLabelGrave: "Shop, locked, needs 1 grave soul",
+          shopLocked: "The shop is locked. Beat Nix once to get a dark soul.", shopLockedGrave: "The shop is locked. Beat Thread once to get a grave soul.", chaptersLocked: "Chapters are locked. Beat Nix once to get a dark soul.",
           help: "Press a button below, then the new key or controller button. Esc cancels. The left stick always moves.",
           language: "LANGUAGE", skip: "SKIP CUTSCENE", reset: "RESET TO DEFAULT", press: "PRESS...",
           sound: "Sound", music: "Music", quieter: "quieter", louder: "louder", keyboard: "keyboard", controller: "controller",
           actions: { up: "Up / jump", down: "Down", left: "Left", right: "Right", action: "Strike / red jump / shoot", confirm: "Confirm / strike", jump: "Jump", shoot: "Shoot (yellow soul)", back: "Back / undo", fight: "Fight / choice 1", item: "Item / choice 2", defend: "Defend / choice 3", choice4: "Choice 4", choice5: "Choice 5" }
         },
         nl: {
-          souls: "DONKERE ZIELEN", start: "START", tutorial: "UITLEG", soulGuide: "ZIELENGIDS", on: "AAN", off: "UIT", chapters: "HOOFDSTUKKEN", shop: "WINKEL", chapter: "HOOFDSTUK", back: "TERUG",
-          newFile: "NIEUW BESTAND", erase: "DRUK NOG EENS OM ALLES TE WISSEN", settings: "INSTELLINGEN/MUZIEK", chaptersLabel: "Hoofdstukken, op slot, 1 donkere ziel nodig", shopLabel: "Winkel, op slot",
-          shopLocked: "De winkel zit op slot. Versla Nix één keer om een donkere ziel te krijgen.", chaptersLocked: "De hoofdstukken zitten op slot. Versla Nix één keer om een donkere ziel te krijgen.",
+          souls: "DONKERE ZIELEN", graveSouls: "GRAFZIELEN", comingSoon: "BINNENKORT", chapterThreeLocked: "Hoofdstuk 3 zit op slot. Versla Thread één keer om een grafziel te krijgen.", gotGraveSoul: "Je kreeg een GRAFZIEL! Hoofdstuk 3 is ontgrendeld.", start: "START", tutorial: "UITLEG", soulGuide: "ZIELENGIDS", on: "AAN", off: "UIT", chapters: "HOOFDSTUKKEN", shop: "WINKEL", chapter: "HOOFDSTUK", back: "TERUG",
+          newFile: "NIEUW BESTAND", erase: "DRUK NOG EENS OM ALLES TE WISSEN", settings: "INSTELLINGEN/MUZIEK", chaptersLabel: "Hoofdstukken, op slot, 1 donkere ziel nodig", shopLabel: "Winkel, op slot, 1 donkere ziel nodig", shopLabelGrave: "Winkel, op slot, 1 grafziel nodig",
+          shopLocked: "De winkel zit op slot. Versla Nix één keer om een donkere ziel te krijgen.", shopLockedGrave: "De winkel zit op slot. Versla Thread één keer om een grafziel te krijgen.", chaptersLocked: "De hoofdstukken zitten op slot. Versla Nix één keer om een donkere ziel te krijgen.",
           help: "Druk hieronder op een knop en daarna op de nieuwe toets of controllerknop. Esc annuleert. Met de linkerstick beweeg je altijd.",
           language: "TAAL", skip: "TUSSENSCÈNE OVERSLAAN", reset: "STANDAARD HERSTELLEN", press: "DRUK...",
           sound: "Geluid", music: "Muziek", quieter: "zachter", louder: "harder", keyboard: "toetsenbord", controller: "controller",
           actions: { up: "Omhoog / spring", down: "Omlaag", left: "Links", right: "Rechts", action: "Slaan / rode sprong / schieten", confirm: "Bevestigen / slaan", jump: "Springen", shoot: "Schieten (gele ziel)", back: "Terug / ongedaan", fight: "Vecht / keuze 1", item: "Item / keuze 2", defend: "Verdedig / keuze 3", choice4: "Keuze 4", choice5: "Keuze 5" }
         },
         ar: {
-          souls: "الأرواح المظلمة", start: "ابدأ", tutorial: "التدريب", soulGuide: "دليل الروح", on: "مفعّل", off: "متوقف", chapters: "الفصول", shop: "المتجر", chapter: "الفصل", back: "رجوع",
-          newFile: "ملف جديد", erase: "اضغط مرة أخرى لمسح كل شيء", settings: "الإعدادات/الموسيقى", chaptersLabel: "الفصول مقفلة، تحتاج إلى روح مظلمة واحدة", shopLabel: "المتجر مقفل",
-          shopLocked: "المتجر مقفل. اهزم نيكس مرة لتحصل على روح مظلمة.", chaptersLocked: "الفصول مقفلة. اهزم نيكس مرة لتحصل على روح مظلمة.",
+          souls: "الأرواح المظلمة", graveSouls: "أرواح القبر", comingSoon: "قريباً", chapterThreeLocked: "الفصل 3 مقفل. اهزم ثريد مرة لتحصل على روح قبر.", gotGraveSoul: "حصلت على روح قبر! تم فتح الفصل 3.", start: "ابدأ", tutorial: "التدريب", soulGuide: "دليل الروح", on: "مفعّل", off: "متوقف", chapters: "الفصول", shop: "المتجر", chapter: "الفصل", back: "رجوع",
+          newFile: "ملف جديد", erase: "اضغط مرة أخرى لمسح كل شيء", settings: "الإعدادات/الموسيقى", chaptersLabel: "الفصول مقفلة، تحتاج إلى روح مظلمة واحدة", shopLabel: "المتجر مقفل، يحتاج إلى روح مظلمة", shopLabelGrave: "المتجر مقفل، يحتاج إلى روح قبر",
+          shopLocked: "المتجر مقفل. اهزم نيكس مرة لتحصل على روح مظلمة.", shopLockedGrave: "المتجر مقفل. اهزم ثريد مرة لتحصل على روح قبر.", chaptersLocked: "الفصول مقفلة. اهزم نيكس مرة لتحصل على روح مظلمة.",
           help: "اضغط زراً أدناه ثم المفتاح أو زر التحكم الجديد. Esc للإلغاء. العصا اليسرى تحرّك دائماً.",
           language: "اللغة", skip: "تخطي المشهد", reset: "استعادة الافتراضي", press: "اضغط...",
           sound: "الصوت", music: "الموسيقى", quieter: "أخفض", louder: "أعلى", keyboard: "لوحة المفاتيح", controller: "يد التحكم",
@@ -2340,12 +2454,13 @@
         setMenuLabel(chaptersButton, text.chapters);
         setMenuLabel(shopButton, text.shop);
         if (chaptersButton.hasAttribute("aria-label")) chaptersButton.setAttribute("aria-label", text.chaptersLabel);
-        if (shopButton.hasAttribute("aria-label")) shopButton.setAttribute("aria-label", text.shopLabel);
+        if (shopButton.hasAttribute("aria-label")) shopButton.setAttribute("aria-label", text[chapter === 2 ? "shopLabelGrave" : "shopLabel"]);
         cancelNewFile();
         settingsButton.textContent = text.settings;
         document.getElementById("chapters-title").textContent = text.chapters;
         document.getElementById("chapter-one").textContent = `${text.chapter} 1`;
         document.getElementById("chapter-two").textContent = `${text.chapter} 2`;
+        showChapterThree();
         document.getElementById("chapters-back").textContent = text.back;
         document.getElementById("settings-title").textContent = text.settings;
         document.getElementById("settings-help").textContent = text.help;
@@ -2396,7 +2511,7 @@
 
       // A shop lock that has not burned yet does so once the main menu is showing.
       function startShopBurn() {
-        if (darkSouls() && !shopData.lockBurned) setTimeout(burnShopLock, 600);
+        if (shopSoulCount() && !shopData[shopBurnedKey()] && !shopButton.classList.contains("burning")) setTimeout(burnShopLock, 600);
       }
 
       // The main menu shows START, TUTORIAL and SHOP; the first visit shows the languages instead.
@@ -2407,6 +2522,9 @@
         titlePicture.src = chapter === 2 ? "chapter2-boss.png" : "nix.png";
         titlePicture.classList.toggle("thread", chapter === 2);
         document.getElementById("title-friends").src = chapter === 2 ? "chapter2-friends.png" : "friends.png";
+        document.getElementById("soul-label").textContent = menuTexts[language][chapter === 2 ? "graveSouls" : "souls"];
+        document.getElementById("soul-count").textContent = chapter === 2 ? graveSouls() : darkSouls();
+        showShopForChapter();
         titleScreen.classList.toggle("chapter-two", chapter === 2);
         showTutorialToggle();
       }
@@ -2439,7 +2557,7 @@
         const translation = translations[language];
         if (chapter === 2) {
           party.splice(2);
-          Object.assign(party[1], { color: "#ffa3b1", hp: 330, max: 330 });
+          Object.assign(party[1], { color: "#ffa3b1", hpColor: "#ff7fa8", hp: 330, max: 330, damage: { red: 45, yellow: 55, green: 65 } });
           foe.max = foe.hp = 2400;
         }
         document.documentElement.lang = language;
@@ -3021,15 +3139,18 @@
 
       // Drawn pointing up, which is the way a bullet is travelling once drawBullet has turned it.
       function drawKnife() {
-        // Blade, with a dark edge on one side and a shine on the other.
-        rect(-2, -15, 4, 3, "#f7f7f7");
-        rect(-4, -12, 8, 13, "#c9ced8");
-        rect(-4, -12, 2, 13, "#f7f7f7");
-        rect(2, -12, 2, 13, "#808895");
+        // A black blade with a thin light rim so it still shows against the dark box.
+        rect(-3, -17, 6, 4, "#8d849c");
+        rect(-6, -14, 12, 16, "#8d849c");
+        rect(-2, -15, 4, 3, "#000000");
+        rect(-5, -13, 10, 14, "#000000");
+        rect(-3, -11, 2, 10, "#2a2433");
         // Guard and handle
-        rect(-7, 1, 14, 3, "#e8b83e");
-        rect(-3, 4, 6, 10, "#7a4a2b");
-        rect(-3, 7, 6, 2, "#4a2a17");
+        rect(-8, 1, 16, 4, "#8d849c");
+        rect(-7, 2, 14, 2, "#000000");
+        rect(-4, 5, 8, 10, "#8d849c");
+        rect(-3, 5, 6, 9, "#000000");
+        rect(-3, 8, 6, 2, "#2a2433");
       }
 
       function drawBullet(bullet) {
@@ -3201,6 +3322,17 @@
         tutorialOk.focus();
       }
 
+      // Every way out of a battle reloads the page. Chapter 2 asks to come back to its own menu.
+      const returnChapterKey = "nixReturnChapter";
+      function leaveBattle() {
+        try {
+          if (chapter === 2) sessionStorage.setItem(returnChapterKey, "2");
+        } catch (error) {
+          console.warn("Could not remember the chapter", error);
+        }
+        window.location.reload();
+      }
+
       function closeTutorial() {
         // A short delay stops a player who is mashing a button from skipping the text.
         if (!tutorialOpen || performance.now() - tutorialOpenedAt < 500) return;
@@ -3214,6 +3346,12 @@
         tutorialPopup.hidden = true;
         tutorialOk.blur();
         keys.clear();
+        if (phase === "won" && chapter === 2 && !introLinesLeft.length) {
+          // The ending is over: show the reward for a moment, then go back to chapter 2's menu.
+          showNotice(menuTexts[language].gotGraveSoul);
+          setTimeout(leaveBattle, 2600);
+          return;
+        }
         if (trainingFinished) startRealFight();
         else if (phase === "menu" || phase === "won") commandBox.querySelector(".command")?.focus();
       }
@@ -3368,7 +3506,7 @@
         // Reloading goes back to the title screen.
         if (leaveHold >= leaveHoldTime) {
           leaveHold = -Infinity;
-          window.location.reload();
+          leaveBattle();
         }
       }
 
@@ -3498,7 +3636,7 @@
           drawGreenArena();
           return;
         }
-        if (attackPick === 6 && !scytheTurn && !slowShotTurn) drawGun();
+        if (chapter === 1 && attackPick === 6 && !scytheTurn && !slowShotTurn) drawGun();
         rect(arena.x - 3, arena.y - 3, arena.w + 6, arena.h + 6, "#f3eee6");
         rect(arena.x, arena.y, arena.w, arena.h, "#0b0b13");
         ctx.save();
@@ -3828,10 +3966,11 @@
         if (foe.hp <= 0) {
           phase = "won";
           if (chapter === 1) unlockShop();
+          if (chapter === 2) awardGraveSoul();
           ending = t("wonEnding");
           status.textContent = t("wonStatus");
-          say(t("won"), t("wonMessage"));
-          createButtons([{ label: t("playAgain"), action: () => window.location.reload() }]);
+          say(t("won"), chapter === 2 ? `${t("wonMessage")} ${menuTexts[language].gotGraveSoul}` : t("wonMessage"));
+          createButtons([{ label: t("playAgain"), action: leaveBattle }]);
           startWinTalk();
           return;
         }
@@ -4279,6 +4418,11 @@
       }
 
       function spawnAttackWave() {
+        if (chapter === 2) {
+          spawnKnifeWave(attackPick);
+          attackWave++;
+          return;
+        }
         if (slowShotTurn) {
           spawnSlowShot();
           attackWave++;
@@ -4454,6 +4598,88 @@
           return false;
         }
         return true;
+      }
+
+      // Thread's own attacks in chapter 2: every one of them throws black knives.
+      const threadAttacks = {
+        intervals: [650, 950, 1300, 1000, 1400, 900, 1000],
+        en: [
+          ["KNIFE RAIN", "Black knives pour down in threes. Slip between them!"],
+          ["LOW AND HIGH", "Knives skim the floor, then fly high from the other side. Jump, then duck!"],
+          ["KNIFE FAN", "A fan of knives spreads toward you from above. Find the gap!"],
+          ["FLOOR SPIKES", "Knives stab up out of the ground where you see the warning!"],
+          ["KNIFE RING", "A ring of knives bursts open from one spot. Stay out of the rays!"],
+          ["THROWN KNIVES", "Thread aims a fast knife along a red line. Jump over it!"],
+          ["BOUNCING KNIVES", "Knives skip along the floor. Time your jumps!"]
+        ],
+        nl: [
+          ["MESSENREGEN", "Zwarte messen vallen met drie tegelijk. Glip ertussendoor!"],
+          ["LAAG EN HOOG", "Messen scheren over de grond, daarna vliegen ze hoog van de andere kant. Spring en bukken!"],
+          ["MESSENWAAIER", "Een waaier van messen spreidt zich van boven naar je toe. Vind de opening!"],
+          ["VLOERSPIEREN", "Messen steken omhoog uit de grond waar je de waarschuwing ziet!"],
+          ["MESSENRING", "Een ring van messen barst open op één plek. Blijf uit de stralen!"],
+          ["WERPMESSEN", "Thread richt een snel mes langs een rode lijn. Spring eroverheen!"],
+          ["STUITERENDE MESSEN", "Messen stuiteren over de grond. Spring op het juiste moment!"]
+        ],
+        ar: [
+          ["مطر السكاكين", "سكاكين سوداء تنهمر ثلاثاً ثلاثاً. اعبر من بينها!"],
+          ["منخفض وعالٍ", "سكاكين تنزلق على الأرض ثم تطير عالياً من الجهة الأخرى. اقفز ثم انحنِ!"],
+          ["مروحة السكاكين", "مروحة من السكاكين تنتشر نحوك من الأعلى. ابحث عن الفجوة!"],
+          ["أشواك الأرض", "سكاكين تخرج من الأرض حيث ترى التحذير!"],
+          ["حلقة السكاكين", "حلقة من السكاكين تنفجر من مكان واحد. ابتعد عن الأشعة!"],
+          ["سكاكين مرمية", "ثريد يصوّب سكيناً سريعة على خط أحمر. اقفز فوقها!"],
+          ["سكاكين مرتدة", "سكاكين تقفز على الأرض. اختر وقت قفزاتك!"]
+        ]
+      };
+
+      function spawnKnifeWave(index) {
+        const hard = isHardRound();
+        const floor = arena.y + arena.h - 14;
+        const randomX = () => arena.x + 18 + Math.random() * (arena.w - 36);
+        const add = knife => bullets.push({ vx: 0, vy: 0, color: "#000000", ink: true, ...knife });
+        const fromLeft = attackWave % 2 === 0;
+        const sideX = left => left ? arena.x - 8 : arena.x + arena.w + 8;
+        if (index === 0) {
+          // Three knives side by side, each one at its own speed.
+          const first = randomX();
+          for (let i = 0; i < (hard ? 4 : 3); i++) {
+            add({ x: Math.max(arena.x + 12, Math.min(arena.x + arena.w - 12, first + (i - 1) * 62 + (Math.random() - .5) * 24)), y: arena.y - 6, vy: 2.2 + Math.random() * 1.2, vx: (Math.random() - .5) * .4 });
+          }
+        } else if (index === 1) {
+          // A low knife from one side, then a high one from the other.
+          add({ x: sideX(fromLeft), y: floor, vx: fromLeft ? 2.6 : -2.6 });
+          add({ x: sideX(!fromLeft), y: floor - 58, vx: fromLeft ? -2.1 : 2.1, wait: 500, warn: "line" });
+        } else if (index === 2) {
+          // A fan of five knives opening up from one spot at the top, aimed around the heart.
+          const x = randomX();
+          const y = arena.y - 6;
+          const centre = Math.atan2(heart.y - y, heart.x - x);
+          const count = hard ? 7 : 5;
+          for (let i = 0; i < count; i++) {
+            const angle = centre + (i - (count - 1) / 2) * .28;
+            add({ x, y, vx: Math.cos(angle) * 2.3, vy: Math.sin(angle) * 2.3 });
+          }
+        } else if (index === 3) {
+          // A warning on the floor first, then the knives stab up through it.
+          const columns = [heart.x, randomX()];
+          if (hard) columns.push(randomX());
+          for (const x of columns) {
+            for (const below of [0, 20]) add({ x, y: floor + 8 + below, vy: -3.6, wait: 700, warn: "column" });
+          }
+        } else if (index === 4) {
+          // A spot flashes, then a ring of knives flies out of it.
+          add({ x: arena.x + 60 + Math.random() * (arena.w - 120), y: arena.y + 60 + Math.random() * 90, wait: 650, burst: hard ? 12 : 10 });
+        } else if (index === 5) {
+          // A red line shows the height, then one fast knife flies along it.
+          const y = Math.max(floor - 70, Math.min(floor, heart.y));
+          add({ x: sideX(fromLeft), y, vx: fromLeft ? 5.2 : -5.2, wait: 650, warn: "line" });
+          if (hard && attackWave % 2 === 1) add({ x: sideX(!fromLeft), y: floor - 60, vx: fromLeft ? -5.2 : 5.2, wait: 1000, warn: "line" });
+        } else if (index === 6) {
+          // Every knife skips along the floor with a different bounce.
+          add({ x: sideX(fromLeft), y: floor - 20 - Math.random() * 60, vx: fromLeft ? 2 : -2, gravity: .18, bounce: 2.8 + Math.random() * 1.8 });
+        } else {
+          throw new Error(`Unknown thread attack: ${index}`);
+        }
       }
 
       function isHardRound() {
@@ -4835,7 +5061,7 @@
         const attack = currentAttack();
         const hardMode = isHardRound();
         // Single-bullet patterns spawn faster to keep the bigger box busy.
-        const filler = [0, 2].includes(attackPick) ? .75 : 1;
+        const filler = chapter === 1 && [0, 2].includes(attackPick) ? .75 : 1;
         const interval = slowShotTurn ? attack.interval : attack.interval * filler * (hardMode ? .6 : 1) * (yellowSoul ? .8 : 1);
         if (spawnClock >= interval) {
           spawnClock -= interval;
@@ -5084,7 +5310,7 @@
         phase = "lost";
         ending = t("lostEnding");
         say(t("discuss"), hitlessMode() ? shopTexts[language].hitlessLost : t("lostMessage"));
-        createButtons([{ label: t("tryAgain"), action: () => window.location.reload() }]);
+        createButtons([{ label: t("tryAgain"), action: leaveBattle }]);
         return true;
       }
 
@@ -5426,6 +5652,7 @@
       chaptersButton.addEventListener("click", openChapters);
       document.getElementById("chapter-one").addEventListener("click", () => openChapter(1));
       document.getElementById("chapter-two").addEventListener("click", () => openChapter(2));
+      document.getElementById("chapter-three").addEventListener("click", pressChapterThree);
       document.getElementById("chapters-back").addEventListener("click", closeChapters);
       document.getElementById("shop-back").addEventListener("click", closeShop);
       loadShop();
@@ -5445,9 +5672,10 @@
         waitingFor = null;
         renderSettings();
       });
+      showChapterThree();
       document.getElementById("soul-count").textContent = darkSouls();
       if (darkSouls()) showChaptersUnlocked();
-      if (darkSouls() && shopData.lockBurned) showShopUnlocked();
+      showShopForChapter();
       startButton.addEventListener("click", () => startGame(language));
       newFileButton.addEventListener("click", pressNewFile);
       newFileButton.addEventListener("blur", cancelNewFile);
@@ -5458,6 +5686,13 @@
         button.addEventListener("focus", select);
         button.addEventListener("pointerenter", select);
       });
+      // Coming back from a chapter 2 battle opens chapter 2's menu.
+      try {
+        if (sessionStorage.getItem(returnChapterKey) === "2") chapter = 2;
+        sessionStorage.removeItem(returnChapterKey);
+      } catch (error) {
+        console.warn("Could not read the chapter", error);
+      }
       const chosenLanguage = savedLanguage();
       if (chosenLanguage) {
         setLanguage(chosenLanguage);
