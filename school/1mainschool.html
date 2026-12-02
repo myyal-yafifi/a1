@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#111323">
-  <title>Nix, the Shadow's Core</title>
+  <title>Adamaworlds Game</title>
   <style>
     :root {
       color-scheme: dark;
@@ -313,7 +313,7 @@
   </div>
   <div class="notice" id="notice" role="alert" hidden></div>
   <main class="title-screen" id="title-screen">
-    <p class="version" lang="en" dir="ltr">VERSION <span id="version-number">22</span></p>
+    <p class="version" lang="en" dir="ltr">VERSION <span id="version-number">23</span></p>
     <img id="title-friends" src="friends.png" alt="">
     <div class="title-card">
       <p class="soul-counter">&#9829; <span id="soul-label">DARK SOULS</span>: <strong id="soul-count">0</strong></p>
@@ -2561,7 +2561,7 @@
           foe.max = foe.hp = 2400;
         }
         document.documentElement.lang = language;
-        document.title = t("title");
+        // The browser tab keeps the game's own name, whatever the chapter.
         document.getElementById("game-title").textContent = t("title");
         document.querySelector(".eyebrow").textContent = t("eyebrow");
         document.querySelector(".subtitle").textContent = t("subtitle");
