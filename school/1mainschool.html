@@ -313,7 +313,7 @@
   </div>
   <div class="notice" id="notice" role="alert" hidden></div>
   <main class="title-screen" id="title-screen">
-    <p class="version" lang="en" dir="ltr">VERSION <span id="version-number">21</span></p>
+    <p class="version" lang="en" dir="ltr">VERSION <span id="version-number">22</span></p>
     <img id="title-friends" src="friends.png" alt="">
     <div class="title-card">
       <p class="soul-counter">&#9829; <span id="soul-label">DARK SOULS</span>: <strong id="soul-count">0</strong></p>
@@ -5220,10 +5220,14 @@
         for (let i = bullets.length - 1; i >= 0; i--) {
           const knife = bullets[i];
           if (knife.deflected) {
-            const dx = boss.x - knife.x;
-            const dy = boss.y + 73 - knife.y;
-            const distance = Math.hypot(dx, dy);
-            if (distance < 40) {
+            // A knife blocked from below first goes around the heart, then flies on to Thread.
+            const target = knife.via || { x: boss.x, y: boss.y + 73 };
+            const dx = target.x - knife.x;
+            const dy = target.y - knife.y;
+            const distance = Math.hypot(dx, dy) || 1;
+            if (knife.via) {
+              if (distance < 12) knife.via = null;
+            } else if (distance < 40) {
               bullets.splice(i, 1);
               if (hitThreadWithKnife()) return;
               continue;
@@ -5242,6 +5246,8 @@
           const gap = (knife.x - heart.x) * sideX + (knife.y - heart.y) * sideY;
           if (gap <= greenShieldReach && gap > 14 && knife.side === shieldSide) {
             knife.deflected = true;
+            // From below, the way to Thread leads through the heart, so swing out to the side of it first.
+            if (knife.side === "down") knife.via = { x: heart.x + (boss.x >= heart.x ? 1 : -1) * 38, y: heart.y + 2 };
           } else if (gap <= 10) {
             bullets.splice(i, 1);
             if (hurtGreenSoul()) return;
