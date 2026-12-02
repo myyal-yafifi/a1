@@ -74,6 +74,11 @@
     #title-screen .title-card { max-height: calc(100dvh - 150px - min(140px, 20vh)); padding-block: 16px; }
     /* The three friends sit on the top edge of the menu box: the negative margin closes the grid gap. */
     #title-friends { height: min(140px, 20vh); width: auto; margin-bottom: -10px; image-rendering: pixelated; }
+    /* Chapter 3's friends are bigger and stand on top of the box, legs and all. */
+    #title-screen.chapter-three #title-friends { height: min(190px, 26vh); margin-bottom: -9px; }
+    #title-screen.chapter-three .title-card img { width: min(64px, 9vh); }
+    #title-screen.chapter-three .title-card h1 { font-size: clamp(1.3rem, 4vh, 1.9rem); }
+    #title-screen.chapter-three .title-card { max-height: calc(100dvh - 150px - min(190px, 26vh)); }
     /* Says in the corner why something did not work. */
     .notice { position: fixed; z-index: 60; right: 12px; bottom: 28px; max-width: min(300px, calc(100vw - 24px)); padding: 10px 14px; border: 3px solid #ff5a5a; background: #3a0d14f5; color: #fffaf0; font-size: .95rem; font-weight: 900; line-height: 1.35; pointer-events: none; }
     .notice[hidden] { display: none; }
@@ -313,7 +318,7 @@
   </div>
   <div class="notice" id="notice" role="alert" hidden></div>
   <main class="title-screen" id="title-screen">
-    <p class="version" lang="en" dir="ltr">VERSION <span id="version-number">23</span></p>
+    <p class="version" lang="en" dir="ltr">VERSION <span id="version-number">24</span></p>
     <img id="title-friends" src="friends.png" alt="">
     <div class="title-card">
       <p class="soul-counter">&#9829; <span id="soul-label">DARK SOULS</span>: <strong id="soul-count">0</strong></p>
@@ -510,6 +515,75 @@
         ar: { enemy: "ثريد", friend: "وولي", weapon: "الكف الناعم", title: "ثريد، قبر الضائعين", subtitle: "صديقان. حفرة عميقة واحدة.", encounter: "الفصل 2", wonEnding: "يتفتت ثريد إلى قطع", wonStatus: "عاد الهدوء إلى الحفرة.", wonMessage: "هزم بومباي ووولي ثريد معاً.", lostEnding: "ضائعون في قبر ثريد", lostMessage: "كان ثريد أقوى هذه المرة." }
       };
 
+      // The three freed friends. Their names are the same in every language, written in that language's letters.
+      const allyNames = {
+        en: { robot: "Saiyan", lite: "Lite", flame: "Timan" },
+        nl: { robot: "Saiyan", lite: "Lite", flame: "Timan" },
+        ar: { robot: "سايان", lite: "لايت", flame: "تيمان" }
+      };
+
+      // The talk after Taxar falls, as [speaker, text].
+      const chapterThreeEnding = {
+        en: [
+          ["lite", "Now that the ghost is gone, we can get out of this hole! But how will we get out?"],
+          ["pompai", "(Pompai lifts his staff to show he's going to cast the teleportation spell.)"],
+          ["lite", "Well, go ahead, fluff ball!"],
+          ["story", "Everyone gets out of the hole because of Pompai's magic spell."],
+          ["lite", "Thanks, kids, for getting us out!"],
+          ["electro", "No problem! If you guys need anything, just ask!"],
+          ["story", "Once everyone has returned to their homes, the teams rest up for another adventure!"]
+        ],
+        nl: [
+          ["lite", "Nu het spook weg is, kunnen we uit dit gat! Maar hoe komen we eruit?"],
+          ["pompai", "(Pompai tilt zijn staf op om te laten zien dat hij de teleportatiespreuk gaat uitspreken.)"],
+          ["lite", "Nou, ga je gang, pluizenbol!"],
+          ["story", "Iedereen komt uit het gat dankzij Pompai's magische spreuk."],
+          ["lite", "Bedankt, kinderen, dat jullie ons eruit hebben gehaald!"],
+          ["electro", "Geen probleem! Als jullie iets nodig hebben, vraag het gewoon!"],
+          ["story", "Zodra iedereen weer thuis is, rusten de teams uit voor een nieuw avontuur!"]
+        ],
+        ar: [
+          ["lite", "الآن وقد اختفى الشبح، يمكننا الخروج من هذه الحفرة! لكن كيف سنخرج؟"],
+          ["pompai", "(يرفع بومباي عصاه ليُظهر أنه سيلقي تعويذة الانتقال.)"],
+          ["lite", "حسناً، تفضّل يا كرة الفرو!"],
+          ["story", "يخرج الجميع من الحفرة بفضل تعويذة بومباي السحرية."],
+          ["lite", "شكراً يا أولاد لأنكم أخرجتمونا!"],
+          ["electro", "لا مشكلة! إن احتجتم إلى أي شيء فاطلبوه فقط!"],
+          ["story", "وبعد أن عاد الجميع إلى بيوتهم، يستريح الفريقان استعداداً لمغامرة جديدة!"]
+        ]
+      };
+
+      // The story that opens chapter 3, as [speaker, text].
+      const chapterThreeStory = {
+        en: [
+          ["electro", "Now let's find our way back. Hooaa!"],
+          ["story", "Before Electro could finish his sentence, the floor broke and you and the team fell into another hole."],
+          ["skely", "I see a cage with some creatures inside over there."],
+          ["lite", "Hey, could you help us bust out of here?"],
+          ["skely", "We shall try to free you three, okay?"],
+          ["story", "You hear the familiar laugh again, and the enemy shows itself."],
+          ["electro", "We're going to have to get you out of the way first!"]
+        ],
+        nl: [
+          ["electro", "Laten we nu de weg terug zoeken. Hooaa!"],
+          ["story", "Voordat Electro zijn zin kon afmaken, brak de vloer en vielen jij en het team in nog een gat."],
+          ["skely", "Ik zie daar een kooi met een paar wezens erin."],
+          ["lite", "Hé, kunnen jullie ons helpen hieruit te breken?"],
+          ["skely", "We zullen proberen jullie drieën te bevrijden, oké?"],
+          ["story", "Je hoort weer de bekende lach en de vijand laat zich zien."],
+          ["electro", "We moeten jou eerst uit de weg ruimen!"]
+        ],
+        ar: [
+          ["electro", "هيا الآن نجد طريق العودة. هوااا!"],
+          ["story", "قبل أن يُكمل إلكترو جملته، انهارت الأرض وسقطتَ أنت والفريق في حفرة أخرى."],
+          ["skely", "أرى هناك قفصاً فيه بعض المخلوقات."],
+          ["lite", "مرحباً، هل تساعدوننا على الخروج من هنا؟"],
+          ["skely", "سنحاول تحريركم أنتم الثلاثة، حسناً؟"],
+          ["story", "تسمع الضحكة المألوفة مجدداً، ويظهر العدو."],
+          ["electro", "علينا أن نزيحك عن طريقنا أولاً!"]
+        ]
+      };
+
       // The story that opens chapter 2, as [speaker, text].
       const chapterTwoStory = {
         en: [
@@ -596,8 +670,150 @@
       };
       const storyTitles = { en: "STORY", nl: "VERHAAL", ar: "القصة" };
 
+      // Chapter 3: Pompai, C.Electro and Skely against Taxar.
+      const testBossNames = { en: "Taxar", nl: "Taxar", ar: "تاكسار" };
+      const chapterThreeTitles = { en: "Taxar, the Payments Ruler", nl: "Taxar, de heerser over de betalingen", ar: "تاكسار، حاكم المدفوعات" };
+      const chapterThreeSubtitles = { en: "Three friends. One locked cage.", nl: "Drie vrienden. Eén gesloten kooi.", ar: "ثلاثة أصدقاء. قفص واحد مغلق." };
+      // Chapter 3's own texts, used before the normal ones.
+      const chapterThreeTexts = {
+        en: { wonEnding: "TAXAR PAYS WHAT HE DESERVES" },
+        nl: { wonEnding: "TAXAR BETAALT WAT HIJ VERDIENT" },
+        ar: { wonEnding: "تاكسار يدفع ما يستحقه" }
+      };
+
+      // Chapter 3's cage hangs in the background with three friends inside. Once the yellow soul comes,
+      // shots break the cage instead of hurting the boss, and the friends join the team.
+      const cageImage = new Image();
+      cageImage.src = "cages.png";
+      const cageHealth = 15;
+      const cageSize = { width: 78, height: 45, scale: 2 };
+      // Where each freed friend is in freed.png (x, y, width, height).
+      const freedImage = new Image();
+      freedImage.src = "freed.png";
+      const freedSlices = [{ x: 0, y: 10, width: 22, height: 21 }, { x: 23, y: 0, width: 29, height: 31 }, { x: 53, y: 10, width: 16, height: 21 }];
+      let cages = [];
+      const cageTexts = {
+        en: { hint: "Break the cage, not the boss!", joined: "The cage broke! Saiyan, Lite and Timan joined the team!", all: "The cage is broken!" },
+        nl: { hint: "Breek de kooi, niet de baas!", joined: "De kooi brak! Saiyan, Lite en Timan sloten zich aan bij het team!", all: "De kooi is kapot!" },
+        ar: { hint: "حطّم القفص، لا الزعيم!", joined: "تحطّم القفص! انضم سايان ولايت وتيمان إلى الفريق!", all: "تحطّم القفص!" }
+      };
+
+      function resetCages() {
+        cages = [{ x: 480, y: 150, hp: cageHealth, max: cageHealth, broken: false, flashUntil: 0 }];
+        freedFriends = [];
+        allyPause = 0;
+        yellowTalkDone = false;
+        freedTalkPending = false;
+        allyArrival = 0;
+      }
+
+      function cagesLeft() {
+        return cages.filter(cage => !cage.broken).length;
+      }
+
+      // The break bar shows how much of the cage is left, so the yellow soul ends when it is gone.
+      function syncCageBar() {
+        const total = cages.reduce((sum, cage) => sum + cage.hp, 0);
+        breakBarRemaining = Math.ceil(breakBarMax * total / (cages.length * cageHealth));
+        updateBreakBarStatus();
+      }
+
+      // The three freed friends stand on the field. They have no HP bar and no turns yet: their battle sprites come later.
+      // The robot friend swaps between its two battle sprites every second.
+      const robotFrames = [new Image(), new Image()];
+      robotFrames[0].src = "robot-1.png";
+      robotFrames[1].src = "robot-2.png";
+      // The hooded friend between C.Electro and Skely has its own battle sprite.
+      const hoodImage = new Image();
+      hoodImage.src = "hood.png";
+      // The flame friend has its own battle sprite and flies above Skely, toward the right of the screen.
+      const flameImage = new Image();
+      flameImage.src = "flame.png";
+      // 0 while the heroes stand normally, 1 once they have spread out to make room for the freed friends.
+      let allyArrival = 0;
+      let freedFriends = [];
+      function rescueFriends() {
+        freedFriends = [0, 1, 2];
+        showNotice(cageTexts[language].joined);
+      }
+
+      // Returns true once a shot at this height has hit the cage.
+      function shotBreaksCage(shot) {
+        const w = cageSize.width * cageSize.scale / 2;
+        const h = cageSize.height * cageSize.scale;
+        const cage = cages.find(entry => !entry.broken &&
+          shot.x + shot.radius >= entry.x - w && shot.x - shot.radius <= entry.x + w &&
+          shot.y - shot.radius <= entry.y + h && shot.previousY + shot.radius >= entry.y);
+        if (!cage) return false;
+        cage.hp = Math.max(0, cage.hp - (shot.fullyCharged ? 5 : Math.max(1, Math.round(shot.damage / 10))));
+        cage.flashUntil = performance.now() + 150;
+        if (cage.hp === 0) {
+          cage.broken = true;
+          freedTalkPending = true;
+          rescueFriends();
+        }
+        syncCageBar();
+        return true;
+      }
+
+      function drawCages() {
+        if (chapter !== 3 || !cageImage.complete || !cageImage.naturalWidth) return;
+        ctx.imageSmoothingEnabled = false;
+        for (const cage of cages) {
+          if (cage.broken) continue;
+          const w = cageSize.width * cageSize.scale;
+          // A cage that was just hit shakes.
+          const shake = performance.now() < cage.flashUntil ? Math.round((Math.random() - .5) * 8) : 0;
+          const left = Math.round(cage.x - w / 2 + shake);
+          // The chain goes on up to the top of the screen: its pieces from the picture, one on top of the other.
+          for (let top = cage.y - 16; top > -16; top -= 16) {
+            ctx.drawImage(cageImage, 40, 0, 3, 8, left + 40 * cageSize.scale, top, 3 * cageSize.scale, 16);
+          }
+          ctx.drawImage(cageImage, left, cage.y, w, cageSize.height * cageSize.scale);
+        }
+      }
+
+      // Freed friends stand in the gaps between the three heroes, feet on the floor.
+      function drawRescuedFriends(time) {
+        if (!freedImage.complete || !freedImage.naturalWidth) return;
+        const centers = [262, 622, 885];
+        ctx.save();
+        ctx.globalAlpha = allyArrival;
+        ctx.imageSmoothingEnabled = false;
+        freedFriends.forEach((cageIndex, place) => {
+          const bob = Math.round(Math.sin(time / 300 + place) * 2);
+          if (cageIndex === 0) {
+            // The robot next to Pompai has its battle sprites: they swap every second.
+            const frame = robotFrames[Math.floor(time / 1000) % 2];
+            if (!frame.complete || !frame.naturalWidth) return;
+            // As tall as the heroes (160), and floating a little above the floor.
+            ctx.drawImage(frame, Math.round(centers[cageIndex] - 80), 430 - 160 - 24 + bob * 2, 160, 160);
+            return;
+          }
+          if (cageIndex === 1) {
+            // Each of the sprite's 25 pixels is drawn 8 pixels wide, a little bigger than the robot.
+            if (!hoodImage.complete || !hoodImage.naturalWidth) return;
+            ctx.drawImage(hoodImage, Math.round(centers[cageIndex] - 100), 430 - 200, 200, 200);
+            return;
+          }
+          if (cageIndex === 2) {
+            if (!flameImage.complete || !flameImage.naturalWidth) return;
+            // Each of its 25 pixels is drawn 5 wide, and it drifts up and down in the air.
+            const drift = Math.round(Math.sin(time / 400) * 8);
+            ctx.drawImage(flameImage, Math.round(centers[cageIndex] - 62), 145 + drift, 125, 125);
+            return;
+          }
+          const slice = freedSlices[cageIndex];
+          const w = slice.width * 3;
+          const h = slice.height * 3;
+          ctx.drawImage(freedImage, slice.x, slice.y, slice.width, slice.height, Math.round(centers[cageIndex] - w / 2), 430 - h + bob, w, h);
+        });
+        ctx.restore();
+      }
+
       // In chapter 2 every mention of Nix means the stand-in enemy.
       function chapterWords(text) {
+        if (chapter === 3) return text.replace(/Nix'(?!s)/g, language === "nl" ? `${testBossNames.nl}s` : `${testBossNames[language]}'`).replace(/Nix|NIX|نيكس/g, testBossNames[language]);
         if (chapter !== 2) return text;
         const enemy = chapterTwoTexts[language].enemy;
         // Dutch writes the possessive as "Nix'", which becomes "Threads".
@@ -607,6 +823,8 @@
 
       // Where a friend stands, counted in thirds of the screen. Chapter 2's two friends stand side by side in the middle.
       function friendPlace(index) {
+        // Once chapter 3 has six friends, they fill two rows of three.
+        if (chapter === 3 && party.length > 3) return index % 3;
         return chapter === 2 ? index + .5 : index;
       }
       let trainingStage = 0;
@@ -975,13 +1193,13 @@
         button.classList.toggle("locked", !open);
         if (open) button.removeAttribute("aria-disabled");
         else button.setAttribute("aria-disabled", "true");
-        button.textContent = open ? `${text.chapter} 3: ${text.comingSoon}` : `${text.chapter} 3`;
+        button.textContent = `${text.chapter} 3`;
       }
 
       function pressChapterThree() {
         const button = document.getElementById("chapter-three");
         if (graveSouls() > 0) {
-          showNotice(menuTexts[language].comingSoon);
+          openChapter(3);
           return;
         }
         button.classList.remove("denied");
@@ -1364,7 +1582,7 @@
         ar: [["قطرات الحبر", "تتجمع قطرات الحبر في الأعلى ثم تسقط. ابتعد!"], ["الأغلفة المرتدة", "ترتد الأغلفة على الأرض. اركض تحتها أو اقفز فوقها!"], ["الطلقة السريعة", "يصوب نيكس على ارتفاعك. ابتعد عن الخط قبل الطلقة!"], ["قنبلة الحبر", "تتناثر قنابل الحبر عند سقوطها!"], ["الظلال الصاعدة", "تنطلق الظلال من الأماكن المحددة!"], ["جدار الظل", "ابق أسفل الجدار العالي، واقفز عبر الفتحة في غيره!"], ["الانفجار المظلم", "تنفجر الكرات المظلمة في كل الاتجاهات!"]]
       };
       function t(key, values = {}) {
-        const text = chapter === 2 && chapterTwoTexts[language][key] || chapterWords(translations[language][key]);
+        const text = chapter === 2 && chapterTwoTexts[language][key] || chapter === 3 && chapterThreeTexts[language][key] || chapterWords(translations[language][key]);
         if (typeof text !== "string") throw new Error(`Missing translation: ${language}.${key}`);
         return text.replace(/\{(\w+)\}/g, (match, name) => {
           if (!(name in values)) throw new Error(`Missing translation value: ${key}.${name}`);
@@ -1432,6 +1650,10 @@
       const chapterTwoBossImage = new Image();
       chapterTwoBossImage.src = "chapter2-boss.png";
       chapterTwoBossImage.onerror = () => console.error("Could not load chapter2-boss.png");
+      // Chapter 3's boss, Taxar.
+      const taxarImage = new Image();
+      taxarImage.src = "taxar.png";
+      taxarImage.onerror = () => console.error("Could not load taxar.png");
       const wollyImage = new Image();
       wollyImage.src = "wolly.png";
       wollyImage.onerror = () => console.error("Could not load wolly.png");
@@ -1708,7 +1930,7 @@
 
       // Chapter 2 has the green soul where chapter 1 has the yellow one.
       function yellowSoulActive() {
-        return chapter === 1 && round >= enemyAttacks.length && breakBarRemaining > 0;
+        return chapter !== 2 && round >= enemyAttacks.length && breakBarRemaining > 0;
       }
 
       function yellowSoulVisible() {
@@ -2238,6 +2460,7 @@
 
       // How long a step lasts: chapter 2's song speeds up once the laugh is over.
       function songStepLength(step) {
+        if (chapter === 3) return chapterThreeTick;
         return chapter === 2 && step >= chapterTwoIntroSteps ? chapterTwoTick : songStep;
       }
 
@@ -2345,6 +2568,78 @@
         if (index === songChords.length - 1 && beat >= 4) deepDrum(context, output, time, .25 + (beat - 4) * .08, 90 + beat * 10);
       }
 
+      // ---- Chapter 3's song: a remix of chapter 2's song. ----
+      // The same chords and tune, but a whole step higher, faster, with a dance beat, a plucked synth lead,
+      // a bubbling piano arpeggio, a bass that plays on the off-beats and clinking coins.
+      const chapterThreeSongLevel = 2.4;
+      const chapterThreeTick = 60 / 188 / 2;
+      const chapterThreeShift = 2;
+      const chapterThreeBuildSteps = 16;
+
+      // A coin hitting the floor: two quick, high pings.
+      function coinSound(context, output, time, volume) {
+        [2637, 3520].forEach((frequency, index) => {
+          const tone = context.createOscillator();
+          const gain = context.createGain();
+          tone.type = "sine";
+          tone.frequency.value = frequency;
+          gain.gain.setValueAtTime(volume / (index + 1), time + index * .06);
+          gain.gain.exponentialRampToValueAtTime(.001, time + index * .06 + .25);
+          tone.connect(gain).connect(output);
+          tone.start(time + index * .06);
+          tone.stop(time + index * .06 + .26);
+        });
+      }
+
+      function playChapterThreeStep(context, output, step, time) {
+        const tick = chapterThreeTick;
+        const shift = chapterThreeShift;
+        if (step < chapterThreeBuildSteps) {
+          // The build-up: a rising arpeggio, a kick every four steps and a snare roll that gets faster.
+          const chord = songChords[step < 8 ? 0 : 3];
+          const progress = step / chapterThreeBuildSteps;
+          pianoNote(context, output, chord[step % 3] + 12 + shift + (step >= 8 ? 12 : 0), time, tick * .9, .08 + .1 * progress);
+          if (step % 4 === 0) kickDrum(context, output, time, .35 + .2 * progress);
+          if (step >= 8) {
+            noiseHit(context, output, time, .09, .08 + .16 * progress, 1800);
+            noiseHit(context, output, time + tick / 2, .07, .06 + .12 * progress, 1800);
+          }
+          noiseHit(context, output, time, tick * 1.6, .03 + .05 * progress, 3000 + 4000 * progress);
+          return;
+        }
+        const songPosition = step - chapterThreeBuildSteps;
+        const beat = songPosition % stepsPerBar;
+        const index = Math.floor(songPosition / stepsPerBar) % songChords.length;
+        const chord = songChords[index];
+        const melody = songMelody[index][beat];
+        const root = chord[0] - 24 + shift;
+        // The tune: a bright plucked synth with a piano an octave above it.
+        if (melody) {
+          sawNote(context, output, melody + shift, time, tick * 1.6, .055, 2600, .004);
+          pianoNote(context, output, melody + 12 + shift, time, tick * 1.5, .07);
+        }
+        // A bubbling arpeggio on every step.
+        pianoNote(context, output, chord[[0, 1, 2, 1, 2, 1, 2, 0][beat]] + 12 + shift, time, tick * .9, .04);
+        // Dance beat: a kick on every other step, a clap on 2 and 4, and a hat on the off-beats.
+        if (beat % 2 === 0) kickDrum(context, output, time, beat === 0 ? .55 : .45);
+        if (beat === 2 || beat === 6) noiseHit(context, output, time, .14, .22, 1800);
+        if (beat % 2) noiseHit(context, output, time, .05, .08, 8000);
+        // Bass on the off-beats, and a pad that holds the chord for the bar.
+        if (beat % 2) sawNote(context, output, root, time, tick * .9, .17, 320, .01);
+        if (beat === 0) {
+          chord.forEach(note => [-9, 9].forEach(detune =>
+            sawNote(context, output, note + shift, time, tick * stepsPerBar, .02, 900, .3, detune)));
+        }
+        // Coins clink twice a bar, and a crash and a big clink open every fourth bar.
+        if (beat === 3 || beat === 7) coinSound(context, output, time, .05);
+        if (beat === 0 && index % 4 === 0) {
+          noiseHit(context, output, time, 1.1, .12, 5000);
+          coinSound(context, output, time, .09);
+        }
+        // The last bar is a snare roll into the start of the loop.
+        if (index === songChords.length - 1 && beat >= 4) noiseHit(context, output, time, .1, .1 + (beat - 4) * .05, 1800);
+      }
+
       function stopSong() {
         if (!song) return;
         // Disconnecting also silences the notes that were already planned.
@@ -2364,7 +2659,7 @@
         if (!getAudio()) return;
         if (!song) {
           const output = audio.createGain();
-          output.gain.value = .45 * volumes.music / 100 * (chapter === 2 ? chapterTwoSongLevel : 1);
+          output.gain.value = .45 * volumes.music / 100 * (chapter === 2 ? chapterTwoSongLevel : chapter === 3 ? chapterThreeSongLevel : 1);
           const limiter = audio.createDynamicsCompressor();
           output.connect(limiter).connect(audio.destination);
           guitarDrive = createGuitarAmp(audio, output);
@@ -2373,7 +2668,8 @@
         // After a pause, carry on from now instead of playing the missed notes all at once.
         if (song.time < audio.currentTime) song.time = audio.currentTime + .05;
         while (song.time < audio.currentTime + .3) {
-          (chapter === 2 ? playChapterTwoStep : playSongStep)(audio, song.output, guitarDrive, song.step, song.time);
+          if (chapter === 3) playChapterThreeStep(audio, song.output, song.step, song.time);
+          else (chapter === 2 ? playChapterTwoStep : playSongStep)(audio, song.output, guitarDrive, song.step, song.time);
           song.time += songStepLength(song.step);
           song.step++;
         }
@@ -2517,15 +2813,16 @@
       // The main menu shows START, TUTORIAL and SHOP; the first visit shows the languages instead.
       // The title screen's name and picture belong to the chapter being played.
       function showChapterLook() {
-        document.querySelector("#title-screen h1").textContent = chapter === 2 ? chapterTwoTexts[language].title : translations[language].title;
+        document.querySelector("#title-screen h1").textContent = chapter === 2 ? chapterTwoTexts[language].title : chapter === 3 ? chapterThreeTitles[language] : translations[language].title;
         const titlePicture = document.querySelector("#title-screen .title-card img");
-        titlePicture.src = chapter === 2 ? "chapter2-boss.png" : "nix.png";
+        titlePicture.src = chapter === 2 ? "chapter2-boss.png" : chapter === 3 ? "taxar.png" : "nix.png";
         titlePicture.classList.toggle("thread", chapter === 2);
-        document.getElementById("title-friends").src = chapter === 2 ? "chapter2-friends.png" : "friends.png";
+        document.getElementById("title-friends").src = chapter === 2 ? "chapter2-friends.png" : chapter === 3 ? "chapter3-friends.png" : "friends.png";
         document.getElementById("soul-label").textContent = menuTexts[language][chapter === 2 ? "graveSouls" : "souls"];
         document.getElementById("soul-count").textContent = chapter === 2 ? graveSouls() : darkSouls();
         showShopForChapter();
         titleScreen.classList.toggle("chapter-two", chapter === 2);
+        titleScreen.classList.toggle("chapter-three", chapter === 3);
         showTutorialToggle();
       }
 
@@ -2555,16 +2852,20 @@
       function startGame(selectedLanguage) {
         language = selectedLanguage;
         const translation = translations[language];
+        if (chapter === 3) resetCages();
         if (chapter === 2) {
           party.splice(2);
           Object.assign(party[1], { color: "#ffa3b1", hpColor: "#ff7fa8", hp: 330, max: 330, damage: { red: 45, yellow: 55, green: 65 } });
           foe.max = foe.hp = 2400;
+        } else if (chapter === 3) {
+          // Taxar has more HP than the other bosses.
+          foe.max = foe.hp = 5000;
         }
         document.documentElement.lang = language;
         // The browser tab keeps the game's own name, whatever the chapter.
-        document.getElementById("game-title").textContent = t("title");
+        document.getElementById("game-title").textContent = chapter === 3 ? chapterThreeTitles[language] : t("title");
         document.querySelector(".eyebrow").textContent = t("eyebrow");
-        document.querySelector(".subtitle").textContent = t("subtitle");
+        document.querySelector(".subtitle").textContent = chapter === 3 ? chapterThreeSubtitles[language] : t("subtitle");
         enemyHealth.firstChild.textContent = chapterWords("صحة نيكس: ");
         document.getElementById("encounter").textContent = t("encounter");
         document.getElementById("controls-hint").textContent = t("controls");
@@ -2613,7 +2914,7 @@
         startingItems = Object.fromEntries(Object.entries(inventory).map(([id, item]) => [id, item.quantity]));
         startRoundTurns();
         // Practice starts with Pompai hurt by a random amount, so healing can be tried.
-        if (training && chapter === 1) party[0].hp -= 80 + Math.floor(Math.random() * 101);
+        if (training && chapter !== 2) party[0].hp -= 80 + Math.floor(Math.random() * 101);
         setMainMenu();
         say(t("turn", { name: party[0].name }), soloMode() ? modeText(language, "solo")[1] : t("initial"));
         status.textContent = t("roundTurn", { round, name: party[0].name });
@@ -2874,9 +3175,72 @@
         }
       }
 
+      // Chapter 3 is fought in Taxar's vault: a stone treasury with brick walls and piles of gold coins.
+      function drawVault() {
+        // Back wall, dark teal and a little lighter in the middle.
+        const wall = ctx.createLinearGradient(0, 0, 0, 430);
+        wall.addColorStop(0, "#1b2a33");
+        wall.addColorStop(.6, "#16222a");
+        wall.addColorStop(1, "#0d151b");
+        ctx.fillStyle = wall;
+        ctx.fillRect(0, 0, width, 430);
+        // Rows of bricks, each row shifted half a brick.
+        for (let row = 0; row < 18; row++) {
+          const y = row * 24;
+          rect(0, y, width, 2, "#0a1015");
+          const shift = row % 2 ? 24 : 0;
+          for (let x = -shift; x < width; x += 48) {
+            rect(x, y, 2, 24, "#0a1015");
+            rect(x + 3, y + 3, 40, 2, "#ffffff0a");
+          }
+        }
+        // Stone pillars on both sides.
+        for (const left of [0, 880]) {
+          rect(left, 0, 80, 430, "#101a21");
+          rect(left + (left ? 0 : 76), 0, 4, 430, "#2b404d");
+          rect(left + 8, 0, 4, 430, "#1a2a33");
+          rect(left + 68, 0, 4, 430, "#0a1015");
+          rect(left - 4 * (left ? 1 : 0), 28, 88, 14, "#1d2d37");
+          rect(left - 4 * (left ? 1 : 0), 394, 88, 36, "#1d2d37");
+        }
+        // Dim the corners so the vault feels shut in.
+        const shade = ctx.createRadialGradient(480, 260, 220, 480, 260, 620);
+        shade.addColorStop(0, "#00000000");
+        shade.addColorStop(1, "#000000a0");
+        ctx.fillStyle = shade;
+        ctx.fillRect(0, 0, width, 430);
+        // Stone floor.
+        rect(0, 396, width, 34, "#1c2a33");
+        rect(0, 396, width, 3, "#3b5666");
+        for (let x = 0; x < width; x += 96) rect(x + (x % 192 ? 40 : 0), 399, 2, 31, "#0f171d");
+        // Piles of gold coins in the corners, built from small square coins.
+        const pile = (cx, rows) => {
+          for (let row = 0; row < rows; row++) {
+            const width = (rows - row) * 18;
+            const y = 396 - (row + 1) * 8;
+            rect(cx - width / 2, y, width, 8, row % 2 ? "#d9a62a" : "#f0c24a");
+            rect(cx - width / 2, y + 6, width, 2, "#a8791b");
+            for (let coin = 0; coin < width; coin += 18) rect(cx - width / 2 + coin + 4, y + 1, 6, 2, "#fff0a8");
+          }
+        };
+        pile(112, 5);
+        pile(850, 5);
+        pile(40, 3);
+        pile(925, 3);
+        // A few coins lying about.
+        for (const [x, y] of [[190, 412], [300, 418], [560, 414], [690, 420], [770, 410]]) {
+          rect(x, y, 10, 4, "#d9a62a");
+          rect(x + 1, y, 8, 2, "#f0c24a");
+        }
+      }
+
       function drawPit() {
         if (chapter === 2) {
           drawCave();
+          return;
+        }
+        if (chapter === 3) {
+          drawVault();
           return;
         }
         const depth = ctx.createLinearGradient(0, 0, 0, 430);
@@ -2979,9 +3343,9 @@
 
       function drawDiscuss(time) {
         const { x, y } = discussPosition(time);
-        const bossImage = chapter === 2 ? chapterTwoBossImage : discussImage;
+        const bossImage = chapter === 2 ? chapterTwoBossImage : chapter === 3 ? taxarImage : discussImage;
         if (bossImage.complete && bossImage.naturalWidth) {
-          const drawBoss = () => ctx.drawImage(bossImage, Math.round(x - 73), Math.round(y), 147, 147);
+          const drawBoss = () => ctx.drawImage(bossImage, Math.round(x - (chapter === 3 ? 75 : 73)), Math.round(y), chapter === 3 ? 150 : 147, chapter === 3 ? 150 : 147);
           ctx.imageSmoothingEnabled = false;
           const progress = impactProgress();
           ctx.save();
@@ -3014,15 +3378,18 @@
         }
         drawSuperNumbers(x, y);
         if (!yellowSoulVisible() && !(greenTurn && phase === "dodge")) return;
-        rect(x - 61, y + 148, 122, 11, "#f3eee6");
-        drawBar(x - 59, y + 150,118, 7, breakBarRemaining, breakBarMax, "#65caff");
+        // In chapter 3 the bar sits beside the cage so it does not cover it.
+        const barX = chapter === 3 ? 335 : x;
+        const barY = chapter === 3 ? 192 : y + 148;
+        rect(barX - 61, barY, 122, 11, "#f3eee6");
+        drawBar(barX - 59, barY + 2, 118, 7, breakBarRemaining, breakBarMax, "#65caff");
         ctx.save();
         ctx.direction = "ltr";
         ctx.textAlign = "center";
         ctx.textBaseline = "top";
         ctx.font = "bold 11px 'Trebuchet MS', sans-serif";
         ctx.fillStyle = "#fffaf0";
-        ctx.fillText(`${breakBarRemaining} / ${breakBarMax}`, x, y + 162);
+        ctx.fillText(`${breakBarRemaining} / ${breakBarMax}`, barX, barY + 14);
         ctx.restore();
       }
 
@@ -3050,7 +3417,11 @@
       }
 
       function drawParty(time) {
-        const pompaiX = 160 + friendPlace(0) * 320;
+        drawRescuedFriends(time);
+        // Chapter 3: when the allies arrive, the heroes slide apart to make room for them.
+        if (chapter === 3) allyArrival = freedFriends.length ? Math.min(1, allyArrival + .03) : 0;
+        const spread = (normal, spreadOut) => normal + (spreadOut - normal) * allyArrival;
+        const pompaiX = chapter === 3 ? spread(160, 100) : 160 + friendPlace(0) * 320;
         drawWithGlow(0, time, () => {
         if (superPoseTimers[0] > 0) {
           drawPompaiAttack(pompaiX, 270, 8, time);
@@ -3082,7 +3453,7 @@
           lumaUsingItem ? lumaItemImage : lumaAttacking ? lumaAttackImage : lumaImage;
         if (currentLumaImage.complete && currentLumaImage.naturalWidth) {
           ctx.imageSmoothingEnabled = false;
-          drawWithGlow(1, time, () => ctx.drawImage(currentLumaImage, 400, 270, 160, 160));
+          drawWithGlow(1, time, () => ctx.drawImage(currentLumaImage, chapter === 3 ? spread(400, 340) : 400, 270, 160, 160));
         }
         const skelyAttacking = (phase === "timing" && actorIndex === 2) ||
           (attackPoseIndex === 2 && attackPoseTimer > 0);
@@ -3092,7 +3463,7 @@
           skelyUsingItem ? skelyItemImage : skelyAttacking ? skelyAttackImage : skelyIdleImage;
         if (currentSkelyImage.complete && currentSkelyImage.naturalWidth) {
           ctx.imageSmoothingEnabled = false;
-          drawWithGlow(2, time, () => ctx.drawImage(currentSkelyImage, 720, 270, 160, 160));
+          drawWithGlow(2, time, () => ctx.drawImage(currentSkelyImage, chapter === 3 ? spread(720, 760) : 720, 270, 160, 160));
         }
       }
 
@@ -3153,9 +3524,52 @@
         rect(-3, 8, 6, 2, "#2a2433");
       }
 
+      // One of Taxar's projectiles in chapter 3: a gold police badge with a star. It does not turn as it flies.
+      function drawBadge(x, y) {
+        ctx.save();
+        ctx.translate(Math.round(x), Math.round(y));
+        // Shield with a dark edge.
+        ctx.beginPath();
+        ctx.moveTo(-10, -11);
+        ctx.lineTo(-5, -13);
+        ctx.lineTo(0, -11);
+        ctx.lineTo(5, -13);
+        ctx.lineTo(10, -11);
+        ctx.lineTo(10, 3);
+        ctx.lineTo(0, 13);
+        ctx.lineTo(-10, 3);
+        ctx.closePath();
+        ctx.fillStyle = "#f2c230";
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = "#3a2a08";
+        ctx.stroke();
+        // Inner rim and a star in the middle.
+        ctx.strokeStyle = "#a8791b";
+        ctx.lineWidth = 1;
+        ctx.strokeRect(-7, -8, 14, 10);
+        ctx.beginPath();
+        for (let point = 0; point < 10; point++) {
+          const radius = point % 2 ? 2.2 : 5;
+          const angle = -Math.PI / 2 + point * Math.PI / 5;
+          const px = Math.cos(angle) * radius;
+          const py = -2 + Math.sin(angle) * radius;
+          if (point) ctx.lineTo(px, py);
+          else ctx.moveTo(px, py);
+        }
+        ctx.closePath();
+        ctx.fillStyle = "#fff4b0";
+        ctx.fill();
+        ctx.restore();
+      }
+
       function drawBullet(bullet) {
         if (bullet.wait > 0) {
           drawWarning(bullet);
+          return;
+        }
+        if (chapter === 3) {
+          drawBadge(bullet.x, bullet.y);
           return;
         }
         ctx.save();
@@ -3263,16 +3677,66 @@
         openPopup(title, text, tutorialTexts[language].ok);
       }
 
+      // Chapter 3's two short talks: before the first yellow soul turn, and right after the cage breaks.
+      const chapterThreeYellowTalk = {
+        en: [
+          ["electro", "Hey, why don't we try to use that yellow soul to bust them out?"],
+          ["skely", "Your thinking might work, Electro. Pompai, try it!"]
+        ],
+        nl: [
+          ["electro", "Hé, waarom proberen we die gele ziel niet te gebruiken om ze eruit te krijgen?"],
+          ["skely", "Je idee kan werken, Electro. Pompai, probeer het!"]
+        ],
+        ar: [
+          ["electro", "مهلاً، لماذا لا نحاول استخدام الروح الصفراء لإخراجهم؟"],
+          ["skely", "فكرتك قد تنجح يا إلكترو. بومباي، جرّب!"]
+        ]
+      };
+      const chapterThreeFreedTalk = {
+        en: [
+          ["lite", "Nice! Now let's beat this laughing freak. Let's show 'em, team!"],
+          ["electro", "And we'll help too!"]
+        ],
+        nl: [
+          ["lite", "Mooi! Nu gaan we dit lachende gedrocht verslaan. Laten we het ze laten zien, team!"],
+          ["electro", "En wij helpen ook mee!"]
+        ],
+        ar: [
+          ["lite", "رائع! والآن لنهزم هذا المخلوق الضاحك. لنُريهم يا فريق!"],
+          ["electro", "ونحن سنساعد أيضاً!"]
+        ]
+      };
+      let yellowTalkDone = false;
+      let freedTalkPending = false;
+
+      function startChapterThreeTalk(lines) {
+        introLinesLeft = [...lines];
+        introTalking = true;
+        showIntroLine();
+      }
+
+      // Called every frame. The game waits while a talk is open, so the talks come before anyone can move.
+      function checkChapterThreeTalk() {
+        if (chapter !== 3 || tutorialOpen || debugOpen) return;
+        if (freedTalkPending) {
+          freedTalkPending = false;
+          if (!skipCutscene) startChapterThreeTalk(chapterThreeFreedTalk[language]);
+        } else if (!yellowTalkDone && phase === "dodge" && yellowSoulActive()) {
+          yellowTalkDone = true;
+          if (!skipCutscene) startChapterThreeTalk(chapterThreeYellowTalk[language]);
+        }
+      }
+
       function startIntroTalk() {
         if (skipCutscene) return;
-        introLinesLeft = [...(chapter === 2 ? chapterTwoStory[language] : introTalk[language].lines)];
+        introLinesLeft = [...(chapter === 3 ? chapterThreeStory[language] : chapter === 2 ? chapterTwoStory[language] : introTalk[language].lines)];
         introTalking = true;
         showIntroLine();
       }
 
       function startWinTalk() {
         if (skipCutscene) return;
-        introLinesLeft = [...(chapter === 2 ? chapterTwoEnding : winTalk)[language]];
+        introLinesLeft = [...(chapter === 3 ? chapterThreeEnding : chapter === 2 ? chapterTwoEnding : winTalk)[language]];
         introTalking = true;
         showIntroLine();
       }
@@ -3285,6 +3749,7 @@
           electro: [names[1], "electro-talk.png"],
           skely: [names[2], "skely-talk.png"],
           wolly: [chapterTwoTexts[language].friend, "wolly-talk.png"],
+          lite: [allyNames[language].lite, "lite-talk.png"],
           story: [storyTitles[language], ""]
         }[speakerId];
         openPopup(name, text, introTalk[language].next);
@@ -3343,7 +3808,7 @@
       const returnChapterKey = "nixReturnChapter";
       function leaveBattle() {
         try {
-          if (chapter === 2) sessionStorage.setItem(returnChapterKey, "2");
+          if (chapter === 2 || chapter === 3) sessionStorage.setItem(returnChapterKey, String(chapter));
         } catch (error) {
           console.warn("Could not remember the chapter", error);
         }
@@ -3363,10 +3828,10 @@
         tutorialPopup.hidden = true;
         tutorialOk.blur();
         keys.clear();
-        if (phase === "won" && chapter === 2 && !introLinesLeft.length) {
-          // The ending is over: show the reward for a moment, then go back to chapter 2's menu.
-          showNotice(menuTexts[language].gotGraveSoul);
-          setTimeout(leaveBattle, 2600);
+        if (phase === "won" && (chapter === 2 || chapter === 3) && !introLinesLeft.length) {
+          // The ending is over: show the reward (chapter 2 only) for a moment, then go back to the chapter's menu.
+          if (chapter === 2) showNotice(menuTexts[language].gotGraveSoul);
+          setTimeout(leaveBattle, chapter === 2 ? 2600 : 600);
           return;
         }
         if (trainingFinished) startRealFight();
@@ -3593,12 +4058,20 @@
         rect(0, 430, width, 110, "#06060a");
         rect(0, 430, width, 4, "#dfd9ec");
         party.forEach((member, index) => {
-          const x = friendPlace(index) * 320;
+          const compact = party.length > 3;
+          let x = friendPlace(index) * 320;
+          if (compact) {
+            // Six friends: two small rows of three.
+            ctx.save();
+            ctx.translate(x + 6, 441 + Math.floor(index / 3) * 49 - 443 * .6);
+            ctx.scale(.6, .6);
+            x = 0;
+          }
           if (index === actorIndex && (phase === "menu" || phase === "timing")) {
             rect(x + 10, 443, 292, 79, "#ffffff10");
             rect(x + 10, 443, 292, 3, member.color);
           }
-          if (index) rect(x, 447, 2, 78, "#322d38");
+          if (index && !compact) rect(x, 447, 2, 78, "#322d38");
           ctx.fillStyle = member.color;
           ctx.font = "bold 28px 'Trebuchet MS', sans-serif";
           ctx.textBaseline = "middle";
@@ -3622,6 +4095,7 @@
           }
           drawBar(x + 107, 492, 178, 14, member.hp, member.max, member.hpColor);
           rect(x + 107, 492, 178, 2, "#ffffff55");
+          if (compact) ctx.restore();
         });
         ctx.fillStyle = "#f5f0e2";
         ctx.font = "bold 11px 'Trebuchet MS', sans-serif";
@@ -3653,7 +4127,7 @@
           drawGreenArena();
           return;
         }
-        if (chapter === 1 && attackPick === 6 && !scytheTurn && !slowShotTurn) drawGun();
+        if (chapter !== 2 && attackPick === 6 && !scytheTurn && !slowShotTurn) drawGun();
         rect(arena.x - 3, arena.y - 3, arena.w + 6, arena.h + 6, "#f3eee6");
         rect(arena.x, arena.y, arena.w, arena.h, "#0b0b13");
         ctx.save();
@@ -3692,9 +4166,11 @@
         if (phase !== "dodge" && stickPointer !== null) releaseStick();
         ctx.clearRect(0, 0, width, height);
         drawPit();
+        drawCages();
         drawDiscuss(time);
         drawParty(time);
-        if (phase === "dodge") drawArena();
+        drawAllyNumbers();
+        if (phase === "dodge" && allyPause <= 0) drawArena();
         drawHud();
         drawLeaveHold();
         if (ending) {
@@ -3958,13 +4434,18 @@
         else if (chapter === 2 && opening && party[1].hp > 0 && !skipCutscene) wollySays(chapterTwoItemTexts[language].share);
       }
 
+      // Friends who join later are not in the snack lists, so they get an even heal.
+      function snackHeal(item, index) {
+        return item.heals[index] ?? 40;
+      }
+
       function openSnackTargetMenu(itemId) {
         pendingSnackId = itemId;
         const item = inventory[itemId];
         menuMode = "item-target";
         createButtons([
           ...party.map((member, index) => ({
-            label: `${index + 1}  ${member.name} ${member.hp}/${member.max} HP (+${item.heals[index]})`,
+            label: `${index + 1}  ${member.name} ${member.hp}/${member.max} HP (+${snackHeal(item, index)})`,
             action: () => useItem(itemId, index)
           })),
           { label: `${party.length + 1}  ${t("back")}`, action: openItemMenu }
@@ -3974,12 +4455,64 @@
         status.textContent = t("snackHint");
       }
 
+      // Once the three friends are free, they hit the boss after every turn: Saiyan 100, Lite 75 and Timan 80.
+      const allyHits = [
+        { damage: 100, dx: -135, dy: 85 },
+        { damage: 75, dx: 125, dy: 120 },
+        { damage: 80, dx: 130, dy: 55 }
+      ];
+      const allyNumberTime = 1000;
+      // The game waits this long after the friends strike, and the battle box stays hidden, so their numbers can be read.
+      const allyPauseTime = 1000;
+      let allyPause = 0;
+      const allyNumbers = [];
+
+      function allyStrike() {
+        if (chapter !== 3 || training || foe.hp <= 0 || freedFriends.length < 3) return;
+        const total = allyHits.reduce((sum, hit) => sum + hit.damage, 0);
+        allyHits.forEach((hit, index) => allyNumbers.push({ ...hit, age: -index * 60 }));
+        foe.hp = Math.max(0, foe.hp - total);
+        allyPause = allyPauseTime;
+        updateEnemyHealth();
+        playEffect(slashSound, volumes.sound);
+      }
+
+      function updateAllyNumbers(delta) {
+        for (let i = allyNumbers.length - 1; i >= 0; i--) {
+          allyNumbers[i].age += delta;
+          if (allyNumbers[i].age >= allyNumberTime) allyNumbers.splice(i, 1);
+        }
+      }
+
+      function drawAllyNumbers() {
+        if (!allyNumbers.length) return;
+        ctx.save();
+        ctx.direction = "ltr";
+        ctx.textAlign = "center";
+        ctx.font = "bold 34px 'Trebuchet MS', sans-serif";
+        ctx.lineWidth = 5;
+        ctx.strokeStyle = "#1a0710";
+        ctx.fillStyle = "#ff5a5a";
+        for (const number of allyNumbers) {
+          if (number.age < 0) continue;
+          // The numbers pop up around the boss, as if the friends were hitting it.
+          const boss = discussPosition(lastTime);
+          const x = boss.x + number.dx;
+          const y = boss.y + number.dy - number.age / allyNumberTime * 45;
+          ctx.strokeText(`-${number.damage}`, x, y);
+          ctx.fillText(`-${number.damage}`, x, y);
+        }
+        ctx.restore();
+      }
+
       function beginEnemyTurn(result) {
         cancelCharge();
         actionHistory.length = 0;
         pendingAttacks.length = 0;
         playerShots.length = 0;
         shootTouch.hidden = true;
+        // The freed friends hit the boss after every turn.
+        allyStrike();
         if (foe.hp <= 0) {
           phase = "won";
           rememberWin();
@@ -4027,7 +4560,8 @@
         createButtons([{ label: t(yellowSoul ? "shoot" : "dodgeStars"), action: () => {} }]);
         playEffect(laughSound, volumes.sound);
         const warning = isHardRound() ?` ${t("hardWarning")}` : "";
-        say(t("discuss"), `${result}${warning} ${attack.name}: ${attack.description}`);
+        const cageHint = chapter === 3 && yellowSoul && cagesLeft() ? ` ${cageTexts[language].hint}` : "";
+        say(t("discuss"), `${result}${warning} ${attack.name}: ${attack.description}${cageHint}`);
         status.textContent = t(yellowSoul ? "shootFor" : "dodgeFor", { attack: attack.name });
       }
 
@@ -4391,7 +4925,7 @@
           const target = party[entry.target];
           if (target.hp < target.max) {
             const before = target.hp;
-            target.hp = Math.min(target.max, target.hp + item.heals[entry.target]);
+            target.hp = Math.min(target.max, target.hp + snackHeal(item, entry.target));
             result = t("snackEaten", { name: target.name, item: item.name, hp: target.hp - before });
           }
         } else if (item.type === "ms") {
@@ -4991,6 +5525,23 @@
           const shot = playerShots[i];
           shot.previousY = shot.y;
           shot.y -= 7 * delta / 16;
+          if (chapter === 3) {
+            // In chapter 3 the shots break cages. The boss itself takes nothing.
+            if (shotBreaksCage(shot)) {
+              playerShots.splice(i, 1);
+              if (!cagesLeft()) {
+                status.textContent = cageTexts[language].all;
+                playerShots.length = 0;
+                cancelCharge();
+                shootTouch.hidden = true;
+                commandBox.querySelector(".command").textContent = t("dodgeStars");
+                return;
+              }
+            } else if (shot.y + shot.radius < 0) {
+              playerShots.splice(i, 1);
+            }
+            continue;
+          }
           if (shot.x + shot.radius >= boss.x - 73 && shot.x - shot.radius <= boss.x + 74 &&
               shot.y - shot.radius <= boss.y + 147 && shot.previousY + shot.radius >= boss.y) {
             const damage = Math.min(foe.hp, shot.damage);
@@ -5079,7 +5630,7 @@
         const attack = currentAttack();
         const hardMode = isHardRound();
         // Single-bullet patterns spawn faster to keep the bigger box busy.
-        const filler = chapter === 1 && [0, 2].includes(attackPick) ? .75 : 1;
+        const filler = chapter !== 2 && [0, 2].includes(attackPick) ? .75 : 1;
         const interval = slowShotTurn ? attack.interval : attack.interval * filler * (hardMode ? .6 : 1) * (yellowSoul ? .8 : 1);
         if (spawnClock >= interval) {
           spawnClock -= interval;
@@ -5421,6 +5972,7 @@
         updateSong();
         updateLeaveHold(delta);
         checkTutorial();
+        checkChapterThreeTalk();
         updateTpBar();
         if (tutorialOpen) {
           draw(time);
@@ -5437,9 +5989,13 @@
           itemPoseTimer = Math.max(0, itemPoseTimer - delta);
           if (!itemPoseTimer) itemPoseIndex = -1;
           updateSuperNumbers(delta);
+          updateAllyNumbers(delta);
           superPoseTimers.forEach((timer, index) => { superPoseTimers[index] = Math.max(0, timer - delta); });
         }
-        if (!debugOpen && phase === "dodge") updateDodge(delta);
+        if (!debugOpen && phase === "dodge") {
+          if (allyPause > 0) allyPause = Math.max(0, allyPause - delta);
+          else updateDodge(delta);
+        }
         if (!debugOpen && phase === "timing") {
           if (timingCursor) {
             timingPosition += delta / 1000 * .65;
@@ -5472,9 +6028,7 @@
             if (selectedItem) useItem(selectedItem[0]);
           }
         } else if (menuMode === "item-target") {
-          if (key === "1") useItem(pendingSnackId, 0);
-          if (key === "2") useItem(pendingSnackId, 1);
-          if (key === "3" && party.length > 2) useItem(pendingSnackId, 2);
+          if (/^[1-9]$/.test(key) && Number(key) <= party.length) useItem(pendingSnackId, Number(key) - 1);
           if (key === String(party.length + 1) || key === "escape") openItemMenu();
         }
       }
@@ -5718,7 +6272,8 @@
       }
       // Coming back from a chapter 2 battle opens chapter 2's menu.
       try {
-        if (sessionStorage.getItem(returnChapterKey) === "2") chapter = 2;
+        const returnChapter = sessionStorage.getItem(returnChapterKey);
+        if (returnChapter === "2" || returnChapter === "3") chapter = Number(returnChapter);
         sessionStorage.removeItem(returnChapterKey);
       } catch (error) {
         console.warn("Could not read the chapter", error);
