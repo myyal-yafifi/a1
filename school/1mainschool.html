@@ -323,7 +323,7 @@
   </div>
   <div class="notice" id="notice" role="alert" hidden></div>
   <main class="title-screen" id="title-screen">
-    <p class="version" lang="en" dir="ltr">VERSION <span id="version-number">27</span></p>
+    <p class="version" lang="en" dir="ltr">VERSION <span id="version-number">28</span></p>
     <img id="title-friends" src="friends.png" alt="">
     <div class="title-card">
       <p class="soul-counter">&#9829; <span id="soul-label">DARK SOULS</span>: <strong id="soul-count">0</strong></p>
@@ -786,11 +786,11 @@
       // Chapter 4's boss.
       const chapterFourBossNames = { en: "Hanak", nl: "Hanak", ar: "هاناك" };
       const chapterFourTitles = { en: "Hanak, the Chef of Spoil", nl: "Hanak, de chef van het bederf", ar: "هاناك، طاهي العفن" };
-      // Chapter 4: Pompai, Wolly and Mitch against Hanak. It has no ending talk or tutorial yet.
+      // Chapter 4: Pompai, Wolly and Mitch against Hanak.
       const chapterFourTexts = {
-        en: { friend: "MITCH", weapon: "whack", subtitle: "Three friends. One very sweet cave.", encounter: "CHAPTER 4", wonMessage: "Pompai, Wolly and Mitch beat Hanak together.", wonEnding: "HANAK FADES INTO THE DARKNESS", solo: "Only one friend acts each round: Pompai, then Wolly, then Mitch." },
-        nl: { friend: "MITCH", weapon: "een klap", subtitle: "Drie vrienden. Eén heel zoete grot.", encounter: "HOOFDSTUK 4", wonMessage: "Pompai, Wolly en Mitch hebben Hanak samen verslagen.", wonEnding: "HANAK VERVAAGT IN DE DUISTERNIS", solo: "Elke ronde doet maar één vriend iets: Pompai, dan Wolly, dan Mitch." },
-        ar: { friend: "ميتش", weapon: "الضربة", subtitle: "ثلاثة أصدقاء. كهف حلو جداً.", encounter: "الفصل 4", wonMessage: "هزم بومباي ووولي وميتش هاناك معاً.", wonEnding: "يتلاشى هاناك في الظلام", solo: "صديق واحد فقط يتصرف في كل جولة: بومباي ثم وولي ثم ميتش." }
+        en: { friend: "MITCH", weapon: "whack", subtitle: "Three friends. One very sweet cave.", encounter: "CHAPTER 4", wonMessage: "Pompai, Wolly and Mitch beat Hanak together.", wonEnding: "HANAK SPOILS IN REGRET", solo: "Only one friend acts each round: Pompai, then Wolly, then Mitch." },
+        nl: { friend: "MITCH", weapon: "een klap", subtitle: "Drie vrienden. Eén heel zoete grot.", encounter: "HOOFDSTUK 4", wonMessage: "Pompai, Wolly en Mitch hebben Hanak samen verslagen.", wonEnding: "HANAK BEDERFT VAN SPIJT", solo: "Elke ronde doet maar één vriend iets: Pompai, dan Wolly, dan Mitch." },
+        ar: { friend: "ميتش", weapon: "الضربة", subtitle: "ثلاثة أصدقاء. كهف حلو جداً.", encounter: "الفصل 4", wonMessage: "هزم بومباي ووولي وميتش هاناك معاً.", wonEnding: "يفسد هاناك من الندم", solo: "صديق واحد فقط يتصرف في كل جولة: بومباي ثم وولي ثم ميتش." }
       };
       // In these chapters Wolly is the second friend.
       function wollyInTeam() {
