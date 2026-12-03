@@ -75,6 +75,11 @@
     /* The three friends sit on the top edge of the menu box: the negative margin closes the grid gap. */
     #title-friends { height: min(140px, 20vh); width: auto; margin-bottom: -10px; image-rendering: pixelated; }
     /* Chapter 3's friends are bigger and stand on top of the box, legs and all. */
+    /* Mitch is taller than Pompai and Wolly, so chapter 4's picture gets more height to keep their size. */
+    #title-screen.chapter-four #title-friends { height: min(207px, 28vh); margin-bottom: -9px; }
+    #title-screen.chapter-four .title-card img { width: min(64px, 9vh); }
+    #title-screen.chapter-four .title-card h1 { font-size: clamp(1.3rem, 4vh, 1.9rem); }
+    #title-screen.chapter-four .title-card { max-height: calc(100dvh - 150px - min(207px, 28vh)); }
     #title-screen.chapter-three #title-friends { height: min(190px, 26vh); margin-bottom: -9px; }
     #title-screen.chapter-three .title-card img { width: min(64px, 9vh); }
     #title-screen.chapter-three .title-card h1 { font-size: clamp(1.3rem, 4vh, 1.9rem); }
@@ -92,7 +97,7 @@
     #chapters-button.denied .shop-lock { animation: lock-shake .4s linear; }
     #chapter-list { display: grid; gap: 8px; }
     #chapter-list button { width: 100%; }
-    #chapter-three.locked { opacity: .65; cursor: not-allowed; }
+    #chapter-three.locked, #chapter-four.locked { opacity: .65; cursor: not-allowed; }
     #chapters-back { width: 100%; margin-top: 8px; }
     .binding-row { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 6px; margin-bottom: 6px; font-size: .85rem; }
     .binding-row button.waiting { border-color: #ffe66d; background: #4a3b00; color: #ffe66d; }
@@ -318,7 +323,7 @@
   </div>
   <div class="notice" id="notice" role="alert" hidden></div>
   <main class="title-screen" id="title-screen">
-    <p class="version" lang="en" dir="ltr">VERSION <span id="version-number">25</span></p>
+    <p class="version" lang="en" dir="ltr">VERSION <span id="version-number">26</span></p>
     <img id="title-friends" src="friends.png" alt="">
     <div class="title-card">
       <p class="soul-counter">&#9829; <span id="soul-label">DARK SOULS</span>: <strong id="soul-count">0</strong></p>
@@ -355,6 +360,7 @@
         <button type="button" id="chapter-one">CHAPTER 1</button>
         <button type="button" id="chapter-two">CHAPTER 2</button>
         <button type="button" id="chapter-three" class="locked" aria-disabled="true">CHAPTER 3</button>
+        <button type="button" id="chapter-four" class="locked" aria-disabled="true">CHAPTER 4</button>
       </div>
       <button type="button" id="chapters-back">BACK</button>
     </div>
@@ -553,6 +559,58 @@
         ]
       };
 
+      // The story that opens chapter 4, as [speaker, text].
+      const chapterFourStory = {
+        en: [
+          ["story", "After that last adventure, the team was ready for almost everything."],
+          ["electro", "Let's try and do something fun today!"],
+          ["skely", "I would like a little game after all those battles."],
+          ["story", "While the team got ready to play a game, you spotted Wolly in the distance."],
+          ["wolly", "Hey, can I play too?"],
+          ["electro", "Sure, come along!"],
+          ["story", "As the team was looking for a good playing spot, they fell into a hole. While they were falling, Wolly cushioned his landing with some fluff, and Pompai cast a floating spell so that he wouldn't get hurt. Electro and Skely weren't as lucky."],
+          ["electro", "Ah, I'll stand back and recover."],
+          ["skely", "Eee, I will stay and rest too."],
+          ["story", "As Pompai and Wolly were walking around, they found a kitchen with a happy owner."],
+          ["mitch", "Hello, visitors! I'm Mitch!"],
+          ["story", "As Mitch was going to speak, another laugh echoed and the enemy appeared behind Mitch. Mitch jumps back!"],
+          ["mitch", "Seems like we have got an unfriendly customer here. Could I get some help from you two?"],
+          ["wolly", "Yes, we'll help and defeat this thing!"]
+        ],
+        nl: [
+          ["story", "Na dat laatste avontuur was het team klaar voor bijna alles."],
+          ["electro", "Laten we vandaag iets leuks proberen te doen!"],
+          ["skely", "Ik zou wel een spelletje willen na al die gevechten."],
+          ["story", "Terwijl het team zich klaarmaakte om een spel te spelen, zag je Wolly in de verte."],
+          ["wolly", "Hé, mag ik ook meedoen?"],
+          ["electro", "Natuurlijk, kom mee!"],
+          ["story", "Terwijl het team een goede speelplek zocht, vielen ze in een gat. Tijdens de val verzachtte Wolly zijn landing met wat pluis, en Pompai sprak een zweefspreuk uit zodat hij niet gewond zou raken. Electro en Skely hadden minder geluk."],
+          ["electro", "Ah, ik blijf even achter om bij te komen."],
+          ["skely", "Eee, ik blijf ook hier uitrusten."],
+          ["story", "Terwijl Pompai en Wolly rondliepen, vonden ze een keuken met een vrolijke eigenaar."],
+          ["mitch", "Hallo, bezoekers! Ik ben Mitch!"],
+          ["story", "Net toen Mitch verder wilde praten, weerklonk er weer een lach en verscheen de vijand achter Mitch. Mitch springt achteruit!"],
+          ["mitch", "Het lijkt erop dat we hier een onvriendelijke klant hebben. Kunnen jullie twee mij helpen?"],
+          ["wolly", "Ja, we helpen je en verslaan dat ding!"]
+        ],
+        ar: [
+          ["story", "بعد تلك المغامرة الأخيرة، صار الفريق مستعداً لكل شيء تقريباً."],
+          ["electro", "هيا نحاول أن نفعل شيئاً ممتعاً اليوم!"],
+          ["skely", "أود أن ألعب لعبة صغيرة بعد كل تلك المعارك."],
+          ["story", "بينما كان الفريق يستعد للعب، لمحتَ وولي من بعيد."],
+          ["wolly", "مرحباً، هل يمكنني اللعب أيضاً؟"],
+          ["electro", "بالتأكيد، تعالي معنا!"],
+          ["story", "بينما كان الفريق يبحث عن مكان جيد للعب، سقطوا في حفرة. وأثناء السقوط خففت وولي هبوطه ببعض الفرو، وألقى بومباي تعويذة طفو كي لا يتأذى. أما إلكترو وسكيلي فلم يحالفهما الحظ."],
+          ["electro", "آه، سأبقى هنا حتى أتعافى."],
+          ["skely", "إيي، سأبقى وأرتاح أيضاً."],
+          ["story", "بينما كان بومباي ووولي يتجولان، وجدا مطبخاً له صاحب مرح."],
+          ["mitch", "مرحباً أيها الزوار! أنا ميتش!"],
+          ["story", "وبينما كان ميتش على وشك الكلام، ترددت ضحكة أخرى وظهر العدو خلف ميتش. يقفز ميتش إلى الوراء!"],
+          ["mitch", "يبدو أن لدينا زبوناً غير ودود هنا. هل يمكنكما مساعدتي؟"],
+          ["wolly", "نعم، سنساعدك ونهزم ذلك الشيء!"]
+        ]
+      };
+
       // The story that opens chapter 3, as [speaker, text].
       const chapterThreeStory = {
         en: [
@@ -669,6 +727,20 @@
         ]
       };
       const storyTitles = { en: "STORY", nl: "VERHAAL", ar: "القصة" };
+
+      // Chapter 4's boss.
+      const chapterFourBossNames = { en: "Hanak", nl: "Hanak", ar: "هاناك" };
+      const chapterFourTitles = { en: "Hanak, the Chef of Spoil", nl: "Hanak, de chef van het bederf", ar: "هاناك، طاهي العفن" };
+      // Chapter 4: Pompai, Wolly and Mitch against Hanak. It has no ending talk or tutorial yet.
+      const chapterFourTexts = {
+        en: { friend: "MITCH", weapon: "whack", subtitle: "Three friends. One very sweet cave.", encounter: "CHAPTER 4", wonMessage: "Pompai, Wolly and Mitch beat Hanak together.", wonEnding: "HANAK FADES INTO THE DARKNESS", solo: "Only one friend acts each round: Pompai, then Wolly, then Mitch." },
+        nl: { friend: "MITCH", weapon: "een klap", subtitle: "Drie vrienden. Eén heel zoete grot.", encounter: "HOOFDSTUK 4", wonMessage: "Pompai, Wolly en Mitch hebben Hanak samen verslagen.", wonEnding: "HANAK VERVAAGT IN DE DUISTERNIS", solo: "Elke ronde doet maar één vriend iets: Pompai, dan Wolly, dan Mitch." },
+        ar: { friend: "ميتش", weapon: "الضربة", subtitle: "ثلاثة أصدقاء. كهف حلو جداً.", encounter: "الفصل 4", wonMessage: "هزم بومباي ووولي وميتش هاناك معاً.", wonEnding: "يتلاشى هاناك في الظلام", solo: "صديق واحد فقط يتصرف في كل جولة: بومباي ثم وولي ثم ميتش." }
+      };
+      // In these chapters Wolly is the second friend.
+      function wollyInTeam() {
+        return chapter === 2 || chapter === 4;
+      }
 
       // Chapter 3: Pompai, C.Electro and Skely against Taxar.
       const testBossNames = { en: "Taxar", nl: "Taxar", ar: "تاكسار" };
@@ -811,11 +883,11 @@
         ctx.restore();
       }
 
-      // In chapter 2 every mention of Nix means the stand-in enemy.
+      // In chapters 2 and 4 every mention of Nix means that chapter's enemy.
       function chapterWords(text) {
         if (chapter === 3) return text.replace(/Nix'(?!s)/g, language === "nl" ? `${testBossNames.nl}s` : `${testBossNames[language]}'`).replace(/Nix|NIX|نيكس/g, testBossNames[language]);
-        if (chapter !== 2) return text;
-        const enemy = chapterTwoTexts[language].enemy;
+        if (chapter !== 2 && chapter !== 4) return text;
+        const enemy = chapter === 4 ? chapterFourBossNames[language] : chapterTwoTexts[language].enemy;
         // Dutch writes the possessive as "Nix'", which becomes "Threads".
         const dutchOwner = language === "nl" ? `${enemy}s` : `${enemy}'`;
         return text.replace(/Nix'(?!s)/g, dutchOwner).replace(/Nix|NIX|نيكس/g, enemy);
@@ -953,10 +1025,10 @@
 
       function modeText(lang, mode) {
         const [name, description] = shopTexts[lang].modes[mode];
-        if (chapter !== 2) return [name, description];
-        const enemy = chapterTwoTexts[lang].enemy;
+        if (chapter !== 2 && chapter !== 4) return [name, description];
+        const enemy = chapter === 4 ? chapterFourBossNames[lang] : chapterTwoTexts[lang].enemy;
         const reword = text => text.replace(/Nix'/g, lang === "nl" ? `${enemy}s` : `${enemy}'`).replace(/NIX/g, enemy.toUpperCase()).replace(/Nix|نيكس/g, enemy);
-        return [reword(name), reword(mode === "solo" ? chapterTwoSolo[lang] : description)];
+        return [reword(name), reword(mode !== "solo" ? description : chapter === 4 ? chapterFourTexts[lang].solo : chapterTwoSolo[lang])];
       }
 
       function renderShop() {
@@ -1012,11 +1084,11 @@
 
       // Chapter 1's shop opens with a dark soul, chapter 2's with a grave soul. Each lock burns once.
       function shopSoulCount() {
-        return chapter === 3 ? bankSouls() : chapter === 2 ? graveSouls() : darkSouls();
+        return chapter === 4 ? pastrySouls() : chapter === 3 ? bankSouls() : chapter === 2 ? graveSouls() : darkSouls();
       }
 
       function shopBurnedKey() {
-        return chapter === 3 ? "bankLockBurned" : chapter === 2 ? "graveLockBurned" : "lockBurned";
+        return chapter === 4 ? "pastryLockBurned" : chapter === 3 ? "bankLockBurned" : chapter === 2 ? "graveLockBurned" : "lockBurned";
       }
 
       function lockShop() {
@@ -1186,9 +1258,21 @@
         document.getElementById("soul-count").textContent = bankSouls();
       }
 
+      // Chapter 4's reward from Mitch: one pastry soul opens chapter 4's shop.
+      function pastrySouls() {
+        return Number.isInteger(shopData.pastrySouls) && shopData.pastrySouls >= 0 ? shopData.pastrySouls : 0;
+      }
+
+      function awardPastrySoul() {
+        shopData.pastrySouls = pastrySouls() + 1;
+        shopData.language = language;
+        saveShop();
+        document.getElementById("soul-count").textContent = pastrySouls();
+      }
+
       // The shop's locked messages come in one version for each chapter.
       function shopTextKey(base) {
-        return base + (chapter === 3 ? "Bank" : chapter === 2 ? "Grave" : "");
+        return base + (chapter === 4 ? "Pastry" : chapter === 3 ? "Bank" : chapter === 2 ? "Grave" : "");
       }
 
       // Chapter 2's reward. One grave soul opens chapter 3, which is still coming soon.
@@ -1211,6 +1295,27 @@
         if (open) button.removeAttribute("aria-disabled");
         else button.setAttribute("aria-disabled", "true");
         button.textContent = `${text.chapter} 3`;
+      }
+
+      function showChapterFour() {
+        const button = document.getElementById("chapter-four");
+        const open = bankSouls() > 0;
+        button.classList.toggle("locked", !open);
+        if (open) button.removeAttribute("aria-disabled");
+        else button.setAttribute("aria-disabled", "true");
+        button.textContent = `${menuTexts[language].chapter} 4`;
+      }
+
+      function pressChapterFour() {
+        const button = document.getElementById("chapter-four");
+        if (bankSouls() > 0) {
+          openChapter(4);
+          return;
+        }
+        button.classList.remove("denied");
+        void button.offsetWidth;
+        button.classList.add("denied");
+        showNotice(menuTexts[language].chapterFourLocked);
       }
 
       function pressChapterThree() {
@@ -1482,7 +1587,7 @@
           battleControls: "Battle controls", dodgeControls: "Dodge controls", bossHealth: "Nix's HP", up: "Up", down: "Down", left: "Left", right: "Right",
           names: ["POMPAI", "C.ELECTRO", "SKELY"], weapons: ["wooden wand", "star spark", "sword of element"],
           itemNames: ["POMPAI SNACK", "ELECTRO SNACK", "SKELY SNACK", "PISTACHE"],
-          itemEffects: ["Heals Pompai by up to 10 HP, C.Electro by up to 85 HP or Skely by up to 90 HP.", "Heals Pompai by up to 75 HP, C.Electro by up to 10 HP or Skely by up to 80 HP.", "Heals Pompai by up to 75 HP, C.Electro by up to 80 HP or Skely by up to 10 HP.", "Heals any friend by up to 60 HP."],
+          itemEffects: ["Healing depends on friendship.", "Healing depends on friendship.", "Healing depends on friendship.", "Heals any friend by up to 60 HP."],
           attackNames: ["STAR SHOWER", "SIDE SWEEP", "COMET CHASE", "STAR CURTAIN", "SHADOW BLADES", "CROSSING BLADES", "GUNFIRE", "YELLOW SOUL"],
           attackDescriptions: ["Stars fall from above!", "Stars roll along the floor. Jump over them!", "Comets aim at your heart. Keep moving!", "Rows of stars fall with a moving gap!", "Shadow blades fall in shifting columns!", "Blades cross the arena from opposite sides!", "A gun circles the arena and fires toward the center!", "A yellow sword transforms your soul until Nix's bar is empty! Shoot upward at projectiles or Nix. Hold and release for a bigger shot!"],
           fight: "FIGHT", item: "ITEM", defend: "DEFEND", back: "BACK", undo: "UNDO", undoDone: "{name}'s action was undone. Choose another action.", items: "ITEMS", availableItems: "Available items",
@@ -1521,7 +1626,7 @@
           battleControls: "Gevechtsbesturing", dodgeControls: "Ontwijkbesturing", bossHealth: "Nix' HP", up: "Omhoog", down: "Omlaag", left: "Links", right: "Rechts",
           names: ["POMPAI", "C.ELECTRO", "SKELY"], weapons: ["houten toverstaf", "sterrenvonk", "zwaard van het element"],
           itemNames: ["POMPAI-SNACK", "ELECTRO-SNACK", "SKELY-SNACK", "PISTACHE"],
-          itemEffects: ["Geneest Pompai met maximaal 10 HP, C.Electro met maximaal 85 HP of Skely met maximaal 90 HP.", "Geneest Pompai met maximaal 75 HP, C.Electro met maximaal 10 HP of Skely met maximaal 80 HP.", "Geneest Pompai met maximaal 75 HP, C.Electro met maximaal 80 HP of Skely met maximaal 10 HP.", "Geneest een vriend met maximaal 60 HP."],
+          itemEffects: ["Hoeveel het geneest, hangt af van vriendschap.", "Hoeveel het geneest, hangt af van vriendschap.", "Hoeveel het geneest, hangt af van vriendschap.", "Geneest een vriend met maximaal 60 HP."],
           attackNames: ["STERRENREGEN", "ZIJWAARTSE AANVAL", "KOMETENJACHT", "STERRENGORDIJN", "SCHADUWZWAARDEN", "KRUISENDE ZWAARDEN", "VUURLINIE", "GELE ZIEL"],
           attackDescriptions: ["Sterren vallen van boven!", "Sterren rollen over de grond. Spring eroverheen!", "Kometen richten op je hart. Blijf bewegen!", "Rijen sterren vallen met een bewegende opening!", "Schaduwzwaarden vallen in wisselende banen!", "Zwaarden kruisen de arena vanaf beide kanten!", "Een wapen draait om de arena en schiet naar het midden!", "Een geel zwaard verandert je ziel tot Nix' balk leeg is! Schiet omhoog op projectielen of Nix. Houd vast en laat los voor een groter schot!"],
           fight: "VECHT", item: "ITEM", defend: "VERDEDIG", back: "TERUG", undo: "ONGEDAAN MAKEN", undoDone: "De actie van {name} is ongedaan gemaakt. Kies een andere actie.", items: "ITEMS", availableItems: "Beschikbare items",
@@ -1560,7 +1665,7 @@
           battleControls: "أوامر المعركة", dodgeControls: "أزرار المراوغة", bossHealth: "صحة نيكس", up: "أعلى", down: "أسفل", left: "يسار", right: "يمين",
           names: ["بومباي", "C.ELECTRO", "سكيلي"], weapons: ["عصا سحرية خشبية", "شرارة نجمة", "سيف العنصر"],
           itemNames: ["وجبة بومباي", "وجبة إلكترو", "وجبة سكيلي", "فستق"],
-          itemEffects: ["تعيد حتى 10 نقاط صحة لبومباي أو 85 لـ C.Electro أو 90 لسكيلي.", "تعيد حتى 75 نقطة صحة لبومباي أو 10 لـ C.Electro أو 80 لسكيلي.", "تعيد حتى 75 نقطة صحة لبومباي أو 80 لـ C.Electro أو 10 لسكيلي.", "تعيد حتى 60 نقطة صحة لأي صديق."],
+          itemEffects: ["مقدار الشفاء يعتمد على الصداقة.", "مقدار الشفاء يعتمد على الصداقة.", "مقدار الشفاء يعتمد على الصداقة.", "تعيد حتى 60 نقطة صحة لأي صديق."],
           attackNames: ["وابل النجوم", "هجوم جانبي", "مطاردة المذنبات", "ستارة النجوم", "شفرات الظل", "الشفرات المتقاطعة", "إطلاق النار", "الروح الصفراء"],
           attackDescriptions: ["تتساقط النجوم من الأعلى!", "تتدحرج النجوم على الأرض. اقفز فوقها!", "تستهدف المذنبات قلبك. واصل الحركة!", "تتساقط صفوف النجوم وفيها فجوة متحركة!", "تتساقط شفرات الظل في مسارات متغيرة!", "تعبر الشفرات الساحة من الجانبين وتتقاطع!", "يدور مسدس حول الساحة ويطلق النار نحو المركز!", "يحوّل سيف أصفر روحك حتى يفرغ شريط نيكس! أطلق للأعلى على المقذوفات أو نيكس. اضغط مطولاً ثم اترك الزر لطلقة أكبر!"],
           fight: "قاتل", item: "أداة", defend: "دافع", back: "رجوع", undo: "تراجع", undoDone: "تم التراجع عن حركة {name}. اختر حركة أخرى.", items: "الأدوات", availableItems: "الأدوات المتاحة",
@@ -1599,7 +1704,7 @@
         ar: [["قطرات الحبر", "تتجمع قطرات الحبر في الأعلى ثم تسقط. ابتعد!"], ["الأغلفة المرتدة", "ترتد الأغلفة على الأرض. اركض تحتها أو اقفز فوقها!"], ["الطلقة السريعة", "يصوب نيكس على ارتفاعك. ابتعد عن الخط قبل الطلقة!"], ["قنبلة الحبر", "تتناثر قنابل الحبر عند سقوطها!"], ["الظلال الصاعدة", "تنطلق الظلال من الأماكن المحددة!"], ["جدار الظل", "ابق أسفل الجدار العالي، واقفز عبر الفتحة في غيره!"], ["الانفجار المظلم", "تنفجر الكرات المظلمة في كل الاتجاهات!"]]
       };
       function t(key, values = {}) {
-        const text = chapter === 2 && chapterTwoTexts[language][key] || chapter === 3 && chapterThreeTexts[language][key] || chapterWords(translations[language][key]);
+        const text = chapter === 2 && chapterTwoTexts[language][key] || chapter === 3 && chapterThreeTexts[language][key] || chapter === 4 && chapterFourTexts[language][key] || chapterWords(translations[language][key]);
         if (typeof text !== "string") throw new Error(`Missing translation: ${language}.${key}`);
         return text.replace(/\{(\w+)\}/g, (match, name) => {
           if (!(name in values)) throw new Error(`Missing translation value: ${key}.${name}`);
@@ -1671,6 +1776,22 @@
       const taxarImage = new Image();
       taxarImage.src = "taxar.png";
       taxarImage.onerror = () => console.error("Could not load taxar.png");
+      // Chapter 4's third friend.
+      const hanakImage = new Image();
+      hanakImage.src = "hanak.png";
+      hanakImage.onerror = () => console.error("Could not load hanak.png");
+      const mitchImage = new Image();
+      mitchImage.src = "mitch.png";
+      mitchImage.onerror = () => console.error("Could not load mitch.png");
+      const mitchDefendImage = new Image();
+      mitchDefendImage.src = "mitch-defend.png";
+      mitchDefendImage.onerror = () => console.error("Could not load mitch-defend.png");
+      const mitchAttackImage = new Image();
+      mitchAttackImage.src = "mitch-attack.png";
+      mitchAttackImage.onerror = () => console.error("Could not load mitch-attack.png");
+      const mitchItemImage = new Image();
+      mitchItemImage.src = "mitch-item.png";
+      mitchItemImage.onerror = () => console.error("Could not load mitch-item.png");
       const wollyImage = new Image();
       wollyImage.src = "wolly.png";
       wollyImage.onerror = () => console.error("Could not load wolly.png");
@@ -1791,21 +1912,21 @@
         pompaiSnack: {
           name: "POMPAI SNACK",
           quantity: 1,
-          effect: "Heals Pompai by up to 10 HP, C.Electro by up to 85 HP or Skely by up to 90 HP.",
+          effect: "Healing depends on friendship.",
           type: "snack",
           heals: [10, 85, 90]
         },
         electroSnack: {
           name: "ELECTRO SNACK",
           quantity: 1,
-          effect: "Heals Pompai by up to 75 HP, C.Electro by up to 10 HP or Skely by up to 80 HP.",
+          effect: "Healing depends on friendship.",
           type: "snack",
           heals: [75, 10, 80]
         },
         skelySnack: {
           name: "SKELY SNACK",
           quantity: 1,
-          effect: "Heals Pompai by up to 75 HP, C.Electro by up to 80 HP or Skely by up to 10 HP.",
+          effect: "Healing depends on friendship.",
           type: "snack",
           heals: [75, 80, 10]
         },
@@ -1821,9 +1942,9 @@
 
       // Chapter 2's bag: Pompai's snack, Wolly's snack, two pistache and a cave gem.
       const chapterTwoItemTexts = {
-        en: { share: "Oh, you got some stuff! I'll share too!", pompai: "Heals Pompai by up to 10 HP or Wolly by up to 30 HP.", wollyName: "WOLLY SNACK", wolly: "Heals Pompai by up to 30 HP or Wolly by up to 10 HP.", gemName: "CAVE GEM", gem: "Gives 15 MS.", gained: "{item}: +{gain} MS.", full: "MS is already full." },
-        nl: { share: "O, jullie hebben spullen! Ik deel ook!", pompai: "Geneest Pompai met maximaal 10 HP of Wolly met maximaal 30 HP.", wollyName: "WOLLY-SNACK", wolly: "Geneest Pompai met maximaal 30 HP of Wolly met maximaal 10 HP.", gemName: "GROTEDELSTEEN", gem: "Geeft 15 MS.", gained: "{item}: +{gain} MS.", full: "MS is al vol." },
-        ar: { share: "أوه، لديكم أشياء! سأشارك أنا أيضاً!", pompai: "تعيد حتى 10 نقاط صحة لبومباي أو 30 لوولي.", wollyName: "وجبة وولي", wolly: "تعيد حتى 30 نقطة صحة لبومباي أو 10 لوولي.", gemName: "جوهرة الكهف", gem: "تمنح 15 MS.", gained: "{item}: +{gain} MS.", full: "شريط MS ممتلئ." }
+        en: { share: "Oh, you got some stuff! I'll share too!", pompai: "Healing depends on friendship.", wollyName: "WOLLY SNACK", wolly: "Healing depends on friendship.", gemName: "CAVE GEM", gem: "Gives 15 MS.", gained: "{item}: +{gain} MS.", full: "MS is already full." },
+        nl: { share: "O, jullie hebben spullen! Ik deel ook!", pompai: "Hoeveel het geneest, hangt af van vriendschap.", wollyName: "WOLLY-SNACK", wolly: "Hoeveel het geneest, hangt af van vriendschap.", gemName: "GROTEDELSTEEN", gem: "Geeft 15 MS.", gained: "{item}: +{gain} MS.", full: "MS is al vol." },
+        ar: { share: "أوه، لديكم أشياء! سأشارك أنا أيضاً!", pompai: "مقدار الشفاء يعتمد على الصداقة.", wollyName: "وجبة وولي", wolly: "مقدار الشفاء يعتمد على الصداقة.", gemName: "جوهرة الكهف", gem: "تمنح 15 MS.", gained: "{item}: +{gain} MS.", full: "شريط MS ممتلئ." }
       };
 
       function packChapterTwoBag() {
@@ -1836,6 +1957,24 @@
         inventory.wollySnack = { name: text.wollyName, quantity: 1, effect: text.wolly, type: "snack", heals: [30, 10] };
         inventory.pistache = pistache;
         inventory.caveGem = { name: text.gemName, quantity: 1, effect: text.gem, type: "ms", amount: 15 };
+      }
+
+      // Chapter 4's bag: a snack named after each friend, and sweet bread.
+      const chapterFourItemTexts = {
+        en: { pompai: "Healing depends on friendship.", wolly: "Healing depends on friendship.", mitchName: "MITCH SNACK", mitch: "Healing depends on friendship.", breadName: "SWEET BREAD", bread: "Heals any friend by up to 70 HP." },
+        nl: { pompai: "Hoeveel het geneest, hangt af van vriendschap.", wolly: "Hoeveel het geneest, hangt af van vriendschap.", mitchName: "MITCH-SNACK", mitch: "Hoeveel het geneest, hangt af van vriendschap.", breadName: "ZOET BROOD", bread: "Geneest een vriend met maximaal 70 HP." },
+        ar: { pompai: "مقدار الشفاء يعتمد على الصداقة.", wolly: "مقدار الشفاء يعتمد على الصداقة.", mitchName: "وجبة ميتش", mitch: "مقدار الشفاء يعتمد على الصداقة.", breadName: "الخبز الحلو", bread: "تعيد حتى 70 نقطة صحة لأي صديق." }
+      };
+
+      function packChapterFourBag() {
+        const text = chapterFourItemTexts[language];
+        delete inventory.electroSnack;
+        delete inventory.skelySnack;
+        delete inventory.pistache;
+        Object.assign(inventory.pompaiSnack, { quantity: 1, effect: text.pompai, heals: [10, 30, 30] });
+        inventory.wollySnack = { name: chapterTwoItemTexts[language].wollyName, quantity: 1, effect: text.wolly, type: "snack", heals: [30, 10, 65] };
+        inventory.mitchSnack = { name: text.mitchName, quantity: 1, effect: text.mitch, type: "snack", heals: [40, 65, 10] };
+        inventory.sweetBread = { name: text.breadName, quantity: 1, effect: text.bread, type: "snack", heals: [70, 70, 70] };
       }
 
       // A talk box for Wolly during the fight.
@@ -1946,8 +2085,299 @@
       let ending = "";
 
       // Chapter 2 has the green soul where chapter 1 has the yellow one.
+      // Chapter 4 has the hot pink soul where chapter 1 has the yellow one: hold, then let go for a super jump.
+      const superJumpSpeed = 11.5;
+      // A super jump floats down slowly, long enough to stay above the giant fork.
+      const superFallGravity = .028;
+      let superJumping = false;
+      let forkTurn = false;
+      // The fork comes in a very tall box, about three hearts wide.
+      const forkBoxWidth = 80;
+      const forkBoxTop = 15;
+      const forkBoxHeight = 405;
+      // After a short warning it comes up from under the box. Heights are from the bottom of the box.
+      const forkWait = 1500;
+      const forkLow = -60;
+      const forkHigh = 340;
+      const forkSpeed = 55;
+      const forkTurnTime = 9500;
+      // There is no floor to stand on, only ledges, left then right. The heart starts on the first.
+      // They are so far apart that it takes a strong super jump to reach the next one.
+      const forkPlatforms = [
+        { up: 30, side: 0 }, { up: 200, side: 1 }, { up: 362, side: 0 }
+      ];
+      const forkPlatformWidth = 36;
+      const forkTexts = {
+        en: { name: "GIANT FORK", jump: "JUMP", description: "Your soul turns hot pink! There is no floor! Climb the ledges before the fork gets you. Only a super jump is high enough: hold Space, L1, L2, R1, R2 or JUMP, then let go!" },
+        nl: { name: "REUZENVORK", jump: "SPRING", description: "Je ziel wordt felroze! Er is geen vloer! Klim op de richels voordat de vork je pakt. Alleen een supersprong is hoog genoeg: houd spatie, L1, L2, R1, R2 of SPRING vast en laat los!" },
+        ar: { name: "الشوكة العملاقة", jump: "اقفز", description: "تصبح روحك وردية فاقعة! لا توجد أرضية! تسلق الحواف قبل أن تمسكك الشوكة. القفزة الخارقة وحدها عالية بما يكفي: اضغط مطولاً على المسافة أو L1 أو L2 أو R1 أو R2 أو زر القفز ثم اترك!" }
+      };
+
+      function pinkSoulActive() {
+        return chapter === 4 && round >= enemyAttacks.length;
+      }
+
+      // The pink soul's attacks take turns from round 8: the fork first, then pot towers, then plates.
+      function pinkPick() {
+        return (round - enemyAttacks.length) % 3;
+      }
+
+      const pinkAttackTimes = [forkTurnTime, 9000, 8000];
+      // Time between pots, and between pan flips.
+      const pinkAttackIntervals = [1000, 3000, 2300];
+      // The pan flip: food lies on the floor of the box until the pan throws it all in the air.
+      const foodSize = 18;
+      const foodGravity = .2;
+      // It comes down a little faster than it goes up.
+      const foodFallGravity = .26;
+      // Throws the heart about 75 high, while the food goes about 180 to 240.
+      const panFlingSpeed = 6.5;
+      const foodSlots = 8;
+
+      // Six places out of eight, so there is always somewhere to stand.
+      function foodSlotX(slot) {
+        return arena.x + (slot + .5) * arena.w / foodSlots;
+      }
+
+      function layFood() {
+        // The two middle places stay empty, where the heart starts.
+        [0, 1, 2, 5, 6, 7].forEach((slot, index) => bullets.push({
+          x: foodSlotX(slot), y: arena.y + arena.h - foodSize / 2, vx: 0, vy: 0,
+          w: foodSize, h: foodSize, pink: true, kind: "food", flavor: index % 3
+        }));
+      }
+
+      // Everything flies up and comes down in a new place. One piece comes down where the heart is now.
+      // The heart is thrown up too, but not as high as the food, and floats down slowly like after a super jump.
+      function flipFood() {
+        heart.vy = -panFlingSpeed;
+        superJumping = true;
+        const free = Array.from({ length: foodSlots }, (unused, slot) => slot);
+        const foods = bullets.filter(food => food.kind === "food");
+        const aimed = Math.floor(Math.random() * foods.length);
+        foods.forEach((food, index) => {
+          const slot = free.splice(Math.floor(Math.random() * free.length), 1)[0];
+          const jitter = (Math.random() - .5) * 28;
+          const wanted = index === aimed ? heart.x : foodSlotX(slot) + jitter;
+          const target = Math.max(arena.x + food.w / 2, Math.min(arena.x + arena.w - food.w / 2, wanted));
+          food.vy = -(8.5 + Math.random() * 1.3);
+          // Time to go up and come back down to the floor from where it lies now.
+          const up = -food.vy / foodGravity;
+          const airTime = up + Math.sqrt(food.vy * food.vy / foodGravity / foodFallGravity);
+          food.vx = (target - food.x) / airTime;
+        });
+      }
+
+      function moveFood(food) {
+        const floor = arena.y + arena.h - food.h / 2;
+        if (food.y >= floor && food.vy >= 0) {
+          food.y = floor;
+          food.vx = 0;
+          food.vy = 0;
+        }
+      }
+
+      // 0 to 1 while the pan is flipping, otherwise null.
+      function panFlipProgress() {
+        const flipTime = 450;
+        return attackWave > 0 && spawnClock < flipTime ? spawnClock / flipTime : null;
+      }
+
+      function panTurn() {
+        return phase === "dodge" && pinkSoulActive() && pinkPick() === 2;
+      }
+
+      // A big frying pan under the box.
+      function drawPan() {
+        const progress = panFlipProgress();
+        const lift = progress === null ? 0 : Math.sin(Math.PI * progress);
+        // Just before a flip the pan trembles.
+        const shake = progress === null && spawnClock > pinkAttackIntervals[2] - 400 ? Math.sin(elapsed / 25) * 3 : 0;
+        ctx.save();
+        ctx.translate(480 + shake, 414 - lift * 14);
+        ctx.rotate(-lift * .1);
+        rect(arena.w / 2 + 10, -5, 120, 13, "#7a3454");
+        rect(arena.w / 2 + 100, -7, 40, 17, "#ff7fbf");
+        rect(-arena.w / 2 - 22, -11, arena.w + 44, 12, "#5a5f6e");
+        rect(-arena.w / 2 - 10, 1, arena.w + 20, 11, "#33363f");
+        rect(-arena.w / 2 - 22, -11, arena.w + 44, 3, "#aab1c4");
+        ctx.restore();
+      }
+
+      // The box jumps and tips as the pan throws it.
+      function drawFlippedArena() {
+        const progress = panFlipProgress();
+        const lift = progress === null ? 0 : Math.sin(Math.PI * progress);
+        drawPan();
+        ctx.save();
+        const centerX = arena.x + arena.w / 2;
+        const centerY = arena.y + arena.h / 2;
+        ctx.translate(centerX, centerY - lift * 24);
+        ctx.rotate(-lift * .12);
+        ctx.translate(-centerX, -centerY);
+        drawArena();
+        ctx.restore();
+      }
+      const pinkAttackTexts = {
+        en: [["POT TOWERS", "Tall stacks of pots slide along the floor. Only a super jump gets over them!"], ["PAN FLIP", "The pan flings you and the food! You float down slowly, so steer around it."]],
+        nl: [["PANNENTORENS", "Hoge stapels pannen schuiven over de vloer. Alleen een supersprong komt eroverheen!"], ["PANNENKOEKENWORP", "De pan slingert jou en het eten omhoog! Je zweeft langzaam omlaag, dus stuur eromheen."]],
+        ar: [["أبراج القدور", "تنزلق أكوام عالية من القدور على الأرض. القفزة الخارقة وحدها تتجاوزها!"], ["قلبة المقلاة", "المقلاة تقذفك أنت والطعام! تهبط ببطء، فوجّه نفسك حوله."]]
+      };
+      const pinkGuideTexts = {
+        en: {
+          pink: ["SOUL GUIDE: PINK SOUL", "Your soul turned hot pink! Hold Space, L1, L2, R1, R2 or JUMP to charge, then let go for a super jump. You float down slowly, so steer left and right. Up or W is still a small jump. First, try a super jump. Then climb the ledges away from the giant fork!"],
+          done: ["NOW YOU KNOW", "In the real fight the pink soul comes in round 8: first the giant fork, then pot towers, then the pan flip. Time for the actual fight!"]
+        },
+        nl: {
+          pink: ["ZIELENGIDS: ROZE ZIEL", "Je ziel is felroze geworden! Houd spatie, L1, L2, R1, R2 of SPRING vast om op te laden en laat los voor een supersprong. Je zweeft langzaam omlaag, dus stuur naar links en rechts. Omhoog of W is nog steeds een kleine sprong. Probeer eerst een supersprong. Klim daarna op de richels, weg van de reuzenvork!"],
+          done: ["NU WEET JE HET", "In het echte gevecht komt de roze ziel in ronde 8: eerst de reuzenvork, dan pannentorens, dan de pannenkoekenworp. Tijd voor het echte gevecht!"]
+        },
+        ar: {
+          pink: ["دليل الروح: الروح الوردية", "أصبحت روحك وردية فاقعة! اضغط مطولاً على المسافة أو L1 أو L2 أو R1 أو R2 أو زر القفز ثم اترك لقفزة خارقة. تهبط ببطء، فوجّه نفسك يميناً ويساراً. الأعلى أو W ما زال قفزة صغيرة. جرّب أولاً قفزة خارقة، ثم تسلق الحواف بعيداً عن الشوكة العملاقة!"],
+          done: ["الآن عرفت", "في المعركة الحقيقية تأتي الروح الوردية في الجولة 8: أولاً الشوكة العملاقة، ثم أبراج القدور، ثم قلبة المقلاة. حان وقت المعركة الحقيقية!"]
+        }
+      };
+
+      function turnDuration() {
+        return pinkSoulActive() ? pinkAttackTimes[pinkPick()] : 6000;
+      }
+
+      // Pots and plates come from one side. They are rectangles, so their size is also what hurts.
+      function spawnPinkWave() {
+        if (pinkPick() === 2) {
+          flipFood();
+          playEffect(slashSound, volumes.sound);
+          return;
+        }
+        const fromLeft = Math.floor((round - enemyAttacks.length) / 3) % 2 === 0;
+        const w = 28;
+        const h = 192;
+        const speed = 2.1;
+        bullets.push({
+          x: fromLeft ? arena.x - w / 2 : arena.x + arena.w + w / 2,
+          y: arena.y + arena.h - h / 2,
+          vx: fromLeft ? speed : -speed,
+          vy: 0,
+          w, h, pink: true, kind: "pots"
+        });
+      }
+
+      function drawPinkThing(bullet) {
+        const left = bullet.x - bullet.w / 2;
+        const top = bullet.y - bullet.h / 2;
+        if (bullet.kind === "pots") {
+          // Eight pots stacked, pink and yellow in turn.
+          for (let pot = 0; pot < 8; pot++) {
+            const y = top + pot * 24;
+            rect(left + 2, y + 5, bullet.w - 4, 19, pot % 2 ? "#ffe45c" : "#ff7fbf");
+            rect(left, y + 2, bullet.w, 5, "#fff1e8");
+          }
+          return;
+        }
+        if (bullet.flavor === 0) {
+          // A fried egg.
+          rect(left, top + 4, bullet.w, 12, "#fff8ee");
+          rect(left + 3, top + 1, bullet.w - 6, 17, "#fff8ee");
+          rect(left + 5, top + 5, 8, 8, "#ffcc33");
+        } else if (bullet.flavor === 1) {
+          // A pink dumpling.
+          rect(left + 2, top + 3, bullet.w - 4, 15, "#ff7fbf");
+          rect(left, top + 8, bullet.w, 8, "#ff7fbf");
+          rect(left + 6, top, 6, 4, "#ffd0e4");
+        } else {
+          // A yellow pepper.
+          rect(left + 2, top + 4, bullet.w - 4, 14, "#ffe45c");
+          rect(left + 7, top, 4, 5, "#5f8a55");
+          rect(left + 5, top + 7, 3, 7, "#fff7bd");
+        }
+      }
+
+      // How high the fork's points are right now.
+      function forkHeight() {
+        // In the soul guide the fork waits until a super jump has been tried.
+        if (soulLesson) return forkLow;
+        return Math.min(forkHigh, forkLow + forkSpeed * Math.max(0, elapsed - forkWait) / 1000);
+      }
+
+      function platformPlace(platform) {
+        return { x: arena.x + platform.side * (arena.w - forkPlatformWidth), y: arena.y + arena.h - platform.up };
+      }
+
+      // Where the heart's middle is when it stands on a ledge under it, or null.
+      function ledgeUnder(fromY, toY) {
+        if (!forkTurn) return null;
+        for (const platform of forkPlatforms) {
+          const { x, y } = platformPlace(platform);
+          const standing = y - 11;
+          if (heart.x >= x - 6 && heart.x <= x + forkPlatformWidth + 6 &&
+              fromY <= standing + .01 && toY >= standing - .01) return standing;
+        }
+        return null;
+      }
+
+      function heartGrounded() {
+        return heart.y >= arena.y + arena.h - 14 || (heart.vy === 0 && ledgeUnder(heart.y, heart.y) !== null);
+      }
+
+      function updateFork() {
+        const fell = heart.y >= arena.y + arena.h - 14;
+        if (heart.invulnerable > 0 || (!fell && heart.y + 11 <= arena.y + arena.h - forkHeight())) return;
+        const living = party.filter(member => member.hp > 0);
+        if (!living.length) return;
+        const target = living[nextIncomingTarget % living.length];
+        const damage = incomingDamage(target);
+        target.hp = Math.max(0, target.hp - damage);
+        nextIncomingTarget++;
+        heart.invulnerable = 750;
+        // The prick throws the heart high up, so there is a chance to land on a ledge again.
+        heart.vy = -superJumpSpeed;
+        superJumping = true;
+        status.textContent = target.defending
+          ? t("defendedHit", { name: target.name, damage })
+          : t("hit", { name: target.name, damage });
+        checkForLoss();
+      }
+
+      function drawPlatforms() {
+        for (const platform of forkPlatforms) {
+          const { x, y } = platformPlace(platform);
+          rect(x, y, forkPlatformWidth, 6, "#ffe45c");
+          rect(x, y + 4, forkPlatformWidth, 2, "#b99b2c");
+        }
+      }
+
+      // As wide as the box: four points with gaps too narrow for the heart.
+      function drawFork() {
+        const tip = arena.y + arena.h - forkHeight();
+        const gap = 8;
+        const wide = (arena.w - gap * 3) / 4;
+        for (let point = 0; point < 4; point++) {
+          const left = arena.x + point * (wide + gap);
+          ctx.fillStyle = "#c9ced8";
+          ctx.beginPath();
+          ctx.moveTo(left, tip + 24);
+          ctx.lineTo(left + wide / 2, tip);
+          ctx.lineTo(left + wide, tip + 24);
+          ctx.lineTo(left + wide, tip + 80);
+          ctx.lineTo(left, tip + 80);
+          ctx.closePath();
+          ctx.fill();
+          rect(left + 3, tip + 24, 3, 50, "#f3f5fa");
+        }
+        rect(arena.x, tip + 80, arena.w, 26, "#c9ced8");
+        rect(arena.x, tip + 100, arena.w, 6, "#8b93a3");
+        rect(arena.x + arena.w / 2 - 12, tip + 106, 24, 200, "#8b93a3");
+        // A small blinking warning during the pause before it moves.
+        if (!soulLesson && elapsed < forkWait && Math.floor(elapsed / 200) % 2 === 0) {
+          const x = arena.x + arena.w / 2;
+          const y = arena.y + arena.h - 22;
+          rect(x - 2, y - 12, 5, 12, "#ffdf4d");
+          rect(x - 2, y + 3, 5, 5, "#ffdf4d");
+        }
+      }
+
       function yellowSoulActive() {
-        return chapter !== 2 && round >= enemyAttacks.length && breakBarRemaining > 0;
+        return chapter !== 2 && chapter !== 4 && round >= enemyAttacks.length && breakBarRemaining > 0;
       }
 
       function yellowSoulVisible() {
@@ -1980,6 +2410,11 @@
           const [name, description] = threadAttacks[language][attackPick];
           return { name, description, interval: threadAttacks.intervals[attackPick], color: "#000000" };
         }
+        if (pinkSoulActive() && !forkTurn) {
+          const [name, description] = pinkAttackTexts[language][pinkPick() - 1];
+          return { name, description, interval: pinkAttackIntervals[pinkPick()], color: "#000000" };
+        }
+        if (forkTurn) return { name: forkTexts[language].name, description: forkTexts[language].description, interval: 1000, color: "#000000" };
         if (scytheTurn) return { name: t("scytheName"), description: t("scytheDescription"), interval: 1000, color: "#000000" };
         if (slowShotTurn) {
           return {
@@ -2345,7 +2780,7 @@
 
       // Pompai (the first friend) casts a spell, the other two slash.
       function playAttackSound(actor) {
-        playEffect(actor === 0 ? spellSound : chapter === 2 && actor === 1 ? clawSound : slashSound, volumes.sound);
+        playEffect(actor === 0 ? spellSound : wollyInTeam() && actor === 1 ? clawSound : slashSound, volumes.sound);
       }
 
       function previewSound(id) {
@@ -2402,7 +2837,7 @@
         }
       }
 
-      // ---- Chapter 2's song: the same tempo, chords and tune, played by deeper instruments. ----
+      // ---- The deep song, played in chapter 3 (the "ChapterTwo" names are from when it was chapter 2's): chapter 1's chords and tune on deeper instruments. ----
       // Measured with an offline render: its loop is about 20% louder than chapter 1's, so it is turned down to match.
       const chapterTwoSongLevel = .82;
 
@@ -2475,10 +2910,12 @@
       // The song itself is a little faster than chapter 1's 160 beats a minute: 176. The build-up and laugh keep their length.
       const chapterTwoTick = 60 / 176 / 2;
 
-      // How long a step lasts: chapter 2's song speeds up once the laugh is over.
+      // How long a step lasts: the deep song (chapter 3) speeds up once the laugh is over.
       function songStepLength(step) {
-        if (chapter === 3) return chapterThreeTick;
-        return chapter === 2 && step >= chapterTwoIntroSteps ? chapterTwoTick : songStep;
+        if (chapter === 2) return chapterThreeTick;
+        // Chapter 4 swings a little: each pair of steps is a long one and then a short one.
+        if (chapter === 4) return chapterFourTick * (step % 2 ? .9 : 1.1);
+        return chapter === 3 && step >= chapterTwoIntroSteps ? chapterTwoTick : songStep;
       }
 
       // The build-up is chapter 1's opening, the climbing piano warning, played a little faster and twice over,
@@ -2585,7 +3022,7 @@
         if (index === songChords.length - 1 && beat >= 4) deepDrum(context, output, time, .25 + (beat - 4) * .08, 90 + beat * 10);
       }
 
-      // ---- Chapter 3's song: a remix of chapter 2's song. ----
+      // ---- The remix of the deep song, played in chapter 2 (the "ChapterThree" names are from when it was chapter 3's). ----
       // The same chords and tune, but a whole step higher, faster, with a dance beat, a plucked synth lead,
       // a bubbling piano arpeggio, a bass that plays on the off-beats and clinking coins.
       const chapterThreeSongLevel = 2.4;
@@ -2657,6 +3094,147 @@
         if (index === songChords.length - 1 && beat >= 4) noiseHit(context, output, time, .1, .1 + (beat - 4) * .05, 1800);
       }
 
+      // ---- Chapter 4's song: a boss fight kitchen remix of the coin remix that chapter 2 plays. ----
+      // The same chords, tune and key, with a marimba lead, pots and pans, bubbles and an oven timer,
+      // on top of a distorted guitar, a galloping bass, dark strings, big drums and a gong.
+      // Measured with an offline render: this makes it a little louder than the other songs.
+      const chapterFourSongLevel = 1.15;
+      const chapterFourTick = 60 / 184 / 2;
+      const chapterFourBuildSteps = 16;
+
+      // A wooden bar being hit: a round tone and a very short, high knock on top.
+      function marimbaNote(context, output, note, time, volume) {
+        [[1, volume, .35], [4, volume * .35, .07]].forEach(([multiple, loudness, length]) => {
+          const tone = context.createOscillator();
+          const gain = context.createGain();
+          tone.type = "sine";
+          tone.frequency.value = noteFrequency(note) * multiple;
+          gain.gain.setValueAtTime(0, time);
+          gain.gain.linearRampToValueAtTime(loudness, time + .005);
+          gain.gain.exponentialRampToValueAtTime(.001, time + length);
+          tone.connect(gain).connect(output);
+          tone.start(time);
+          tone.stop(time + length);
+        });
+      }
+
+      // A spoon on a pot: a few tones that do not quite fit together.
+      function potClang(context, output, time, volume, pitch) {
+        [1, 1.48, 2.31].forEach((multiple, index) => {
+          const tone = context.createOscillator();
+          const gain = context.createGain();
+          tone.type = "triangle";
+          tone.frequency.value = pitch * multiple;
+          gain.gain.setValueAtTime(volume / (index + 1), time);
+          gain.gain.exponentialRampToValueAtTime(.001, time + .16);
+          tone.connect(gain).connect(output);
+          tone.start(time);
+          tone.stop(time + .17);
+        });
+      }
+
+      // A bubble in the soup: a short tone that slides up.
+      function bubblePop(context, output, time, volume, pitch) {
+        const tone = context.createOscillator();
+        const gain = context.createGain();
+        tone.type = "sine";
+        tone.frequency.setValueAtTime(pitch, time);
+        tone.frequency.exponentialRampToValueAtTime(pitch * 2.4, time + .08);
+        gain.gain.setValueAtTime(volume, time);
+        gain.gain.exponentialRampToValueAtTime(.001, time + .1);
+        tone.connect(gain).connect(output);
+        tone.start(time);
+        tone.stop(time + .11);
+      }
+
+      // The oven timer: a bright bell that rings on.
+      function timerDing(context, output, time, volume) {
+        [2093, 4186].forEach((frequency, index) => {
+          const tone = context.createOscillator();
+          const gain = context.createGain();
+          tone.type = "sine";
+          tone.frequency.value = frequency;
+          gain.gain.setValueAtTime(volume / (index * 2 + 1), time);
+          gain.gain.exponentialRampToValueAtTime(.001, time + .9);
+          tone.connect(gain).connect(output);
+          tone.start(time);
+          tone.stop(time + .9);
+        });
+      }
+
+      function playChapterFourStep(context, output, guitar, step, time) {
+        const tick = chapterFourTick;
+        const shift = chapterThreeShift;
+        if (step < chapterFourBuildSteps) {
+          // The build-up: the oven timer ticks over war drums and a growling guitar while the notes climb,
+          // then pans crash faster and faster until the timer dings.
+          const chord = songChords[step < 8 ? 0 : 3];
+          const progress = step / chapterFourBuildSteps;
+          potClang(context, output, time, .05 + .07 * progress, step % 2 ? 1500 : 2000);
+          marimbaNote(context, output, chord[step % 3] + shift + (step >= 8 ? 12 : 0), time, .1 + .14 * progress);
+          if (step < 8 ? step % 4 === 0 : true) deepDrum(context, output, time, .35 + .4 * progress, 60 + 80 * progress, .25);
+          if (step % 8 === 0) {
+            guitarNote(context, guitar, chord[0] - 24 + shift, time, tick * 8, .45);
+            gongHit(context, output, time, .16);
+          }
+          if (step >= 8) {
+            bubblePop(context, output, time + tick / 2, .05 + .08 * progress, 250 + step * 30);
+            noiseHit(context, output, time, .09, .08 + .18 * progress, 1800);
+          }
+          if (step === chapterFourBuildSteps - 1) {
+            timerDing(context, output, time, .18);
+            kickDrum(context, output, time, .7);
+          }
+          return;
+        }
+        const songPosition = step - chapterFourBuildSteps;
+        const beat = songPosition % stepsPerBar;
+        const index = Math.floor(songPosition / stepsPerBar) % songChords.length;
+        const chord = songChords[index];
+        const melody = songMelody[index][beat];
+        const root = chord[0] - 24 + shift;
+        // The tune: marimba, doubled by a sharp synth and a distorted guitar an octave down.
+        if (melody) {
+          marimbaNote(context, output, melody + shift, time, .24);
+          sawNote(context, output, melody + shift, time, tick * 1.6, .045, 2600, .004);
+          guitarNote(context, guitar, melody - 12 + shift, time, tick * 1.8, .3);
+        }
+        // Heavy guitar chords on the big beats.
+        if (beat === 0 || beat === 3 || beat === 6) {
+          guitarNote(context, guitar, root + 12, time, tick * 2, .45);
+          guitarNote(context, guitar, root + 19, time, tick * 2, .25);
+        }
+        // A galloping bass on every step, jumping an octave at the end of each half.
+        sawNote(context, output, root + (beat % 4 === 3 ? 12 : 0), time, tick * .9, .16, 360, .005);
+        // Dark strings that hold each chord for the bar, and sharp piano stabs on the off-beats.
+        if (beat === 0) {
+          chord.forEach(note => [-9, 9].forEach(detune =>
+            sawNote(context, output, note + shift, time, tick * stepsPerBar, .024, 900, .15, detune)));
+        }
+        if (beat % 2) chord.forEach(note => pianoNote(context, output, note + shift, time, tick * .7, .03));
+        // Drums: a driving kick, a low drum, a pan and snare on 3 and 7, and a whisk on the off-beats.
+        if (beat === 0 || beat === 3 || beat === 4) kickDrum(context, output, time, .65);
+        if (beat === 0) deepDrum(context, output, time, .55, 85);
+        if (beat === 2 || beat === 6) {
+          potClang(context, output, time, .14, beat === 2 ? 620 : 830);
+          noiseHit(context, output, time, .16, .28, 1200);
+        }
+        if (beat % 2) noiseHit(context, output, time, .05, .08, 7000);
+        // The soup boils at the end of each half bar.
+        if (beat === 3 || beat === 7) bubblePop(context, output, time, .07, (index % 2 ? 420 : 320) + beat * 20);
+        // A gong, a crash and the timer open every fourth bar.
+        if (beat === 0 && index % 4 === 0) {
+          gongHit(context, output, time, .2);
+          noiseHit(context, output, time, 1.2, .16, 5000);
+          timerDing(context, output, time, .09);
+        }
+        // The last bar rolls up the drums and pots into the start of the loop.
+        if (index === songChords.length - 1 && beat >= 4) {
+          deepDrum(context, output, time, .3 + (beat - 4) * .1, 90 + beat * 10, .25);
+          potClang(context, output, time, .12, 500 + (beat - 4) * 180);
+        }
+      }
+
       function stopSong() {
         if (!song) return;
         // Disconnecting also silences the notes that were already planned.
@@ -2666,7 +3244,7 @@
 
       // Called every frame: starts or stops the song and plans the next few notes.
       function updateSong() {
-        // The song waits until the talk before the fight is over. Chapter 2's song is the boss fight song,
+        // The song waits until the talk before the fight is over. Chapter 2's music is for the boss fight,
         // so it also waits until the soul guide has finished and the real fight begins.
         const wanted = musicEnabled && !introTalking && !(chapter === 2 && training) && ["menu", "timing", "impact", "dodge"].includes(phase);
         if (!wanted) {
@@ -2676,7 +3254,7 @@
         if (!getAudio()) return;
         if (!song) {
           const output = audio.createGain();
-          output.gain.value = .45 * volumes.music / 100 * (chapter === 2 ? chapterTwoSongLevel : chapter === 3 ? chapterThreeSongLevel : 1);
+          output.gain.value = .45 * volumes.music / 100 * (chapter === 2 ? chapterThreeSongLevel : chapter === 3 ? chapterTwoSongLevel : chapter === 4 ? chapterFourSongLevel : 1);
           const limiter = audio.createDynamicsCompressor();
           output.connect(limiter).connect(audio.destination);
           guitarDrive = createGuitarAmp(audio, output);
@@ -2685,8 +3263,9 @@
         // After a pause, carry on from now instead of playing the missed notes all at once.
         if (song.time < audio.currentTime) song.time = audio.currentTime + .05;
         while (song.time < audio.currentTime + .3) {
-          if (chapter === 3) playChapterThreeStep(audio, song.output, song.step, song.time);
-          else (chapter === 2 ? playChapterTwoStep : playSongStep)(audio, song.output, guitarDrive, song.step, song.time);
+          if (chapter === 2) playChapterThreeStep(audio, song.output, song.step, song.time);
+          else if (chapter === 4) playChapterFourStep(audio, song.output, guitarDrive, song.step, song.time);
+          else (chapter === 3 ? playChapterTwoStep : playSongStep)(audio, song.output, guitarDrive, song.step, song.time);
           song.time += songStepLength(song.step);
           song.step++;
         }
@@ -2722,7 +3301,7 @@
       // Every word on the main menu, the chapters screen and the settings.
       const menuTexts = {
         en: {
-          souls: "DARK SOULS", graveSouls: "GRAVE SOULS", bankSouls: "BANK SOULS", shopLockedBank: "The shop is locked. Beat Taxar once to get a bank soul.", shopLabelBank: "Shop, locked, needs 1 bank soul", gotBankSoul: "You got a BANK SOUL! The chapter 3 shop is unlocked.", comingSoon: "COMING SOON", chapterThreeLocked: "Chapter 3 is locked. Beat Thread once to get a grave soul.", gotGraveSoul: "You got a GRAVE SOUL! Chapter 3 is unlocked.", start: "START", tutorial: "TUTORIAL", soulGuide: "SOUL GUIDE", on: "ON", off: "OFF", chapters: "CHAPTERS", shop: "SHOP", chapter: "CHAPTER", back: "BACK",
+          souls: "DARK SOULS", graveSouls: "GRAVE SOULS", bankSouls: "BANK SOULS", shopLockedBank: "The shop is locked. Beat Taxar once to get a bank soul.", shopLabelBank: "Shop, locked, needs 1 bank soul", pastrySouls: "PASTRY SOULS", shopLockedPastry: "The shop is locked. Beat Hanak once to get a pastry soul.", shopLabelPastry: "Shop, locked, needs 1 pastry soul", gotPastrySoul: "Mitch gave you a PASTRY SOUL! The chapter 4 shop is unlocked.", gotBankSoul: "You got a BANK SOUL! Chapter 4 and the chapter 3 shop are unlocked.", chapterFourLocked: "Chapter 4 is locked. Beat Taxar once to get a bank soul.", comingSoon: "COMING SOON", chapterThreeLocked: "Chapter 3 is locked. Beat Thread once to get a grave soul.", gotGraveSoul: "You got a GRAVE SOUL! Chapter 3 is unlocked.", start: "START", tutorial: "TUTORIAL", soulGuide: "SOUL GUIDE", on: "ON", off: "OFF", chapters: "CHAPTERS", shop: "SHOP", chapter: "CHAPTER", back: "BACK",
           newFile: "NEW FILE", erase: "PRESS AGAIN TO ERASE EVERYTHING", settings: "SETTINGS/MUSIC", chaptersLabel: "Chapters, locked, needs 1 dark soul", shopLabel: "Shop, locked, needs 1 dark soul", shopLabelGrave: "Shop, locked, needs 1 grave soul",
           shopLocked: "The shop is locked. Beat Nix once to get a dark soul.", shopLockedGrave: "The shop is locked. Beat Thread once to get a grave soul.", chaptersLocked: "Chapters are locked. Beat Nix once to get a dark soul.",
           help: "Press a button below, then the new key or controller button. Esc cancels. The left stick always moves.",
@@ -2731,7 +3310,7 @@
           actions: { up: "Up / jump", down: "Down", left: "Left", right: "Right", action: "Strike / red jump / shoot", confirm: "Confirm / strike", jump: "Jump", shoot: "Shoot (yellow soul)", back: "Back / undo", fight: "Fight / choice 1", item: "Item / choice 2", defend: "Defend / choice 3", choice4: "Choice 4", choice5: "Choice 5" }
         },
         nl: {
-          souls: "DONKERE ZIELEN", graveSouls: "GRAFZIELEN", bankSouls: "BANKZIELEN", shopLockedBank: "De winkel zit op slot. Versla Taxar één keer om een bankziel te krijgen.", shopLabelBank: "Winkel, op slot, 1 bankziel nodig", gotBankSoul: "Je kreeg een BANKZIEL! De winkel van hoofdstuk 3 is ontgrendeld.", comingSoon: "BINNENKORT", chapterThreeLocked: "Hoofdstuk 3 zit op slot. Versla Thread één keer om een grafziel te krijgen.", gotGraveSoul: "Je kreeg een GRAFZIEL! Hoofdstuk 3 is ontgrendeld.", start: "START", tutorial: "UITLEG", soulGuide: "ZIELENGIDS", on: "AAN", off: "UIT", chapters: "HOOFDSTUKKEN", shop: "WINKEL", chapter: "HOOFDSTUK", back: "TERUG",
+          souls: "DONKERE ZIELEN", graveSouls: "GRAFZIELEN", bankSouls: "BANKZIELEN", shopLockedBank: "De winkel zit op slot. Versla Taxar één keer om een bankziel te krijgen.", shopLabelBank: "Winkel, op slot, 1 bankziel nodig", pastrySouls: "GEBAKZIELEN", shopLockedPastry: "De winkel zit op slot. Versla Hanak één keer om een gebakziel te krijgen.", shopLabelPastry: "Winkel, op slot, 1 gebakziel nodig", gotPastrySoul: "Mitch gaf je een GEBAKZIEL! De winkel van hoofdstuk 4 is ontgrendeld.", gotBankSoul: "Je kreeg een BANKZIEL! Hoofdstuk 4 en de winkel van hoofdstuk 3 zijn ontgrendeld.", chapterFourLocked: "Hoofdstuk 4 zit op slot. Versla Taxar één keer om een bankziel te krijgen.", comingSoon: "BINNENKORT", chapterThreeLocked: "Hoofdstuk 3 zit op slot. Versla Thread één keer om een grafziel te krijgen.", gotGraveSoul: "Je kreeg een GRAFZIEL! Hoofdstuk 3 is ontgrendeld.", start: "START", tutorial: "UITLEG", soulGuide: "ZIELENGIDS", on: "AAN", off: "UIT", chapters: "HOOFDSTUKKEN", shop: "WINKEL", chapter: "HOOFDSTUK", back: "TERUG",
           newFile: "NIEUW BESTAND", erase: "DRUK NOG EENS OM ALLES TE WISSEN", settings: "INSTELLINGEN/MUZIEK", chaptersLabel: "Hoofdstukken, op slot, 1 donkere ziel nodig", shopLabel: "Winkel, op slot, 1 donkere ziel nodig", shopLabelGrave: "Winkel, op slot, 1 grafziel nodig",
           shopLocked: "De winkel zit op slot. Versla Nix één keer om een donkere ziel te krijgen.", shopLockedGrave: "De winkel zit op slot. Versla Thread één keer om een grafziel te krijgen.", chaptersLocked: "De hoofdstukken zitten op slot. Versla Nix één keer om een donkere ziel te krijgen.",
           help: "Druk hieronder op een knop en daarna op de nieuwe toets of controllerknop. Esc annuleert. Met de linkerstick beweeg je altijd.",
@@ -2740,7 +3319,7 @@
           actions: { up: "Omhoog / spring", down: "Omlaag", left: "Links", right: "Rechts", action: "Slaan / rode sprong / schieten", confirm: "Bevestigen / slaan", jump: "Springen", shoot: "Schieten (gele ziel)", back: "Terug / ongedaan", fight: "Vecht / keuze 1", item: "Item / keuze 2", defend: "Verdedig / keuze 3", choice4: "Keuze 4", choice5: "Keuze 5" }
         },
         ar: {
-          souls: "الأرواح المظلمة", graveSouls: "أرواح القبر", bankSouls: "أرواح البنك", shopLockedBank: "المتجر مقفل. اهزم تاكسار مرة لتحصل على روح بنك.", shopLabelBank: "المتجر مقفل، يحتاج إلى روح بنك", gotBankSoul: "حصلت على روح بنك! تم فتح متجر الفصل 3.", comingSoon: "قريباً", chapterThreeLocked: "الفصل 3 مقفل. اهزم ثريد مرة لتحصل على روح قبر.", gotGraveSoul: "حصلت على روح قبر! تم فتح الفصل 3.", start: "ابدأ", tutorial: "التدريب", soulGuide: "دليل الروح", on: "مفعّل", off: "متوقف", chapters: "الفصول", shop: "المتجر", chapter: "الفصل", back: "رجوع",
+          souls: "الأرواح المظلمة", graveSouls: "أرواح القبر", bankSouls: "أرواح البنك", shopLockedBank: "المتجر مقفل. اهزم تاكسار مرة لتحصل على روح بنك.", shopLabelBank: "المتجر مقفل، يحتاج إلى روح بنك", pastrySouls: "أرواح المعجنات", shopLockedPastry: "المتجر مقفل. اهزم هاناك مرة لتحصل على روح معجنات.", shopLabelPastry: "المتجر مقفل، يحتاج إلى روح معجنات", gotPastrySoul: "أعطاك ميتش روح معجنات! تم فتح متجر الفصل 4.", gotBankSoul: "حصلت على روح بنك! تم فتح الفصل 4 ومتجر الفصل 3.", chapterFourLocked: "الفصل 4 مقفل. اهزم تاكسار مرة لتحصل على روح بنك.", comingSoon: "قريباً", chapterThreeLocked: "الفصل 3 مقفل. اهزم ثريد مرة لتحصل على روح قبر.", gotGraveSoul: "حصلت على روح قبر! تم فتح الفصل 3.", start: "ابدأ", tutorial: "التدريب", soulGuide: "دليل الروح", on: "مفعّل", off: "متوقف", chapters: "الفصول", shop: "المتجر", chapter: "الفصل", back: "رجوع",
           newFile: "ملف جديد", erase: "اضغط مرة أخرى لمسح كل شيء", settings: "الإعدادات/الموسيقى", chaptersLabel: "الفصول مقفلة، تحتاج إلى روح مظلمة واحدة", shopLabel: "المتجر مقفل، يحتاج إلى روح مظلمة", shopLabelGrave: "المتجر مقفل، يحتاج إلى روح قبر",
           shopLocked: "المتجر مقفل. اهزم نيكس مرة لتحصل على روح مظلمة.", shopLockedGrave: "المتجر مقفل. اهزم ثريد مرة لتحصل على روح قبر.", chaptersLocked: "الفصول مقفلة. اهزم نيكس مرة لتحصل على روح مظلمة.",
           help: "اضغط زراً أدناه ثم المفتاح أو زر التحكم الجديد. Esc للإلغاء. العصا اليسرى تحرّك دائماً.",
@@ -2774,6 +3353,7 @@
         document.getElementById("chapter-one").textContent = `${text.chapter} 1`;
         document.getElementById("chapter-two").textContent = `${text.chapter} 2`;
         showChapterThree();
+        showChapterFour();
         document.getElementById("chapters-back").textContent = text.back;
         document.getElementById("settings-title").textContent = text.settings;
         document.getElementById("settings-help").textContent = text.help;
@@ -2830,24 +3410,26 @@
       // The main menu shows START, TUTORIAL and SHOP; the first visit shows the languages instead.
       // The title screen's name and picture belong to the chapter being played.
       function showChapterLook() {
-        document.querySelector("#title-screen h1").textContent = chapter === 2 ? chapterTwoTexts[language].title : chapter === 3 ? chapterThreeTitles[language] : translations[language].title;
+        document.querySelector("#title-screen h1").textContent = chapter === 4 ? chapterFourTitles[language] : chapter === 2 ? chapterTwoTexts[language].title : chapter === 3 ? chapterThreeTitles[language] : translations[language].title;
         const titlePicture = document.querySelector("#title-screen .title-card img");
-        titlePicture.src = chapter === 2 ? "chapter2-boss.png" : chapter === 3 ? "taxar.png" : "nix.png";
+        titlePicture.src = chapter === 4 ? "hanak.png" : chapter === 2 ? "chapter2-boss.png" : chapter === 3 ? "taxar.png" : "nix.png";
         titlePicture.classList.toggle("thread", chapter === 2);
-        document.getElementById("title-friends").src = chapter === 2 ? "chapter2-friends.png" : chapter === 3 ? "chapter3-friends.png" : "friends.png";
-        document.getElementById("soul-label").textContent = menuTexts[language][chapter === 3 ? "bankSouls" : chapter === 2 ? "graveSouls" : "souls"];
-        document.getElementById("soul-count").textContent = chapter === 3 ? bankSouls() : chapter === 2 ? graveSouls() : darkSouls();
+        document.getElementById("title-friends").src = chapter === 2 ? "chapter2-friends.png" : chapter === 3 ? "chapter3-friends.png" : chapter === 4 ? "chapter4-friends.png" : "friends.png";
+        document.getElementById("soul-label").textContent = menuTexts[language][chapter === 4 ? "pastrySouls" : chapter === 3 ? "bankSouls" : chapter === 2 ? "graveSouls" : "souls"];
+        document.getElementById("soul-count").textContent = shopSoulCount();
         showShopForChapter();
         titleScreen.classList.toggle("chapter-two", chapter === 2);
         titleScreen.classList.toggle("chapter-three", chapter === 3);
+        titleScreen.classList.toggle("chapter-four", chapter === 4);
         showTutorialToggle();
       }
 
       // Chapter 2's tutorial is the soul guide, which teaches the green soul.
       function showTutorialToggle() {
         const text = menuTexts[language];
-        tutorialToggle.textContent = `${chapter === 2 ? text.soulGuide : text.tutorial}: ${tutorialEnabled ? text.on : text.off}`;
+        tutorialToggle.textContent = `${chapter === 2 || chapter === 4 ? text.soulGuide : text.tutorial}: ${tutorialEnabled ? text.on : text.off}`;
         tutorialToggle.setAttribute("aria-pressed", String(tutorialEnabled));
+        tutorialToggle.hidden = choosingLanguage;
       }
 
       function showLanguageChoice(choosing) {
@@ -2870,9 +3452,13 @@
         language = selectedLanguage;
         const translation = translations[language];
         if (chapter === 3) resetCages();
+        if (wollyInTeam()) {
+          Object.assign(party[1], { color: "#ffa3b1", hpColor: "#ff7fa8", hp: 330, max: 330, damage: { red: 45, yellow: 55, green: 65 } });
+        }
+        if (chapter === 4) foe.max = foe.hp = 4500;
+        if (chapter === 4) Object.assign(party[2], { color: "#eacbe8", hpColor: "#bc5ab5", hp: 340, max: 340, damage: { red: 45, yellow: 60, green: 75 } });
         if (chapter === 2) {
           party.splice(2);
-          Object.assign(party[1], { color: "#ffa3b1", hpColor: "#ff7fa8", hp: 330, max: 330, damage: { red: 45, yellow: 55, green: 65 } });
           foe.max = foe.hp = 2400;
         } else if (chapter === 3) {
           // Taxar has more HP than the other bosses.
@@ -2880,7 +3466,7 @@
         }
         document.documentElement.lang = language;
         // The browser tab keeps the game's own name, whatever the chapter.
-        document.getElementById("game-title").textContent = chapter === 3 ? chapterThreeTitles[language] : t("title");
+        document.getElementById("game-title").textContent = chapter === 4 ? chapterFourTitles[language] : chapter === 3 ? chapterThreeTitles[language] : t("title");
         document.querySelector(".eyebrow").textContent = t("eyebrow");
         document.querySelector(".subtitle").textContent = chapter === 3 ? chapterThreeSubtitles[language] : t("subtitle");
         enemyHealth.firstChild.textContent = chapterWords("صحة نيكس: ");
@@ -2901,15 +3487,17 @@
         document.querySelector(".text-box").dir = direction;
         document.querySelector(".below").dir = direction;
         party.forEach((member, index) => {
-          const standIn = chapter === 2 && index === 1;
-          member.name = standIn ? chapterTwoTexts[language].friend : translation.names[index];
-          member.attack = standIn ? chapterTwoTexts[language].weapon : translation.weapons[index];
+          const standIn = wollyInTeam() && index === 1 ? chapterTwoTexts[language] :
+            chapter === 4 && index === 2 ? chapterFourTexts[language] : null;
+          member.name = standIn ? standIn.friend : translation.names[index];
+          member.attack = standIn ? standIn.weapon : translation.weapons[index];
         });
         Object.values(inventory).forEach((item, index) => {
           item.name = translation.itemNames[index];
           item.effect = translation.itemEffects[index];
         });
         if (chapter === 2) packChapterTwoBag();
+        if (chapter === 4) packChapterFourBag();
         enemyAttacks.forEach((attack, index) => {
           attack.name = translation.attackNames[index];
           attack.description = chapterWords(translation.attackDescriptions[index]);
@@ -2931,7 +3519,7 @@
         startingItems = Object.fromEntries(Object.entries(inventory).map(([id, item]) => [id, item.quantity]));
         startRoundTurns();
         // Practice starts with Pompai hurt by a random amount, so healing can be tried.
-        if (training && chapter !== 2) party[0].hp -= 80 + Math.floor(Math.random() * 101);
+        if (training && chapter !== 2 && chapter !== 4) party[0].hp -= 80 + Math.floor(Math.random() * 101);
         setMainMenu();
         say(t("turn", { name: party[0].name }), soloMode() ? modeText(language, "solo")[1] : t("initial"));
         status.textContent = t("roundTurn", { round, name: party[0].name });
@@ -2940,8 +3528,8 @@
         introLinesLeft = [];
         introTalking = false;
         if (!training) startIntroTalk();
-        else if (chapter === 2) {
-          // The soul guide goes straight to the first green turn.
+        else if (chapter === 2 || chapter === 4) {
+          // The soul guide goes straight to the first green or pink turn.
           round = enemyAttacks.length;
           beginEnemyTurn("");
         }
@@ -3251,7 +3839,106 @@
         }
       }
 
+      // Chapter 4 is fought in a rock cave with pink and yellow kitchen things in it.
+      function drawCaveKitchen(time) {
+        const back = ctx.createRadialGradient(480, 250, 40, 480, 250, 540);
+        back.addColorStop(0, "#7d6a66");
+        back.addColorStop(.55, "#55454a");
+        back.addColorStop(1, "#241c26");
+        ctx.fillStyle = back;
+        ctx.fillRect(0, 0, width, 430);
+        const shape = (color, points) => {
+          ctx.fillStyle = color;
+          ctx.beginPath();
+          points.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+          ctx.closePath();
+          ctx.fill();
+        };
+        // Jagged ceiling with stalactites, and rough rock walls on both sides.
+        shape("#2c2229", [[0, 0], [960, 0], [960, 104], [890, 74], [858, 142], [826, 66], [748, 54], [718, 116], [686, 48],
+          [590, 40], [556, 78], [524, 34], [404, 42], [366, 112], [330, 50], [250, 60], [208, 138], [166, 72], [76, 82], [0, 112]]);
+        shape("#362a30", [[0, 0], [112, 0], [90, 118], [142, 186], [114, 236], [40, 250], [70, 326], [34, 392], [0, 400]]);
+        shape("#362a30", [[960, 0], [848, 0], [872, 112], [818, 178], [848, 224], [922, 240], [892, 322], [928, 392], [960, 400]]);
+        // Light catching the edges of the rocks, and a few cracks.
+        for (const [x, y, w] of [[96, 118, 30], [112, 236, 20], [836, 224, 26], [850, 120, 24], [180, 190, 56], [268, 130, 40], [620, 126, 62], [734, 286, 42], [430, 96, 38]]) {
+          rect(x, y, w, 3, "#8f7a74");
+          rect(x + w * .6, y + 3, 3, 13, "#3a2d33");
+        }
+        // Rocky floor with stalagmites.
+        rect(0, 388, width, 42, "#43353a");
+        rect(0, 388, width, 3, "#8f7a74");
+        for (const [x, w, h] of [[10, 44, 70], [48, 30, 38], [234, 30, 34], [706, 28, 30], [890, 34, 48], [920, 44, 82]]) {
+          shape("#43353a", [[x, 394], [x + w / 2, 394 - h], [x + w, 394]]);
+          shape("#5c4a4e", [[x + w / 2, 394 - h], [x + w / 2 + 5, 394], [x + w, 394]]);
+        }
+        for (const [x, y, w] of [[150, 408, 34], [330, 416, 22], [512, 404, 28], [610, 420, 36], [790, 410, 24]]) {
+          rect(x, y, w, 7, "#5c4a4e");
+          rect(x + 4, y - 3, w - 8, 3, "#5c4a4e");
+        }
+
+        // Wooden shelves pegged into the rock, with pink and yellow jars.
+        for (const left of [110, 716]) {
+          rect(left, 220, 134, 9, "#a9744a");
+          rect(left, 229, 134, 3, "#6f482d");
+          for (const [color, x] of [["#ffe45c", 12], ["#ff7fbf", 50]]) {
+            rect(left + x, 190, 26, 30, "#fff1e8");
+            rect(left + x + 3, 200, 20, 17, color);
+            rect(left + x + 2, 184, 22, 7, "#c4486f");
+          }
+        }
+
+        // Pans hanging from rails.
+        rect(272, 156, 104, 4, "#1c151a");
+        rect(604, 156, 104, 4, "#1c151a");
+        for (const [x, r, color] of [[294, 16, "#ff7fbf"], [346, 12, "#ffe45c"], [630, 12, "#ffe45c"], [680, 16, "#ff7fbf"]]) {
+          rect(x - 2, 159, 4, 20, "#1c151a");
+          ctx.fillStyle = color;
+          ctx.beginPath();
+          ctx.arc(x, 178 + r, r, 0, Math.PI * 2);
+          ctx.fill();
+          rect(x - r / 2, 174 + r, r / 2, 3, "#ffffffaa");
+        }
+
+        // A pink stove and a yellow table standing on the cave floor.
+        rect(258, 330, 108, 62, "#e86aa6");
+        rect(252, 320, 120, 11, "#ffd0e4");
+        rect(272, 346, 50, 32, "#5c2842");
+        rect(276, 350, 42, 24, "#ffb347");
+        rect(334, 346, 18, 6, "#ffe45c");
+        rect(334, 360, 18, 6, "#ffe45c");
+        // The pot on the stove.
+        rect(284, 292, 56, 28, "#ffe45c");
+        rect(280, 287, 64, 7, "#d9b93a");
+        rect(309, 281, 6, 6, "#d9b93a");
+        ctx.strokeStyle = "#ffffff99";
+        ctx.lineWidth = 4;
+        for (const x of [296, 328]) {
+          ctx.beginPath();
+          for (let step = 0; step <= 5; step++) {
+            const sx = x + Math.sin(time / 350 + step + x) * 5;
+            if (step) ctx.lineTo(sx, 278 - step * 7);
+            else ctx.moveTo(sx, 278);
+          }
+          ctx.stroke();
+        }
+        rect(586, 330, 128, 10, "#ffe45c");
+        rect(586, 340, 128, 4, "#b99b2c");
+        rect(596, 344, 10, 48, "#d9b93a");
+        rect(694, 344, 10, 48, "#d9b93a");
+
+        // Dim the edges so it feels like it is deep underground.
+        const shade = ctx.createRadialGradient(480, 270, 250, 480, 270, 620);
+        shade.addColorStop(0, "#00000000");
+        shade.addColorStop(1, "#00000090");
+        ctx.fillStyle = shade;
+        ctx.fillRect(0, 0, width, 430);
+      }
+
       function drawPit() {
+        if (chapter === 4) {
+          drawCaveKitchen(lastTime);
+          return;
+        }
         if (chapter === 2) {
           drawCave();
           return;
@@ -3360,9 +4047,9 @@
 
       function drawDiscuss(time) {
         const { x, y } = discussPosition(time);
-        const bossImage = chapter === 2 ? chapterTwoBossImage : chapter === 3 ? taxarImage : discussImage;
+        const bossImage = chapter === 4 ? hanakImage : chapter === 2 ? chapterTwoBossImage : chapter === 3 ? taxarImage : discussImage;
         if (bossImage.complete && bossImage.naturalWidth) {
-          const drawBoss = () => ctx.drawImage(bossImage, Math.round(x - (chapter === 3 ? 75 : 73)), Math.round(y), chapter === 3 ? 150 : 147, chapter === 3 ? 150 : 147);
+          const drawBoss = () => ctx.drawImage(bossImage, Math.round(x - (chapter === 3 ? 75 : 73)), Math.round(y), chapter === 3 ? 150 : 147, chapter === 3 ? 150 : chapter === 4 ? 154 : 147);
           ctx.imageSmoothingEnabled = false;
           const progress = impactProgress();
           ctx.save();
@@ -3397,7 +4084,7 @@
         if (!yellowSoulVisible() && !(greenTurn && phase === "dodge")) return;
         // In chapter 3 the bar sits beside the cage so it does not cover it.
         const barX = chapter === 3 ? 335 : x;
-        const barY = chapter === 3 ? 192 : y + 148;
+        const barY = chapter === 3 ? 192 : y + (chapter === 4 ? 155 : 148);
         rect(barX - 61, barY, 122, 11, "#f3eee6");
         drawBar(barX - 59, barY + 2, 118, 7, breakBarRemaining, breakBarMax, "#65caff");
         ctx.save();
@@ -3452,15 +4139,17 @@
           drawPompaiPose("idle", pompaiX, 270, 8);
         }
         });
-        if (chapter === 2) {
+        if (wollyInTeam()) {
+          const wollyX = chapter === 4 ? 400 : 560;
           const wollyAttacking = superPoseTimers[1] > 0 || (phase === "timing" && actorIndex === 1) ||
             (attackPoseIndex === 1 && attackPoseTimer > 0);
           const currentWollyImage = superPoseTimers[1] > 0 ? wollyAttackImage : party[1].defending ? wollyDefendImage :
             itemPoseIndex === 1 && itemPoseTimer > 0 ? wollyItemImage : wollyAttacking ? wollyAttackImage : wollyImage;
           if (currentWollyImage.complete && currentWollyImage.naturalWidth) {
             ctx.imageSmoothingEnabled = false;
-            drawWithGlow(1, time, () => ctx.drawImage(currentWollyImage, 560, 270, currentWollyImage.naturalWidth * 8, 160));
+            drawWithGlow(1, time, () => ctx.drawImage(currentWollyImage, wollyX, 270, currentWollyImage.naturalWidth * 8, 160));
           }
+          if (chapter === 4) drawWithGlow(2, time, drawMitch);
           return;
         }
         const lumaAttacking = (phase === "timing" && actorIndex === 1) ||
@@ -3484,6 +4173,17 @@
         }
       }
 
+      // Each of the sprite's pixels is drawn 5 wide, with the feet on the floor like the others.
+      function drawMitch() {
+        const attacking = (phase === "timing" && actorIndex === 2) || (attackPoseIndex === 2 && attackPoseTimer > 0);
+        const image = superPoseTimers[2] > 0 ? mitchAttackImage : party[2].defending ? mitchDefendImage :
+          itemPoseIndex === 2 && itemPoseTimer > 0 ? mitchItemImage : attacking ? mitchAttackImage : mitchImage;
+        if (!image.complete || !image.naturalWidth) return;
+        ctx.imageSmoothingEnabled = false;
+        const w = image.naturalWidth * 5;
+        ctx.drawImage(image, 800 - w / 2, 430 - 155, w, 155);
+      }
+
       function drawHeart() {
         const x = Math.round(heart.x);
         const y = Math.round(heart.y);
@@ -3491,7 +4191,7 @@
         const chargeFlash = yellow && shotCharge() === 1 &&
           Math.floor(Math.max(0, elapsed - chargeStart - maxShotCharge) / 120) % 2 === 0;
         const color = chargeFlash ? "#ffffff" : heart.invulnerable > 0 && Math.floor(heart.invulnerable / 80) % 2
-          ? "#ffe0e4" : soulIsGreen() ? "#3ddc65" : yellow ? "#ffe355" : "#f04462";
+          ? "#ffe0e4" : soulIsGreen() ? "#3ddc65" : pinkSoulActive() ? "#ff1fb4" : yellow ? "#ffe355" : "#f04462";
         rect(x - 8, y - 10, 7, 7, color);
         rect(x + 1, y - 10, 7, 7, color);
         rect(x - 11, y - 6, 22, 8, color);
@@ -3581,6 +4281,10 @@
       }
 
       function drawBullet(bullet) {
+        if (bullet.pink) {
+          drawPinkThing(bullet);
+          return;
+        }
         if (bullet.wait > 0) {
           drawWarning(bullet);
           return;
@@ -3677,7 +4381,8 @@
           ["dodge", dodging && !yellow]
         ];
         // The chapter 1 lessons talk about its friends, so chapter 2 has only the green soul.
-        const lessons = chapter === 2 ? [["green", dodging && greenTurn && soulIsGreen()]] : topics;
+        const lessons = chapter === 2 ? [["green", dodging && greenTurn && soulIsGreen()]] :
+          chapter === 4 ? [["pink", dodging && pinkSoulActive()]] : topics;
         return lessons.find(([id, happening]) => happening && !tutorialSeen.has(id))?.[0];
       }
 
@@ -3690,7 +4395,7 @@
 
       function showTutorial(id) {
         tutorialSeen.add(id);
-        const [title, text] = (chapter === 2 ? soulGuideTexts : tutorialTexts)[language][id];
+        const [title, text] = (chapter === 4 ? pinkGuideTexts : chapter === 2 ? soulGuideTexts : tutorialTexts)[language][id];
         openPopup(title, text, tutorialTexts[language].ok);
       }
 
@@ -3746,13 +4451,13 @@
 
       function startIntroTalk() {
         if (skipCutscene) return;
-        introLinesLeft = [...(chapter === 3 ? chapterThreeStory[language] : chapter === 2 ? chapterTwoStory[language] : introTalk[language].lines)];
+        introLinesLeft = [...(chapter === 4 ? chapterFourStory[language] : chapter === 3 ? chapterThreeStory[language] : chapter === 2 ? chapterTwoStory[language] : introTalk[language].lines)];
         introTalking = true;
         showIntroLine();
       }
 
       function startWinTalk() {
-        if (skipCutscene) return;
+        if (skipCutscene || chapter === 4) return;
         introLinesLeft = [...(chapter === 3 ? chapterThreeEnding : chapter === 2 ? chapterTwoEnding : winTalk)[language]];
         introTalking = true;
         showIntroLine();
@@ -3767,6 +4472,7 @@
           skely: [names[2], "skely-talk.png"],
           wolly: [chapterTwoTexts[language].friend, "wolly-talk.png"],
           lite: [allyNames[language].lite, "lite-talk.png"],
+          mitch: [chapterFourTexts[language].friend, "mitch-talk.png"],
           story: [storyTitles[language], ""]
         }[speakerId];
         openPopup(name, text, introTalk[language].next);
@@ -3825,7 +4531,7 @@
       const returnChapterKey = "nixReturnChapter";
       function leaveBattle() {
         try {
-          if (chapter === 2 || chapter === 3) sessionStorage.setItem(returnChapterKey, String(chapter));
+          if (chapter !== 1) sessionStorage.setItem(returnChapterKey, String(chapter));
         } catch (error) {
           console.warn("Could not remember the chapter", error);
         }
@@ -3947,9 +4653,9 @@
       const redSoulPause = 2000;
       let soulPauseLeft = 0;
       const soulLessonTexts = {
-        en: { title: "PRESS:", up: "UP", down: "DOWN", left: "LEFT",right: "RIGHT", jump: "JUMP (UP)", shoot: "HOLD SPACE / FIRE, THEN LET GO" },
-        nl: { title: "DRUK:", up: "OMHOOG", down: "OMLAAG", left: "LINKS",right: "RECHTS", jump: "SPRING (OMHOOG)", shoot: "HOUD SPATIE / VUUR VAST EN LAAT LOS" },
-        ar: { title: "اضغط:", up: "أعلى", down: "أسفل", left: "يسار",right: "يمين", jump: "اقفز (أعلى)", shoot: "اضغط مطولاً على المسافة ثم اترك" }
+        en: { title: "PRESS:", up: "UP", down: "DOWN", left: "LEFT",right: "RIGHT", jump: "JUMP (UP)", shoot: "HOLD SPACE / FIRE, THEN LET GO", superJump: "HOLD SPACE, LET GO" },
+        nl: { title: "DRUK:", up: "OMHOOG", down: "OMLAAG", left: "LINKS",right: "RECHTS", jump: "SPRING (OMHOOG)", shoot: "HOUD SPATIE / VUUR VAST EN LAAT LOS", superJump: "HOUD SPATIE, LAAT LOS" },
+        ar: { title: "اضغط:", up: "أعلى", down: "أسفل", left: "يسار",right: "يمين", jump: "اقفز (أعلى)", shoot: "اضغط مطولاً على المسافة ثم اترك", superJump: "اضغط على المسافة ثم اترك" }
       };
 
       function updateSoulLesson(previousX, delta) {
@@ -3958,6 +4664,8 @@
           if (heart.x < previousX) soulLesson.left = true;
           if (heart.x > previousX) soulLesson.right = true;
           if (heart.y < arena.y + arena.h - 22) soulLesson.jump = true;
+        } else if ("superJump" in soulLesson) {
+          if (superJumping) soulLesson.superJump = true;
         } else if (playerShots.length) soulLesson.shoot = true;
         if (!Object.values(soulLesson).every(Boolean)) return;
         // The red soul gets a short breather before the attack.
@@ -3988,9 +4696,14 @@
           ctx.restore();
           return;
         }
+        // The fork's box is too narrow for words, so the pink lesson is written beside it.
+        const beside = "superJump" in soulLesson;
+        const textX = beside ? arena.x + arena.w + 120 : arena.x + arena.w / 2;
+        const textY = beside ? arena.y + 150 : arena.y + 30;
+        if (beside) rect(textX - 110, textY - 24, 220, 58, "#0b0b13");
         [text.title,...Object.keys(soulLesson).map(key => `${soulLesson[key] ? "\u2713 " : ""}${text[key]}`)].forEach((line, index) => {
           ctx.fillStyle = line.startsWith("\u2713") ? "#5be38a" : "#ffe66d";
-          ctx.fillText(line, arena.x + arena.w / 2, arena.y + 30 + index * 22, arena.w - 20);
+          ctx.fillText(line, textX, textY + index * 22, beside ? 200 : arena.w - 20);
         });
         ctx.restore();
       }
@@ -4145,7 +4858,7 @@
           drawGreenArena();
           return;
         }
-        if (chapter !== 2 && attackPick === 6 && !scytheTurn && !slowShotTurn) drawGun();
+        if (chapter !== 2 && attackPick === 6 && !scytheTurn && !slowShotTurn && !pinkSoulActive()) drawGun();
         rect(arena.x - 3, arena.y - 3, arena.w + 6, arena.h + 6, "#f3eee6");
         rect(arena.x, arena.y, arena.w, arena.h, "#0b0b13");
         ctx.save();
@@ -4154,7 +4867,16 @@
         ctx.clip();
         for (const bullet of bullets) drawBullet(bullet);
         if (scytheTurn) drawScythe();
+        if (forkTurn) {
+          drawPlatforms();
+          drawFork();
+        }
         drawHeart();
+        if (pinkSoulActive() && chargeStart !== null) {
+          // Above the heart, so it shows while standing on the floor.
+          rect(heart.x - 20, heart.y - 22, 40, 5, "#5a2447");
+          rect(heart.x - 20, heart.y - 22, 40 * shotCharge(), 5, "#ff9ade");
+        }
         if (yellowSoulActive()) {
           if (yellowSwordTurn && elapsed < yellowIntro) drawSoulSword("#ffe355", "#fffbe1", "#bd941d");
           if (chargeStart !== null && elapsed >= chargeStart) {
@@ -4170,7 +4892,7 @@
         }
         ctx.fillStyle = "#fff5df";
         ctx.font = "bold 13px 'Trebuchet MS', sans-serif";
-        const duration = 6000 + (yellowSwordTurn ? yellowIntro : 0);
+        const duration = turnDuration() + (yellowSwordTurn ? yellowIntro : 0);
         if (!soulLesson) ctx.fillText(`${Math.max(0, Math.ceil((duration - elapsed) / 1000))}`, arena.x + arena.w - 24, arena.y + 17);
         drawSoulLesson();
       }
@@ -4188,7 +4910,10 @@
         drawDiscuss(time);
         drawParty(time);
         drawAllyNumbers();
-        if (phase === "dodge" && allyPause <= 0) drawArena();
+        if (phase === "dodge" && allyPause <= 0) {
+          if (panTurn()) drawFlippedArena();
+          else drawArena();
+        }
         drawHud();
         drawLeaveHold();
         if (ending) {
@@ -4415,7 +5140,7 @@
         if (actorIndex === 0) {
           party.forEach(member => { member.hp = member.max; });
           consumeActorTurn(t("superHeal", { name }));
-        } else if (chapter === 2) {
+        } else if (wollyInTeam() && actorIndex === 1) {
           // The round it is used in, then 2 more rounds.
           defenseBuffRounds = 3;
           consumeActorTurn(wollySuperTexts[language].done.replace("{name}", name));
@@ -4449,7 +5174,7 @@
         say(t("items"), availableItems.length ? t("browse") : t("emptyBag"));
         status.textContent = availableItems.length ? t("itemDescription") : "";
         if (!availableItems.length) showNotice(t("noItems"));
-        else if (chapter === 2 && opening && party[1].hp > 0 && !skipCutscene) wollySays(chapterTwoItemTexts[language].share);
+        else if (wollyInTeam() && opening && party[1].hp > 0 && !skipCutscene) wollySays(chapterTwoItemTexts[language].share);
       }
 
       // Friends who join later are not in the snack lists, so they get an even heal.
@@ -4460,10 +5185,12 @@
       function openSnackTargetMenu(itemId) {
         pendingSnackId = itemId;
         const item = inventory[itemId];
+        // A snack that heals friends by different amounts keeps its numbers secret.
+        const friendship = new Set(item.heals).size > 1;
         menuMode = "item-target";
         createButtons([
           ...party.map((member, index) => ({
-            label: `${index + 1}  ${member.name} ${member.hp}/${member.max} HP (+${snackHeal(item, index)})`,
+            label: `${index + 1}  ${member.name} ${member.hp}/${member.max} HP${friendship ? "" : ` (+${snackHeal(item, index)})`}`,
             action: () => useItem(itemId, index)
           })),
           { label: `${party.length + 1}  ${t("back")}`, action: openItemMenu }
@@ -4537,9 +5264,11 @@
           if (chapter === 1) unlockShop();
           if (chapter === 2) awardGraveSoul();
           if (chapter === 3) awardBankSoul();
+          if (chapter === 4) awardPastrySoul();
           ending = t("wonEnding");
           status.textContent = t("wonStatus");
-          say(t("won"), chapter === 2 ? `${t("wonMessage")} ${menuTexts[language].gotGraveSoul}` : chapter === 3 ? `${t("wonMessage")} ${menuTexts[language].gotBankSoul}` : t("wonMessage"));
+          say(t("won"), chapter === 2 ? `${t("wonMessage")} ${menuTexts[language].gotGraveSoul}` : chapter === 3 ? `${t("wonMessage")} ${menuTexts[language].gotBankSoul}` : chapter === 4 ? `${t("wonMessage")} ${menuTexts[language].gotPastrySoul}` : t("wonMessage"));
+          if (chapter === 4) showNotice(menuTexts[language].gotPastrySoul);
           createButtons([{ label: t("playAgain"), action: leaveBattle }]);
           startWinTalk();
           return;
@@ -4571,23 +5300,38 @@
         scytheTurn = yellowSoul && (round - enemyAttacks.length) % 2 === 1;
         slowShotTurn = yellowSoul && !scytheTurn;
         scytheFirstSide = Math.random() < .5 ? 0 : 1;
-        if (!yellowSoul) pickAttack();
-        soulLesson = !training ? null : yellowSoul ? { shoot: false } : { left: false, right: false, jump: false };
+        forkTurn = pinkSoulActive() && pinkPick() === 0;
+        if (forkTurn) {
+          arena.w = forkBoxWidth;
+          arena.x = 480 - forkBoxWidth / 2;
+          arena.y = forkBoxTop;
+          arena.h = forkBoxHeight;
+          heart.x = arena.x + forkPlatformWidth / 2;
+          heart.y = arena.y + arena.h - forkPlatforms[0].up - 11;
+        }
+        superJumping = false;
+        if (!yellowSoul && !pinkSoulActive()) pickAttack();
+        // The first pot or plate comes soon after the turn starts.
+        if (pinkSoulActive() && !forkTurn) spawnClock = pinkAttackIntervals[pinkPick()] - (pinkPick() === 2 ? 1200 : 500);
+        if (pinkSoulActive() && pinkPick() === 2) layFood();
+        soulLesson = !training ? null : pinkSoulActive() ? { superJump: false } :
+          yellowSoul ? { shoot: false } : { left: false, right: false, jump: false };
         soulPauseLeft = soulLesson && !yellowSoul ? redSoulPause : 0;
         const attack = currentAttack();
-        shootTouch.hidden = !yellowSoul;
+        shootTouch.hidden = !yellowSoul && !pinkSoulActive();
+        shootTouch.textContent = pinkSoulActive() ? forkTexts[language].jump : t("shoot");
         createButtons([{ label: t(yellowSoul ? "shoot" : "dodgeStars"), action: () => {} }]);
         playEffect(laughSound, volumes.sound);
         const warning = isHardRound() ?` ${t("hardWarning")}` : "";
         const cageHint = chapter === 3 && yellowSoul && cagesLeft() ? ` ${cageTexts[language].hint}` : "";
         say(t("discuss"), `${result}${warning} ${attack.name}: ${attack.description}${cageHint}`);
-        status.textContent = t(yellowSoul ? "shootFor" : "dodgeFor", { attack: attack.name });
+        status.textContent = t(yellowSoul ? "shootFor" : "dodgeFor", { attack: attack.name }).replace("6", turnDuration() / 1000);
       }
 
       function finishEnemyTurn() {
         phase = "menu";
         // The soul guide is over after its one green turn.
-        if (training && chapter === 2) trainingFinished = true;
+        if (training && (chapter === 2 || chapter === 4)) trainingFinished = true;
         else if (training) nextTrainingStage();
         round++;
         attackBuffRounds = Math.max(0, attackBuffRounds - 1);
@@ -4989,6 +5733,11 @@
       }
 
       function spawnAttackWave() {
+        if (pinkSoulActive()) {
+          spawnPinkWave();
+          attackWave++;
+          return;
+        }
         if (chapter === 2) {
           spawnKnifeWave(attackPick);
           attackWave++;
@@ -5418,7 +6167,7 @@
 
         if (!inputs.has("confirm") && gamepadInputs.has("confirm")) releaseFightHold("controller");
 
-        if (phase === "dodge" && yellowSoulActive()) {
+        if (phase === "dodge" && (yellowSoulActive() || pinkSoulActive())) {
           if (newlyPressed("shoot")) startCharge("controller");
           if (!inputs.has("shoot") && gamepadInputs.has("shoot")) releaseCharge("controller");
         }
@@ -5522,7 +6271,7 @@
       }
 
       function startCharge(source) {
-        if (debugOpen || phase !== "dodge" || !yellowSoulActive()) return;
+        if (debugOpen || phase !== "dodge" || !(yellowSoulActive() || pinkSoulActive())) return;
         if (!fireSources.size) chargeStart = yellowSwordTurn ? Math.max(elapsed, swordStrikeTime) : elapsed;
         fireSources.add(source);
       }
@@ -5534,6 +6283,15 @@
           return;
         }
         const charge = shotCharge();
+        if (pinkSoulActive()) {
+          // Only from the floor or a ledge.
+          if (heartGrounded()) {
+            heart.vy = -(jumpSpeed + (superJumpSpeed - jumpSpeed) * charge);
+            superJumping = true;
+          }
+          chargeStart = null;
+          return;
+        }
         playerShots.push({ x: heart.x, y: heart.y - 15, radius: 5 + charge * 9, damage: Math.round(8 + charge * 22), fullyCharged: charge === 1 });
         chargeStart = null;
       }
@@ -5613,14 +6371,22 @@
         const step = delta / 16;
         const floor = arena.y + arena.h - 14;
         const jumping = keys.has("arrowup") || keys.has("w") || gamepadInputs.has("jump") || stickY < 0 ||
-          (!yellowSoul && keys.has(" "));
-        if (jumping && heart.y >= floor) heart.vy = -jumpSpeed;
-        else if (!jumping && heart.vy < -3) heart.vy = -3;
-        heart.vy += gravity * step;
+          (!yellowSoul && !pinkSoulActive() && keys.has(" "));
+        if (jumping && heartGrounded()) heart.vy = -jumpSpeed;
+        else if (!jumping && !superJumping && heart.vy < -3) heart.vy = -3;
+        heart.vy += (superJumping && heart.vy >= 0 ? superFallGravity : gravity) * step;
+        const fromY = heart.y;
         heart.y += heart.vy * step;
-        if (heart.y >= floor) {
+        // Ledges only catch a heart coming down, so it can jump up through them.
+        const ledge = heart.vy >= 0 ? ledgeUnder(fromY, heart.y) : null;
+        if (ledge !== null) {
+          heart.y = ledge;
+          heart.vy = 0;
+          superJumping = false;
+        } else if (heart.y >= floor) {
           heart.y = floor;
           heart.vy = 0;
+          superJumping = false;
         } else if (heart.y < arena.y + 14) {
           heart.y = arena.y + 14;
           heart.vy = 0;
@@ -5650,10 +6416,10 @@
         const hardMode = isHardRound();
         // Single-bullet patterns spawn faster to keep the bigger box busy.
         const filler = chapter !== 2 && [0, 2].includes(attackPick) ? .75 : 1;
-        const interval = slowShotTurn ? attack.interval : attack.interval * filler * (hardMode ? .6 : 1) * (yellowSoul ? .8 : 1);
+        const interval = slowShotTurn || pinkSoulActive() ? attack.interval : attack.interval * filler * (hardMode ? .6 : 1) * (yellowSoul ? .8 : 1);
         if (spawnClock >= interval) {
           spawnClock -= interval;
-          if (!scytheTurn) spawnAttackWave();
+          if (!scytheTurn && !forkTurn) spawnAttackWave();
         }
         const previousX = heart.x;
         if (!yellowSword || elapsed >= swordStrikeTime) moveHeart(delta, yellowSoul);
@@ -5670,17 +6436,24 @@
           const bullet = bullets[i];
           const previousX = bullet.x;
           const previousY = bullet.y;
-          const bulletSpeed = (bullet.slow ? 1 : speed) * attackBoost();
+          const bulletSpeed = (bullet.slow || bullet.pink ? 1 : speed) * attackBoost();
           if (bullet.ink && !updateInkBullet(bullet, i, bulletSpeed, delta)) continue;
           bullet.y += bullet.vy * bulletSpeed * delta / 16;
           bullet.x += bullet.vx * bulletSpeed * delta / 16;
+          if (bullet.kind === "food") {
+            if (bullet.vy || bullet.y < arena.y + arena.h - bullet.h / 2) bullet.vy += (bullet.vy < 0 ? foodGravity : foodFallGravity) * bulletSpeed * delta / 16;
+            moveFood(bullet);
+          }
           const shotIndex = yellowSoul ? playerShots.findIndex(shot => shotHitsBullet(shot, bullet, previousX, previousY)) : -1;
           if (shotIndex !== -1) {
             playerShots.splice(shotIndex, 1);
             bullets.splice(i, 1);
             continue;
           }
-          if (heart.invulnerable <= 0 && Math.hypot(heart.x - bullet.x, heart.y - bullet.y) < 14) {
+          const touching = bullet.pink
+            ? Math.abs(heart.x - bullet.x) < bullet.w / 2 + 8 && Math.abs(heart.y - bullet.y) < bullet.h / 2 + 8
+            : Math.hypot(heart.x - bullet.x, heart.y - bullet.y) < 14;
+          if (heart.invulnerable <= 0 && touching) {
             const living = party.filter(member => member.hp > 0);
             if (living.length) {
               const target = living[nextIncomingTarget % living.length];
@@ -5703,7 +6476,11 @@
           updateScythe();
           if (phase !== "dodge") return;
         }
-        if (!soulLesson && elapsed >= 6000 + (yellowSword ? yellowIntro : 0)) finishEnemyTurn();
+        if (forkTurn && !soulLesson) {
+          updateFork();
+          if (phase !== "dodge") return;
+        }
+        if (!soulLesson && elapsed >= turnDuration() + (yellowSword ? yellowIntro : 0)) finishEnemyTurn();
       }
 
       // Green soul: the heart cannot move. A shield turned up, down, left or right
@@ -6139,7 +6916,7 @@
           if (!event.repeat) resolveTiming();
           return;
         }
-        if (phase === "dodge" && yellowSoulActive() && key === " ") {
+        if (phase === "dodge" && (yellowSoulActive() || pinkSoulActive()) && key === " ") {
           if (!event.repeat) startCharge("keyboard");
           return;
         }
@@ -6250,6 +7027,7 @@
       document.getElementById("chapter-one").addEventListener("click", () => openChapter(1));
       document.getElementById("chapter-two").addEventListener("click", () => openChapter(2));
       document.getElementById("chapter-three").addEventListener("click", pressChapterThree);
+      document.getElementById("chapter-four").addEventListener("click", pressChapterFour);
       document.getElementById("chapters-back").addEventListener("click", closeChapters);
       document.getElementById("shop-back").addEventListener("click", closeShop);
       loadShop();
@@ -6270,6 +7048,7 @@
         renderSettings();
       });
       showChapterThree();
+      showChapterFour();
       document.getElementById("soul-count").textContent = darkSouls();
       if (darkSouls()) showChaptersUnlocked();
       showShopForChapter();
@@ -6292,7 +7071,7 @@
       // Coming back from a chapter 2 battle opens chapter 2's menu.
       try {
         const returnChapter = sessionStorage.getItem(returnChapterKey);
-        if (returnChapter === "2" || returnChapter === "3") chapter = Number(returnChapter);
+        if (["2", "3", "4"].includes(returnChapter)) chapter = Number(returnChapter);
         sessionStorage.removeItem(returnChapterKey);
       } catch (error) {
         console.warn("Could not read the chapter", error);
