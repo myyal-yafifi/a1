@@ -323,7 +323,7 @@
   </div>
   <div class="notice" id="notice" role="alert" hidden></div>
   <main class="title-screen" id="title-screen">
-    <p class="version" lang="en" dir="ltr">VERSION <span id="version-number">26</span></p>
+    <p class="version" lang="en" dir="ltr">VERSION <span id="version-number">27</span></p>
     <img id="title-friends" src="friends.png" alt="">
     <div class="title-card">
       <p class="soul-counter">&#9829; <span id="soul-label">DARK SOULS</span>: <strong id="soul-count">0</strong></p>
@@ -608,6 +608,61 @@
           ["story", "وبينما كان ميتش على وشك الكلام، ترددت ضحكة أخرى وظهر العدو خلف ميتش. يقفز ميتش إلى الوراء!"],
           ["mitch", "يبدو أن لدينا زبوناً غير ودود هنا. هل يمكنكما مساعدتي؟"],
           ["wolly", "نعم، سنساعدك ونهزم ذلك الشيء!"]
+        ]
+      };
+
+      // The talk after Hanak falls, as [speaker, text].
+      const chapterFourEnding = {
+        en: [
+          ["mitch", "Thank you two for helping me out! Can I ask one last favor of you?"],
+          ["wolly", "Yes, sure, what do you need?"],
+          ["mitch", "Can ya help me clean the kitchen?"],
+          ["wolly", "Sure, we'll help!"],
+          ["pompai", "Pompai looks behind to see how Electro and Skely are doing. They look fine now."],
+          ["electro", "Me and Skely will help clean up too!"],
+          ["skely", "Indeed, we shall help with this mess."],
+          ["story", "Once everything was clean, Pompai cast the teleportation spell, and everyone got out except for Mitch."],
+          ["mitch", "Hey, could you maybe make a ladder from here to up there? I still want my kitchen!"],
+          ["electro", "Sure, we will make a ladder with some wood!"],
+          ["story", "Once the team built the ladder, the team was ready to go back home, but before that Wolly and Mitch wanted to say something."],
+          ["wolly", "I have to go home now. Bye, guys!"],
+          ["mitch", "Thanks for the cleaning! I'll make your next order 30 percent off!"],
+          ["electro", "Haha, OK, thanks Mitch, see ya!"],
+          ["story", "The team rests up in their homes and is ready for another great adventure!"]
+        ],
+        nl: [
+          ["mitch", "Bedankt, jullie twee, dat jullie me hebben geholpen! Mag ik jullie nog één laatste gunst vragen?"],
+          ["wolly", "Ja, natuurlijk, wat heb je nodig?"],
+          ["mitch", "Kunnen jullie me helpen de keuken schoon te maken?"],
+          ["wolly", "Natuurlijk, we helpen!"],
+          ["pompai", "Pompai kijkt achterom om te zien hoe het met Electro en Skely gaat. Het gaat nu goed met ze."],
+          ["electro", "Skely en ik helpen ook met opruimen!"],
+          ["skely", "Inderdaad, wij zullen helpen met deze rommel."],
+          ["story", "Toen alles schoon was, sprak Pompai de teleportatiespreuk uit, en iedereen kwam eruit, behalve Mitch."],
+          ["mitch", "Hé, kunnen jullie misschien een ladder maken van hier naar daarboven? Ik wil mijn keuken nog steeds!"],
+          ["electro", "Natuurlijk, we maken een ladder van wat hout!"],
+          ["story", "Toen het team de ladder had gebouwd, was het klaar om naar huis te gaan, maar eerst wilden Wolly en Mitch nog iets zeggen."],
+          ["wolly", "Ik moet nu naar huis. Doei, allemaal!"],
+          ["mitch", "Bedankt voor het schoonmaken! Ik geef jullie 30 procent korting op de volgende bestelling!"],
+          ["electro", "Haha, oké, bedankt Mitch, tot ziens!"],
+          ["story", "Het team rust thuis uit en is klaar voor weer een geweldig avontuur!"]
+        ],
+        ar: [
+          ["mitch", "شكراً لكما على مساعدتي! هل يمكنني أن أطلب منكما معروفاً أخيراً؟"],
+          ["wolly", "نعم، بالتأكيد، ماذا تحتاج؟"],
+          ["mitch", "هل يمكنكما مساعدتي في تنظيف المطبخ؟"],
+          ["wolly", "بالتأكيد، سنساعدك!"],
+          ["pompai", "ينظر بومباي خلفه ليرى حال إلكترو وسكيلي. يبدوان بخير الآن."],
+          ["electro", "أنا وسكيلي سنساعد في التنظيف أيضاً!"],
+          ["skely", "حقاً، سنساعد في هذه الفوضى."],
+          ["story", "بعد أن صار كل شيء نظيفاً، ألقى بومباي تعويذة الانتقال، فخرج الجميع ما عدا ميتش."],
+          ["mitch", "مهلاً، هل يمكنكم صنع سلّم من هنا إلى الأعلى؟ ما زلت أريد مطبخي!"],
+          ["electro", "بالتأكيد، سنصنع سلّماً من بعض الخشب!"],
+          ["story", "بعد أن بنى الفريق السلّم، صار مستعداً للعودة إلى البيت، لكن قبل ذلك أرادت وولي وأراد ميتش قول شيء."],
+          ["wolly", "عليّ العودة إلى البيت الآن. وداعاً يا رفاق!"],
+          ["mitch", "شكراً على التنظيف! سأمنحكم خصم 30 بالمئة على طلبكم القادم!"],
+          ["electro", "هاها، حسناً، شكراً يا ميتش، إلى اللقاء!"],
+          ["story", "يستريح الفريق في بيوتهم ويصبح مستعداً لمغامرة رائعة أخرى!"]
         ]
       };
 
@@ -2238,6 +2293,11 @@
         }
       };
 
+      // On the first pink turn a pink sword stabs the red soul to turn it pink.
+      let pinkSwordTurn = false;
+      const pinkIntroTime = () => pinkSwordTurn ? yellowIntro : 0;
+      const soulIsPink = () => pinkSoulActive() && (!pinkSwordTurn || elapsed >= swordStrikeTime);
+
       function turnDuration() {
         return pinkSoulActive() ? pinkAttackTimes[pinkPick()] : 6000;
       }
@@ -2296,7 +2356,7 @@
       function forkHeight() {
         // In the soul guide the fork waits until a super jump has been tried.
         if (soulLesson) return forkLow;
-        return Math.min(forkHigh, forkLow + forkSpeed * Math.max(0, elapsed - forkWait) / 1000);
+        return Math.min(forkHigh, forkLow + forkSpeed * Math.max(0, elapsed - pinkIntroTime() - forkWait) / 1000);
       }
 
       function platformPlace(platform) {
@@ -2368,7 +2428,8 @@
         rect(arena.x, tip + 100, arena.w, 6, "#8b93a3");
         rect(arena.x + arena.w / 2 - 12, tip + 106, 24, 200, "#8b93a3");
         // A small blinking warning during the pause before it moves.
-        if (!soulLesson && elapsed < forkWait && Math.floor(elapsed / 200) % 2 === 0) {
+        const waited = elapsed - pinkIntroTime();
+        if (!soulLesson && waited >= 0 && waited < forkWait && Math.floor(waited / 200) % 2 === 0) {
           const x = arena.x + arena.w / 2;
           const y = arena.y + arena.h - 22;
           rect(x - 2, y - 12, 5, 12, "#ffdf4d");
@@ -4191,7 +4252,7 @@
         const chargeFlash = yellow && shotCharge() === 1 &&
           Math.floor(Math.max(0, elapsed - chargeStart - maxShotCharge) / 120) % 2 === 0;
         const color = chargeFlash ? "#ffffff" : heart.invulnerable > 0 && Math.floor(heart.invulnerable / 80) % 2
-          ? "#ffe0e4" : soulIsGreen() ? "#3ddc65" : pinkSoulActive() ? "#ff1fb4" : yellow ? "#ffe355" : "#f04462";
+          ? "#ffe0e4" : soulIsGreen() ? "#3ddc65" : soulIsPink() ? "#ff1fb4" : yellow ? "#ffe355" : "#f04462";
         rect(x - 8, y - 10, 7, 7, color);
         rect(x + 1, y - 10, 7, 7, color);
         rect(x - 11, y - 6, 22, 8, color);
@@ -4382,7 +4443,7 @@
         ];
         // The chapter 1 lessons talk about its friends, so chapter 2 has only the green soul.
         const lessons = chapter === 2 ? [["green", dodging && greenTurn && soulIsGreen()]] :
-          chapter === 4 ? [["pink", dodging && pinkSoulActive()]] : topics;
+          chapter === 4 ? [["pink", dodging && soulIsPink()]] : topics;
         return lessons.find(([id, happening]) => happening && !tutorialSeen.has(id))?.[0];
       }
 
@@ -4457,8 +4518,8 @@
       }
 
       function startWinTalk() {
-        if (skipCutscene || chapter === 4) return;
-        introLinesLeft = [...(chapter === 3 ? chapterThreeEnding : chapter === 2 ? chapterTwoEnding : winTalk)[language]];
+        if (skipCutscene) return;
+        introLinesLeft = [...(chapter === 4 ? chapterFourEnding : chapter === 3 ? chapterThreeEnding : chapter === 2 ? chapterTwoEnding : winTalk)[language]];
         introTalking = true;
         showIntroLine();
       }
@@ -4675,7 +4736,7 @@
         }
         // Lesson done: Nix's attack starts from the beginning.
         soulLesson = null;
-        elapsed = yellowSwordTurn ? yellowIntro : 0;
+        elapsed = yellowSwordTurn ? yellowIntro : pinkIntroTime();
         spawnClock = 0;
         cancelCharge();
       }
@@ -4872,7 +4933,8 @@
           drawFork();
         }
         drawHeart();
-        if (pinkSoulActive() && chargeStart !== null) {
+        if (pinkSwordTurn && elapsed < yellowIntro) drawSoulSword("#ff1fb4", "#ffd0ee", "#b0127c");
+        if (pinkSoulActive() && chargeStart !== null && elapsed >= chargeStart) {
           // Above the heart, so it shows while standing on the floor.
           rect(heart.x - 20, heart.y - 22, 40, 5, "#5a2447");
           rect(heart.x - 20, heart.y - 22, 40 * shotCharge(), 5, "#ff9ade");
@@ -4892,7 +4954,7 @@
         }
         ctx.fillStyle = "#fff5df";
         ctx.font = "bold 13px 'Trebuchet MS', sans-serif";
-        const duration = turnDuration() + (yellowSwordTurn ? yellowIntro : 0);
+        const duration = turnDuration() + (yellowSwordTurn ? yellowIntro : pinkIntroTime());
         if (!soulLesson) ctx.fillText(`${Math.max(0, Math.ceil((duration - elapsed) / 1000))}`, arena.x + arena.w - 24, arena.y + 17);
         drawSoulLesson();
       }
@@ -5310,6 +5372,7 @@
           heart.y = arena.y + arena.h - forkPlatforms[0].up - 11;
         }
         superJumping = false;
+        pinkSwordTurn = pinkSoulActive() && round === enemyAttacks.length;
         if (!yellowSoul && !pinkSoulActive()) pickAttack();
         // The first pot or plate comes soon after the turn starts.
         if (pinkSoulActive() && !forkTurn) spawnClock = pinkAttackIntervals[pinkPick()] - (pinkPick() === 2 ? 1200 : 500);
@@ -6272,7 +6335,7 @@
 
       function startCharge(source) {
         if (debugOpen || phase !== "dodge" || !(yellowSoulActive() || pinkSoulActive())) return;
-        if (!fireSources.size) chargeStart = yellowSwordTurn ? Math.max(elapsed, swordStrikeTime) : elapsed;
+        if (!fireSources.size) chargeStart = yellowSwordTurn || pinkSwordTurn ? Math.max(elapsed, swordStrikeTime) : elapsed;
         fireSources.add(source);
       }
 
@@ -6410,7 +6473,7 @@
         }
         let yellowSoul = yellowSoulActive();
         const yellowSword = yellowSwordTurn;
-        const intro = yellowSword ? yellowIntro : 0;
+        const intro = yellowSword ? yellowIntro : pinkIntroTime();
         if (!soulLesson) spawnClock += intro ? Math.max(0, Math.min(delta, elapsed - intro)) : delta;
         const attack = currentAttack();
         const hardMode = isHardRound();
@@ -6422,7 +6485,8 @@
           if (!scytheTurn && !forkTurn) spawnAttackWave();
         }
         const previousX = heart.x;
-        if (!yellowSword || elapsed >= swordStrikeTime) moveHeart(delta, yellowSoul);
+        // The heart holds still until the sword has hit it.
+        if (!intro || elapsed >= swordStrikeTime) moveHeart(delta, yellowSoul);
         updateSoulLesson(previousX, delta);
         heart.invulnerable = Math.max(0, heart.invulnerable - delta);
 
@@ -6480,7 +6544,7 @@
           updateFork();
           if (phase !== "dodge") return;
         }
-        if (!soulLesson && elapsed >= turnDuration() + (yellowSword ? yellowIntro : 0)) finishEnemyTurn();
+        if (!soulLesson && elapsed >= turnDuration() + intro) finishEnemyTurn();
       }
 
       // Green soul: the heart cannot move. A shield turned up, down, left or right
