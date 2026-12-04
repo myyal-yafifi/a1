@@ -323,7 +323,7 @@
   </div>
   <div class="notice" id="notice" role="alert" hidden></div>
   <main class="title-screen" id="title-screen">
-    <p class="version" lang="en" dir="ltr">VERSION <span id="version-number">31</span></p>
+    <p class="version" lang="en" dir="ltr">VERSION <span id="version-number">32</span></p>
     <img id="title-friends" src="friends.png" alt="">
     <div class="title-card">
       <p class="soul-counter">&#9829; <span id="soul-label">DARK SOULS</span>: <strong id="soul-count">0</strong></p>
@@ -2016,9 +2016,9 @@
 
       // Chapter 4's bag: a snack named after each friend, and sweet bread.
       const chapterFourItemTexts = {
-        en: { pompai: "Healing depends on friendship.", wolly: "Healing depends on friendship.", mitchName: "MITCH SNACK", mitch: "Healing depends on friendship.", breadName: "SWEET BREAD", bread: "Heals any friend by up to 70 HP." },
-        nl: { pompai: "Hoeveel het geneest, hangt af van vriendschap.", wolly: "Hoeveel het geneest, hangt af van vriendschap.", mitchName: "MITCH-SNACK", mitch: "Hoeveel het geneest, hangt af van vriendschap.", breadName: "ZOET BROOD", bread: "Geneest een vriend met maximaal 70 HP." },
-        ar: { pompai: "مقدار الشفاء يعتمد على الصداقة.", wolly: "مقدار الشفاء يعتمد على الصداقة.", mitchName: "وجبة ميتش", mitch: "مقدار الشفاء يعتمد على الصداقة.", breadName: "الخبز الحلو", bread: "تعيد حتى 70 نقطة صحة لأي صديق." }
+        en: { pompai: "Healing depends on friendship.", wolly: "Healing depends on friendship.", share: "You got snacks for the trip, ay? How about a nice loaf to go along with it?", mitchName: "MITCH SNACK", mitch: "Healing depends on friendship.", breadName: "SWEET BREAD", bread: "Heals any friend by up to 70 HP." },
+        nl: { pompai: "Hoeveel het geneest, hangt af van vriendschap.", wolly: "Hoeveel het geneest, hangt af van vriendschap.", share: "Jullie hebben snacks voor onderweg, hè? Wat dacht je van een lekker brood erbij?", mitchName: "MITCH-SNACK", mitch: "Hoeveel het geneest, hangt af van vriendschap.", breadName: "ZOET BROOD", bread: "Geneest een vriend met maximaal 70 HP." },
+        ar: { pompai: "مقدار الشفاء يعتمد على الصداقة.", wolly: "مقدار الشفاء يعتمد على الصداقة.", share: "لديكم وجبات للرحلة، هاه؟ ما رأيكم برغيف لذيذ معها؟", mitchName: "وجبة ميتش", mitch: "مقدار الشفاء يعتمد على الصداقة.", breadName: "الخبز الحلو", bread: "تعيد حتى 70 نقطة صحة لأي صديق." }
       };
 
       function packChapterFourBag() {
@@ -2039,6 +2039,12 @@
         portrait.src = "wolly-talk.png";
         portrait.hidden = false;
       }
+      function mitchSays(text) {
+        openPopup(party[2].name, text, introTalk[language].next);
+        const portrait = document.getElementById("tutorial-portrait");
+        portrait.src = "mitch-talk.png";
+        portrait.hidden = false;
+      }
       const actorsActed = new Set();
       const actionHistory = [];
       const pendingAttacks = [];
@@ -2056,17 +2062,17 @@
         ar: { first: "حركة خارقة؟ ما هذه؟ من اسمها يبدو أنها تعويذة رائعة جداً. سأحاول استخدامها!", done: "{name} تضاعف دفاع الفريق!", tag: "الدفاع x2" }
       };
 
-      // Mitch's super move in chapter 4: while it lasts, the team gains twice as much MS.
+      // Mitch's super move in chapter 4: while it lasts, the team gains 1.5 times as much MS.
       let msBuffRounds = 0;
       let mitchHasSpoken = false;
       const mitchSuperTexts = {
-        en: { first: "Super, ay? I don't know that recipe, but I'll try and cook up somethin' good!", done: "{name} doubles the team's MS gain!", tag: "MS GAIN x2" },
-        nl: { first: "Super, hè? Dat recept ken ik niet, maar ik probeer iets lekkers te bekokstoven!", done: "{name} verdubbelt de MS die het team krijgt!", tag: "MS-WINST x2" },
-        ar: { first: "خارقة، هاه؟ لا أعرف هذه الوصفة، لكن سأحاول أن أطبخ شيئاً طيباً!", done: "{name} تضاعف كسب MS للفريق!", tag: "كسب MS x2" }
+        en: { first: "Super, ay? I don't know that recipe, but I'll try and cook up somethin' good!", done: "{name} boosts the team's MS gain by 1.5!", tag: "MS GAIN x1.5" },
+        nl: { first: "Super, hè? Dat recept ken ik niet, maar ik probeer iets lekkers te bekokstoven!", done: "{name} geeft het team 1,5 keer zoveel MS!", tag: "MS-WINST x1,5" },
+        ar: { first: "خارقة، هاه؟ لا أعرف هذه الوصفة، لكن سأحاول أن أطبخ شيئاً طيباً!", done: "{name} تزيد كسب MS للفريق مرة ونصف!", tag: "كسب MS x1.5" }
       };
 
-      function gainMs(amount) {
-        tp = Math.min(superCost, tp + amount * (msBuffRounds > 0 ? 2 : 1));
+      function gainMs(amount, boosted = amount * 1.5) {
+        tp = Math.min(superCost, tp + (msBuffRounds > 0 ? boosted : amount));
       }
 
       // What one hit does to this friend.
@@ -2463,7 +2469,7 @@
           attackPick = knifePick;
           return;
         }
-        const total = redAttackCount() + inkAttacks.intervals.length;
+        const total = hasOwnAttacks() ? ownAttacks[chapter].intervals.length : redAttackCount() + inkAttacks.intervals.length;
         let pick = Math.floor(Math.random() * (attackPick < 0 ? total : total - 1));
         if (attackPick >= 0 && pick >= attackPick) pick++;
         attackPick = pick;
@@ -2489,6 +2495,10 @@
           };
         }
         if (yellowSwordTurn) return enemyAttacks[enemyAttacks.length - 1];
+        if (hasOwnAttacks()) {
+          const [name, description] = ownAttacks[chapter][language][attackPick];
+          return { name, description, interval: ownAttacks[chapter].intervals[attackPick], color: "#000000" };
+        }
         const ink = attackPick - redAttackCount();
         if (ink < 0) return enemyAttacks[attackPick];
         const [name, description] = inkAttacks[language][ink];
@@ -4889,7 +4899,7 @@
         ctx.restore();
       }
 
-      // The logo for Mitch's "double MS gain" buff: a bubbling cooking pot with x2.
+      // The logo for Mitch's "1.5 times MS gain" buff: a bubbling cooking pot with x1.5.
       function drawMsBadge(x, centerY) {
         ctx.save();
         rect(x, centerY - 12, 44, 23, "#ff7fbf");
@@ -4905,9 +4915,9 @@
         ctx.direction = "ltr";
         ctx.textAlign = "left";
         ctx.textBaseline = "middle";
-        ctx.font = "bold 14px 'Trebuchet MS', sans-serif";
+        ctx.font = "bold 11px 'Trebuchet MS', sans-serif";
         ctx.fillStyle = "#fffaf0";
-        ctx.fillText("x2", x + 22, centerY);
+        ctx.fillText("x1.5", x + 21, centerY, 21);
         ctx.restore();
       }
 
@@ -4989,7 +4999,7 @@
           drawGreenArena();
           return;
         }
-        if (chapter !== 2 && attackPick === 6 && !scytheTurn && !slowShotTurn && !pinkSoulActive()) drawGun();
+        if (chapter !== 2 && !hasOwnAttacks() && attackPick === 6 && !scytheTurn && !slowShotTurn && !pinkSoulActive()) drawGun();
         rect(arena.x - 3, arena.y - 3, arena.w + 6, arena.h + 6, "#f3eee6");
         rect(arena.x, arena.y, arena.w, arena.h, "#0b0b13");
         ctx.save();
@@ -5276,20 +5286,15 @@
           // The round it is used in, then 2 more rounds.
           defenseBuffRounds = 3;
           consumeActorTurn(wollySuperTexts[language].done.replace("{name}", name));
-          // The first time, Wolly wonders what a super move is. The game waits while she talks.
-          if (!wollyHasSpoken && !skipCutscene) wollySays(wollySuperTexts[language].first);
+          // The first time, in chapter 2 only, Wolly wonders what a super move is. The game waits while she talks.
+          if (chapter === 2 && !wollyHasSpoken && !skipCutscene) wollySays(wollySuperTexts[language].first);
           wollyHasSpoken = true;
         } else if (chapter === 4 && actorIndex === 2) {
-          // The round it is used in, then 2 more rounds.
-          msBuffRounds = 3;
+          // The round it is used in, then 1 more round.
+          msBuffRounds = 2;
           consumeActorTurn(mitchSuperTexts[language].done.replace("{name}", name));
           // The first time, Mitch has something to say. The game waits while she talks.
-          if (!mitchHasSpoken && !skipCutscene) {
-            openPopup(name, mitchSuperTexts[language].first, introTalk[language].next);
-            const portrait = document.getElementById("tutorial-portrait");
-            portrait.src = "mitch-talk.png";
-            portrait.hidden = false;
-          }
+          if (!mitchHasSpoken && !skipCutscene) mitchSays(mitchSuperTexts[language].first);
           mitchHasSpoken = true;
         } else if (actorIndex === 1) {
           pendingAttacks.push({ actor: actorIndex, hit: superHits });
@@ -5318,7 +5323,8 @@
         say(t("items"), availableItems.length ? t("browse") : t("emptyBag"));
         status.textContent = availableItems.length ? t("itemDescription") : "";
         if (!availableItems.length) showNotice(t("noItems"));
-        else if (wollyInTeam() && opening && party[1].hp > 0 && !skipCutscene) wollySays(chapterTwoItemTexts[language].share);
+        else if (chapter === 2 && opening && party[1].hp > 0 && !skipCutscene) wollySays(chapterTwoItemTexts[language].share);
+        else if (chapter === 4 && opening && party[2].hp > 0 && !skipCutscene) mitchSays(chapterFourItemTexts[language].share);
       }
 
       // Friends who join later are not in the snack lists, so they get an even heal.
@@ -5459,6 +5465,8 @@
         // The first pot or plate comes soon after the turn starts.
         if (pinkSoulActive() && !forkTurn) spawnClock = pinkAttackIntervals[pinkPick()] - (pinkPick() === 2 ? 1200 : 500);
         if (pinkSoulActive() && pinkPick() === 2) layFood();
+        // The first wave of chapter 3 and 4's own attacks comes soon too.
+        if (hasOwnAttacks() && !yellowSoul && !pinkSoulActive()) spawnClock = Math.max(0, currentAttack().interval - 400);
         soulLesson = !training ? null : pinkSoulActive() ? { superJump: false } :
           yellowSoul ? { shoot: false } : { left: false, right: false, jump: false };
         soulPauseLeft = soulLesson && !yellowSoul ? redSoulPause : 0;
@@ -5757,7 +5765,8 @@
         actionHistory.push(captureAction());
         const actor = party[actorIndex];
         actor.defending = true;
-        gainMs(15);
+        // Defending gives a round 25 with Mitch's buff.
+        gainMs(15, 25);
         consumeActorTurn(t("braces", { name: actor.name }));
       }
 
@@ -5893,6 +5902,11 @@
         }
         if (slowShotTurn) {
           spawnSlowShot();
+          attackWave++;
+          return;
+        }
+        if (hasOwnAttacks()) {
+          spawnOwnWave(attackPick);
           attackWave++;
           return;
         }
@@ -6050,7 +6064,22 @@
           }
           return false;
         }
+        // A ring's badge disappears a little after it has passed the middle.
+        const middle = bullet.closesOn;
+        if (middle && (bullet.x - middle.x) * bullet.vx + (bullet.y - middle.y) * bullet.vy > 22) {
+          bullets.splice(index, 1);
+          return false;
+        }
         const floor = arena.y + arena.h - 14;
+        if (bullet.orbit) {
+          const orbit = bullet.orbit;
+          const step = speed * delta / 16;
+          orbit.x += orbit.vx * step;
+          orbit.angle += orbit.turn * step;
+          // Set the speed that takes it to its next place on the circle.
+          bullet.vx = (orbit.x + Math.cos(orbit.angle) * orbit.radius - bullet.x) / step;
+          bullet.vy = (orbit.y + Math.sin(orbit.angle) * orbit.radius - bullet.y) / step;
+        }
         if (bullet.gravity) bullet.vy += bullet.gravity * speed * delta / 16;
         if (bullet.bounce && bullet.y >= floor && bullet.vy > 0) {
           bullet.y = floor;
@@ -6066,6 +6095,160 @@
           return false;
         }
         return true;
+      }
+
+      // The red soul attacks of chapter 3 (Taxar's badges) and chapter 4 (Hanak's cream).
+      const ownAttacks = {
+        3: {
+          intervals: [1100, 650, 1200, 150, 1400],
+          en: [
+            ["STAMP DUTY", "A stack of badges slams down where you see the warning. Step out!"],
+            ["PAY THE FINE", "Badges are tossed in an arc at the spot where you stand. Keep moving!"],
+            ["DOUBLE CHARGE", "Badges close in from both sides. Jump the low pair, stay down under the high pair!"],
+            ["MONEY HOSE", "A stream of badges sweeps back and forth from above. Move with it!"],
+            ["CLOSED ACCOUNT", "A ring of badges closes in on you. Get out through the gap!"]
+          ],
+          nl: [
+            ["ZEGELRECHT", "Een stapel penningen dreunt neer waar je de waarschuwing ziet. Stap opzij!"],
+            ["BETAAL DE BOETE", "Penningen worden met een boog naar jouw plek gegooid. Blijf bewegen!"],
+            ["DUBBELE KOSTEN", "Penningen komen van twee kanten. Spring over het lage paar, blijf laag onder het hoge!"],
+            ["GELDSPUIT", "Een straal penningen zwaait van boven heen en weer. Beweeg mee!"],
+            ["REKENING GESLOTEN", "Een ring van penningen sluit je in. Ontsnap door de opening!"]
+          ],
+          ar: [
+            ["رسوم الختم", "كومة من الشارات تهوي حيث ترى التحذير. ابتعد!"],
+            ["ادفع الغرامة", "تُرمى الشارات بقوس نحو مكانك. استمر في الحركة!"],
+            ["رسوم مضاعفة", "تقترب الشارات من الجانبين. اقفز فوق الزوج المنخفض وابق تحت العالي!"],
+            ["خرطوم المال", "سيل من الشارات يتأرجح من الأعلى. تحرك معه!"],
+            ["حساب مغلق", "حلقة من الشارات تنغلق عليك. اخرج من الفتحة!"]
+          ]
+        },
+        4: {
+          intervals: [140, 1000, 900, 1700, 2400],
+          en: [
+            ["PIPING BAG", "A piping bag slides across the top, squeezing out cream. Slip through its breaks!"],
+            ["BOILING OVER", "Cream bursts up out of the floor where you see the warning!"],
+            ["SPOON FLICK", "A spoon flicks cream from the top corners. Find room between the drops!"],
+            ["BIG WHISK", "A whisk of cream spins across. Jump the low one, walk under the high one!"],
+            ["MELTING SHELF", "A shelf of cream melts and drips one drop at a time. Go to the gap!"]
+          ],
+          nl: [
+            ["SPUITZAK", "Een spuitzak schuift bovenlangs en knijpt room uit. Glip door de pauzes!"],
+            ["OVERKOKEN", "Room spuit uit de vloer waar je de waarschuwing ziet!"],
+            ["LEPELWORP", "Een lepel zwiept room uit de bovenhoeken. Zoek ruimte tussen de klodders!"],
+            ["REUZENGARDE", "Een garde van room draait voorbij. Spring over de lage, loop onder de hoge door!"],
+            ["SMELTENDE PLANK", "Een plank room smelt en druppelt een voor een. Ga naar de opening!"]
+          ],
+          ar: [
+            ["كيس التزيين", "كيس تزيين ينزلق في الأعلى ويعصر الكريمة. تسلل من فتراته!"],
+            ["فوران القدر", "تندفع الكريمة من الأرض حيث ترى التحذير!"],
+            ["قذفة الملعقة", "ملعقة تقذف الكريمة من الزاويتين العلويتين. ابحث عن مكان بين القطرات!"],
+            ["الخفاقة الكبيرة", "خفاقة من الكريمة تدور عابرة. اقفز فوق المنخفضة وامش تحت العالية!"],
+            ["الرف الذائب", "رف من الكريمة يذوب ويقطر قطرة قطرة. اذهب إلى الفتحة!"]
+          ]
+        }
+      };
+
+      function spawnOwnWave(index) {
+        const hard = isHardRound();
+        const floor = arena.y + arena.h - 14;
+        const randomX = () => arena.x + 18 + Math.random() * (arena.w - 36);
+        const add = bullet => bullets.push({ vx: 0, vy: 0, ink: true, ...bullet });
+        // One side per turn, so attacks never close in from both sides by surprise.
+        const fromLeft = Math.floor((round - 1) / enemyAttacks.length) % 2 === 0;
+        if (chapter === 3) {
+          if (index === 0) {
+            const columns = hard ? [heart.x, randomX()] : [heart.x];
+            for (const x of columns) {
+              for (const [dx, dy] of [[-12, 0], [12, 0], [-12, -18], [12, -18]]) {
+                add({ x: x + dx, y: arena.y + 8 + dy, vy: 5, wait: 650, warn: "column" });
+              }
+            }
+          } else if (index === 1) {
+            // Thrown from alternating sides; it lands where the heart is now.
+            const left = attackWave % 2 === 0;
+            const x = left ? arena.x - 8 : arena.x + arena.w + 8;
+            const air = 2 * 5 / .12;
+            add({ x, y: floor, vx: (heart.x - x) / air, vy: -5, gravity: .12 });
+          } else if (index === 2) {
+            const up = attackWave % 2 ? 70 : 0;
+            add({ x: arena.x - 8, y: floor - up, vx: 2.2 });
+            add({ x: arena.x + arena.w + 8, y: floor - up, vx: -2.2 });
+          } else if (index === 3) {
+            const angle = Math.PI / 2 + Math.sin(attackWave * .28) * .95;
+            add({ x: arena.x + arena.w / 2, y: arena.y + 10, vx: Math.cos(angle) * 2.3, vy: Math.sin(angle) * 2.3 });
+          } else if (index === 4) {
+            // Only one ring at a time: the next waits until this one has left the screen.
+            if (bullets.length) return;
+            // The gap points somewhere upwards or sideways, so it can be reached.
+            const gap = Math.PI * (1 + Math.random());
+            const centre = { x: heart.x, y: heart.y };
+            const count = 16;
+            for (let i = 0; i < count; i++) {
+              const angle = i * Math.PI * 2 / count;
+              if (Math.abs(Math.atan2(Math.sin(angle - gap), Math.cos(angle - gap))) < (hard ? .5 : .7)) continue;
+              const x = centre.x + Math.cos(angle) * 80;
+              const y = centre.y + Math.sin(angle) * 80;
+              if (x < arena.x || x > arena.x + arena.w || y > arena.y + arena.h) continue;
+              add({ x, y, vx: -Math.cos(angle) * 1.1, vy: -Math.sin(angle) * 1.1, wait: 600, closesOn: centre });
+            }
+          } else {
+            throw new Error(`Unknown chapter 3 attack: ${index}`);
+          }
+          return;
+        }
+        if (index === 0) {
+          // Back and forth across the top, with a break after every few drops.
+          if (attackWave % 9 >= (hard ? 7 : 6)) return;
+          const place = (attackWave % 44) / 22;
+          const along = place < 1 ? place : 2 - place;
+          add({ x: arena.x + 18 + (fromLeft ? along : 1 - along) * (arena.w - 36), y: arena.y + 8, vy: 2.1 });
+        } else if (index === 1) {
+          const x = attackWave % 2 === 0 ? heart.x : randomX();
+          const drops = hard ? 5 : 3;
+          for (let i = 0; i < drops; i++) {
+            add({ x, y: floor, vx: -1.2 + 2.4 * i / (drops - 1), vy: -4.8, gravity: .11, wait: 600 });
+          }
+        } else if (index === 2) {
+          const left = attackWave % 2 === 0;
+          const drops = hard ? 5 : 4;
+          for (let i = 0; i < drops; i++) {
+            const speed = .7 + i * 3 / drops + Math.random() * .4;
+            add({ x: left ? arena.x + 8 : arena.x + arena.w - 8, y: arena.y + 14, vx: left ? speed : -speed, gravity: .06 });
+          }
+        } else if (index === 3) {
+          const low = attackWave % 2 === 0;
+          const radius = low ? 24 : 40;
+          const left = attackWave % 4 < 2;
+          const centre = {
+            x: left ? arena.x + radius - 16 : arena.x + arena.w - radius + 16,
+            y: low ? floor - 10 : floor - 80
+          };
+          // Three dollops, so there is plenty of room between them.
+          for (let i = 0; i < 3; i++) {
+            const angle = i * Math.PI * 2 / 3;
+            add({
+              x: centre.x + Math.cos(angle) * radius, y: centre.y + Math.sin(angle) * radius, wait: 600,
+              orbit: { x: centre.x, y: centre.y, vx: left ? 1.5 : -1.5, angle, radius, turn: left ? .05 : -.05 }
+            });
+          }
+        } else if (index === 4) {
+          const lanes = 11;
+          const gap = 1 + Math.floor(Math.random() * (lanes - 3));
+          const left = attackWave % 2 === 0;
+          for (let lane = 0; lane < lanes; lane++) {
+            if (lane === gap || lane === gap + 1) continue;
+            const turn = left ? lane : lanes - 1 - lane;
+            // Never sped up, not even in the hard rounds, so there is always time to reach the gap.
+            add({ x: arena.x + (lane + .5) * arena.w / lanes, y: arena.y + 12, wait: 500 + turn * 120, gravity: .08, slow: true });
+          }
+        } else {
+          throw new Error(`Unknown chapter 4 attack: ${index}`);
+        }
+      }
+
+      function hasOwnAttacks() {
+        return chapter === 3 || chapter === 4;
       }
 
       // Thread's own attacks in chapter 2: every one of them throws black knives.
@@ -6563,8 +6746,10 @@
         const attack = currentAttack();
         const hardMode = isHardRound();
         // Single-bullet patterns spawn faster to keep the bigger box busy.
-        const filler = chapter !== 2 && [0, 2].includes(attackPick) ? .75 : 1;
-        const interval = slowShotTurn || pinkSoulActive() ? attack.interval : attack.interval * filler * (hardMode ? .6 : 1) * (yellowSoul ? .8 : 1);
+        const filler = chapter !== 2 && !hasOwnAttacks() && [0, 2].includes(attackPick) ? .75 : 1;
+        // The melting shelf keeps its own pace in every round.
+        const meltingShelf = chapter === 4 && attackPick === 4;
+        const interval = slowShotTurn || pinkSoulActive() || meltingShelf ? attack.interval : attack.interval * filler * (hardMode ? .6 : 1) * (yellowSoul ? .8 : 1);
         if (spawnClock >= interval) {
           spawnClock -= interval;
           if (!scytheTurn && !forkTurn) spawnAttackWave();
