@@ -323,7 +323,7 @@
   </div>
   <div class="notice" id="notice" role="alert" hidden></div>
   <main class="title-screen" id="title-screen">
-    <p class="version" lang="en" dir="ltr">VERSION <span id="version-number">30</span></p>
+    <p class="version" lang="en" dir="ltr">VERSION <span id="version-number">31</span></p>
     <img id="title-friends" src="friends.png" alt="">
     <div class="title-card">
       <p class="soul-counter">&#9829; <span id="soul-label">DARK SOULS</span>: <strong id="soul-count">0</strong></p>
@@ -2055,6 +2055,19 @@
         nl: { first: "Superaanval? Wat is dat? Zo te horen is het vast een supergoede spreuk. Ik probeer hem te gebruiken!", done: "{name} verdubbelt de verdediging van het team!", tag: "VERDEDIGING x2" },
         ar: { first: "حركة خارقة؟ ما هذه؟ من اسمها يبدو أنها تعويذة رائعة جداً. سأحاول استخدامها!", done: "{name} تضاعف دفاع الفريق!", tag: "الدفاع x2" }
       };
+
+      // Mitch's super move in chapter 4: while it lasts, the team gains twice as much MS.
+      let msBuffRounds = 0;
+      let mitchHasSpoken = false;
+      const mitchSuperTexts = {
+        en: { first: "Super, ay? I don't know that recipe, but I'll try and cook up somethin' good!", done: "{name} doubles the team's MS gain!", tag: "MS GAIN x2" },
+        nl: { first: "Super, hè? Dat recept ken ik niet, maar ik probeer iets lekkers te bekokstoven!", done: "{name} verdubbelt de MS die het team krijgt!", tag: "MS-WINST x2" },
+        ar: { first: "خارقة، هاه؟ لا أعرف هذه الوصفة، لكن سأحاول أن أطبخ شيئاً طيباً!", done: "{name} تضاعف كسب MS للفريق!", tag: "كسب MS x2" }
+      };
+
+      function gainMs(amount) {
+        tp = Math.min(superCost, tp + amount * (msBuffRounds > 0 ? 2 : 1));
+      }
 
       // What one hit does to this friend.
       function incomingDamage(target) {
@@ -4685,6 +4698,7 @@
         round = 1;
         tp = 0;
         attackBuffRounds = 0;
+        msBuffRounds = 0;
         attackPick = -1;
         superPoseTimers.fill(0);
         superNumbers.length = 0;
@@ -4875,6 +4889,28 @@
         ctx.restore();
       }
 
+      // The logo for Mitch's "double MS gain" buff: a bubbling cooking pot with x2.
+      function drawMsBadge(x, centerY) {
+        ctx.save();
+        rect(x, centerY - 12, 44, 23, "#ff7fbf");
+        rect(x + 2, centerY - 10, 40, 19, "#3a1230");
+        // Bubbles, then the pot's rim, body and handles
+        rect(x + 7, centerY - 8, 3, 3, "#fff7bd");
+        rect(x + 12, centerY - 6, 2, 2, "#ff9ade");
+        rect(x + 4, centerY - 3, 14, 2, "#fff7bd");
+        rect(x + 5, centerY - 1, 12, 8, "#ffe45c");
+        rect(x + 3, centerY + 1, 2, 3, "#ffe45c");
+        rect(x + 17, centerY + 1, 2, 3, "#ffe45c");
+        rect(x + 7, centerY + 1, 2, 4, "#fff7bd");
+        ctx.direction = "ltr";
+        ctx.textAlign = "left";
+        ctx.textBaseline = "middle";
+        ctx.font = "bold 14px 'Trebuchet MS', sans-serif";
+        ctx.fillStyle = "#fffaf0";
+        ctx.fillText("x2", x + 22, centerY);
+        ctx.restore();
+      }
+
       function drawHud() {
         rect(0, 430, width, 110, "#06060a");
         rect(0, 430, width, 4, "#dfd9ec");
@@ -4904,6 +4940,7 @@
           if (attackBuffRounds > 0) drawBuffBadge(badgeX, 472);
           // Beside the attack logo if both buffs are on.
           if (defenseBuffRounds > 0) drawDefenseBadge(badgeX + (attackBuffRounds > 0 ? 48 : 0), 472);
+          if (msBuffRounds > 0) drawMsBadge(badgeX + ((attackBuffRounds > 0) + (defenseBuffRounds > 0)) * 48, 472);
           ctx.font = "bold 13px 'Trebuchet MS', sans-serif";
           ctx.fillText("HP", x + 72, 501);
           ctx.fillStyle = "#f4de71";
@@ -4936,6 +4973,10 @@
         if (attackBuffRounds > 0) {
           ctx.fillStyle = "#1eae50";
           ctx.fillText(t("buffTag"), 20, 531, 200);
+        }
+        if (msBuffRounds > 0) {
+          ctx.fillStyle = "#ff9ade";
+          ctx.fillText(mitchSuperTexts[language].tag, 20, 531, 200);
         }
         if (defenseBuffRounds > 0) {
           ctx.fillStyle = "#9ce8ff";
@@ -5238,6 +5279,18 @@
           // The first time, Wolly wonders what a super move is. The game waits while she talks.
           if (!wollyHasSpoken && !skipCutscene) wollySays(wollySuperTexts[language].first);
           wollyHasSpoken = true;
+        } else if (chapter === 4 && actorIndex === 2) {
+          // The round it is used in, then 2 more rounds.
+          msBuffRounds = 3;
+          consumeActorTurn(mitchSuperTexts[language].done.replace("{name}", name));
+          // The first time, Mitch has something to say. The game waits while she talks.
+          if (!mitchHasSpoken && !skipCutscene) {
+            openPopup(name, mitchSuperTexts[language].first, introTalk[language].next);
+            const portrait = document.getElementById("tutorial-portrait");
+            portrait.src = "mitch-talk.png";
+            portrait.hidden = false;
+          }
+          mitchHasSpoken = true;
         } else if (actorIndex === 1) {
           pendingAttacks.push({ actor: actorIndex, hit: superHits });
           consumeActorTurn(t("superQueued", { name }));
@@ -5428,6 +5481,7 @@
         round++;
         attackBuffRounds = Math.max(0, attackBuffRounds - 1);
         defenseBuffRounds = Math.max(0, defenseBuffRounds - 1);
+        msBuffRounds = Math.max(0, msBuffRounds - 1);
         bullets.length = 0;
         playerShots.length = 0;
         shootTouch.hidden = true;
@@ -5481,6 +5535,7 @@
           tp,
           attackBuffRounds,
           defenseBuffRounds,
+          msBuffRounds,
           party: party.map(member => ({ hp: member.hp, defending: member.defending })),
           foeHp: foe.hp,
           quantities: Object.fromEntries(Object.entries(inventory).map(([id, item]) => [id, item.quantity])),
@@ -5503,6 +5558,7 @@
         tp = previous.tp;
         attackBuffRounds = previous.attackBuffRounds;
         defenseBuffRounds = previous.defenseBuffRounds;
+        msBuffRounds = previous.msBuffRounds;
         superPoseTimers.fill(0);
         Object.entries(previous.quantities).forEach(([id, quantity]) => { inventory[id].quantity = quantity; });
         attackPoseIndex = previous.attackPoseIndex;
@@ -5557,7 +5613,7 @@
         // Each super hit does half of a normal hit.
         const damage = Math.round(actor.damage[zone] * (superHit ? .5 : 1) * (attackBuffRounds > 0 ? 2 : 1));
         // Super hits cost MS, so they do not give any back.
-        if (!superHit) tp = Math.min(superCost, tp + 10);
+        if (!superHit) gainMs(10);
         const result = t("attackResult", { name: actor.name, weapon: actor.attack, rating, damage });
         status.textContent = result;
         if (line) {
@@ -5588,7 +5644,7 @@
 
       // The hits already landed, so this pause only shows what they add up to.
       function endSuper() {
-        if (!realSuper) tp = Math.min(superCost, tp + 10);
+        if (!realSuper) gainMs(10);
         const result = t("superResult", { name: party[actorIndex].name, damage: superTotal });
         say(t("turn", { name: party[actorIndex].name }), result);
         status.textContent = t("hpLeft", { result, hp: foe.hp });
@@ -5701,7 +5757,7 @@
         actionHistory.push(captureAction());
         const actor = party[actorIndex];
         actor.defending = true;
-        tp = Math.min(superCost, tp + 15);
+        gainMs(15);
         consumeActorTurn(t("braces", { name: actor.name }));
       }
 
