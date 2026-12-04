@@ -323,7 +323,7 @@
   </div>
   <div class="notice" id="notice" role="alert" hidden></div>
   <main class="title-screen" id="title-screen">
-    <p class="version" lang="en" dir="ltr">VERSION <span id="version-number">29</span></p>
+    <p class="version" lang="en" dir="ltr">VERSION <span id="version-number">30</span></p>
     <img id="title-friends" src="friends.png" alt="">
     <div class="title-card">
       <p class="soul-counter">&#9829; <span id="soul-label">DARK SOULS</span>: <strong id="soul-count">0</strong></p>
@@ -2172,7 +2172,7 @@
         return chapter === 4 && round >= enemyAttacks.length;
       }
 
-      // The pink soul's attacks take turns from round 8: the fork first, then pot towers, then plates.
+      // The pink soul's attacks take turns from round 8: the fork first, then cream towers, then plates.
       function pinkPick() {
         return (round - enemyAttacks.length) % 3;
       }
@@ -2274,22 +2274,22 @@
         ctx.restore();
       }
       const pinkAttackTexts = {
-        en: [["POT TOWERS", "Tall stacks of pots slide along the floor. Only a super jump gets over them!"], ["PAN FLIP", "The pan flings you and the food! You float down slowly, so steer around it."]],
-        nl: [["PANNENTORENS", "Hoge stapels pannen schuiven over de vloer. Alleen een supersprong komt eroverheen!"], ["PANNENKOEKENWORP", "De pan slingert jou en het eten omhoog! Je zweeft langzaam omlaag, dus stuur eromheen."]],
-        ar: [["أبراج القدور", "تنزلق أكوام عالية من القدور على الأرض. القفزة الخارقة وحدها تتجاوزها!"], ["قلبة المقلاة", "المقلاة تقذفك أنت والطعام! تهبط ببطء، فوجّه نفسك حوله."]]
+        en: [["CREAM TOWERS", "Tall towers of cream slide along the floor. Only a super jump gets over them!"], ["PAN FLIP", "The pan flings you and the cream! You float down slowly, so steer around it."]],
+        nl: [["ROOMTORENS", "Hoge torens van room schuiven over de vloer. Alleen een supersprong komt eroverheen!"], ["PANNENKOEKENWORP", "De pan slingert jou en de room omhoog! Je zweeft langzaam omlaag, dus stuur eromheen."]],
+        ar: [["أبراج الكريمة", "تنزلق أبراج عالية من الكريمة على الأرض. القفزة الخارقة وحدها تتجاوزها!"], ["قلبة المقلاة", "المقلاة تقذفك أنت والكريمة! تهبط ببطء، فوجّه نفسك حوله."]]
       };
       const pinkGuideTexts = {
         en: {
           pink: ["SOUL GUIDE: PINK SOUL", "Your soul turned hot pink! Hold Space, L1, L2, R1, R2 or JUMP to charge, then let go for a super jump. You float down slowly, so steer left and right. Up or W is still a small jump. First, try a super jump. Then climb the ledges away from the giant fork!"],
-          done: ["NOW YOU KNOW", "In the real fight the pink soul comes in round 8: first the giant fork, then pot towers, then the pan flip. Time for the actual fight!"]
+          done: ["NOW YOU KNOW", "In the real fight the pink soul comes in round 8: first the giant fork, then cream towers, then the pan flip. Time for the actual fight!"]
         },
         nl: {
           pink: ["ZIELENGIDS: ROZE ZIEL", "Je ziel is felroze geworden! Houd spatie, L1, L2, R1, R2 of SPRING vast om op te laden en laat los voor een supersprong. Je zweeft langzaam omlaag, dus stuur naar links en rechts. Omhoog of W is nog steeds een kleine sprong. Probeer eerst een supersprong. Klim daarna op de richels, weg van de reuzenvork!"],
-          done: ["NU WEET JE HET", "In het echte gevecht komt de roze ziel in ronde 8: eerst de reuzenvork, dan pannentorens, dan de pannenkoekenworp. Tijd voor het echte gevecht!"]
+          done: ["NU WEET JE HET", "In het echte gevecht komt de roze ziel in ronde 8: eerst de reuzenvork, dan roomtorens, dan de pannenkoekenworp. Tijd voor het echte gevecht!"]
         },
         ar: {
           pink: ["دليل الروح: الروح الوردية", "أصبحت روحك وردية فاقعة! اضغط مطولاً على المسافة أو L1 أو L2 أو R1 أو R2 أو زر القفز ثم اترك لقفزة خارقة. تهبط ببطء، فوجّه نفسك يميناً ويساراً. الأعلى أو W ما زال قفزة صغيرة. جرّب أولاً قفزة خارقة، ثم تسلق الحواف بعيداً عن الشوكة العملاقة!"],
-          done: ["الآن عرفت", "في المعركة الحقيقية تأتي الروح الوردية في الجولة 8: أولاً الشوكة العملاقة، ثم أبراج القدور، ثم قلبة المقلاة. حان وقت المعركة الحقيقية!"]
+          done: ["الآن عرفت", "في المعركة الحقيقية تأتي الروح الوردية في الجولة 8: أولاً الشوكة العملاقة، ثم أبراج الكريمة، ثم قلبة المقلاة. حان وقت المعركة الحقيقية!"]
         }
       };
 
@@ -2323,33 +2323,23 @@
       }
 
       function drawPinkThing(bullet) {
-        const left = bullet.x - bullet.w / 2;
         const top = bullet.y - bullet.h / 2;
         if (bullet.kind === "pots") {
-          // Eight pots stacked, pink and yellow in turn.
-          for (let pot = 0; pot < 8; pot++) {
-            const y = top + pot * 24;
-            rect(left + 2, y + 5, bullet.w - 4, 19, pot % 2 ? "#ffe45c" : "#ff7fbf");
-            rect(left, y + 2, bullet.w, 5, "#fff1e8");
+          // A tower of eight big dollops, pink and yellow in turn.
+          for (let layer = 0; layer < 8; layer++) {
+            ctx.save();
+            ctx.translate(Math.round(bullet.x), Math.round(top + layer * 24 + 14));
+            ctx.scale(bullet.w / 16, 1.35);
+            drawCream(creamColors[layer % 2]);
+            ctx.restore();
           }
           return;
         }
-        if (bullet.flavor === 0) {
-          // A fried egg.
-          rect(left, top + 4, bullet.w, 12, "#fff8ee");
-          rect(left + 3, top + 1, bullet.w - 6, 17, "#fff8ee");
-          rect(left + 5, top + 5, 8, 8, "#ffcc33");
-        } else if (bullet.flavor === 1) {
-          // A pink dumpling.
-          rect(left + 2, top + 3, bullet.w - 4, 15, "#ff7fbf");
-          rect(left, top + 8, bullet.w, 8, "#ff7fbf");
-          rect(left + 6, top, 6, 4, "#ffd0e4");
-        } else {
-          // A yellow pepper.
-          rect(left + 2, top + 4, bullet.w - 4, 14, "#ffe45c");
-          rect(left + 7, top, 4, 5, "#5f8a55");
-          rect(left + 5, top + 7, 3, 7, "#fff7bd");
-        }
+        ctx.save();
+        ctx.translate(Math.round(bullet.x), Math.round(bullet.y));
+        ctx.scale(bullet.w / 16, bullet.h / 18);
+        drawCream(creamColors[bullet.flavor % 2]);
+        ctx.restore();
       }
 
       // How high the fork's points are right now.
@@ -4281,8 +4271,8 @@
           rect(bullet.x - 12, arena.y + arena.h - 5, 24, 5, blink ? "#ffe66d" : "#ff4050");
         } else {
           const size = blink ? 12 : 8;
-          rect(bullet.x - size / 2, bullet.y - size / 2, size, size, "#3fae7a");
-          rect(bullet.x - 3, bullet.y - 3, 6, 6, "#000000");
+          rect(bullet.x - size / 2, bullet.y - size / 2, size, size, chapter === 4 ? "#ff7fbf" : "#3fae7a");
+          rect(bullet.x - 3, bullet.y - 3, 6, 6, chapter === 4 ? "#ffe45c" : "#000000");
         }
       }
 
@@ -4341,6 +4331,31 @@
         ctx.restore();
       }
 
+      // Chapter 4's boss throws cream. Each projectile is pink or yellow, in turn, and keeps its colour.
+      const creamColors = [
+        { main: "#ff7fbf", light: "#ffd0e4", dark: "#d94f95" },
+        { main: "#ffe45c", light: "#fff7bd", dark: "#d9ab2c" }
+      ];
+      let creamCount = 0;
+      function creamColor(bullet) {
+        bullet.cream ??= creamCount++ % 2;
+        return creamColors[bullet.cream];
+      }
+
+      // A whipped dollop around (0, 0): a wide base, a smaller swirl on it and a curled tip.
+      function drawCream(color) {
+        rect(-7, 1, 14, 5, color.main);
+        rect(-5, 6, 10, 2, color.dark);
+        rect(-8, 3, 16, 2, color.main);
+        rect(-5, -4, 10, 5, color.main);
+        rect(-5, 0, 10, 1, color.dark);
+        rect(-3, -8, 6, 4, color.main);
+        rect(-1, -10, 4, 2, color.main);
+        rect(-4, -3, 3, 2, color.light);
+        rect(-5, 2, 3, 2, color.light);
+        rect(-1, -7, 2, 2, color.light);
+      }
+
       function drawBullet(bullet) {
         if (bullet.pink) {
           drawPinkThing(bullet);
@@ -4352,6 +4367,20 @@
         }
         if (chapter === 3) {
           drawBadge(bullet.x, bullet.y);
+          return;
+        }
+        if (chapter === 4) {
+          const color = creamColor(bullet);
+          ctx.save();
+          ctx.translate(Math.round(bullet.x), Math.round(bullet.y));
+          // The tip and two drops trail behind the direction of travel.
+          ctx.rotate(Math.atan2(bullet.vy, bullet.vx) + Math.PI / 2);
+          drawCream(color);
+          ctx.rotate(Math.PI);
+          const wobble = Math.floor(elapsed / 90 + bullet.x / 20) % 2 === 0 ? -2 : 1;
+          rect(wobble, -13, 4, 4, color.main);
+          rect(-wobble, -18, 2, 3, color.main);
+          ctx.restore();
           return;
         }
         ctx.save();
