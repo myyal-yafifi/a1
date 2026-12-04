@@ -323,7 +323,7 @@
   </div>
   <div class="notice" id="notice" role="alert" hidden></div>
   <main class="title-screen" id="title-screen">
-    <p class="version" lang="en" dir="ltr">VERSION <span id="version-number">32</span></p>
+    <p class="version" lang="en" dir="ltr">VERSION <span id="version-number">33</span></p>
     <img id="title-friends" src="friends.png" alt="">
     <div class="title-card">
       <p class="soul-counter">&#9829; <span id="soul-label">DARK SOULS</span>: <strong id="soul-count">0</strong></p>
@@ -2772,6 +2772,39 @@
         squeak.stop(time + .17);
       }
 
+      // A punch: a short rush of air, then a deep thud with a dull smack.
+      function punchSound(context, output, time) {
+        const rush = (start, length, from, to, volume) => {
+          const source = context.createBufferSource();
+          const filter = context.createBiquadFilter();
+          const gain = context.createGain();
+          source.buffer = getNoise(context);
+          filter.type = "lowpass";
+          filter.frequency.setValueAtTime(from, start);
+          filter.frequency.exponentialRampToValueAtTime(to, start + length);
+          gain.gain.setValueAtTime(.001, start);
+          gain.gain.exponentialRampToValueAtTime(volume, start + .01);
+          gain.gain.exponentialRampToValueAtTime(.001, start + length);
+          source.connect(filter).connect(gain).connect(output);
+          source.start(start);
+          source.stop(start + length);
+        };
+        rush(time, .08, 700, 2400, .35);
+        // The hit lands just after the swing.
+        const hit = time + .07;
+        rush(hit, .1, 3200, 300, 1);
+        const thud = context.createOscillator();
+        const level = context.createGain();
+        thud.type = "sine";
+        thud.frequency.setValueAtTime(190, hit);
+        thud.frequency.exponentialRampToValueAtTime(45, hit + .16);
+        level.gain.setValueAtTime(.9, hit);
+        level.gain.exponentialRampToValueAtTime(.001, hit + .24);
+        thud.connect(level).connect(output);
+        thud.start(hit);
+        thud.stop(hit + .25);
+      }
+
       // Magic: a rising whoosh with a run of sparkling notes on top.
       function spellSound(context, output, time) {
         const tone = (type, from, to, start, length, volume) => {
@@ -2852,9 +2885,10 @@
         sound(audio, level, audio.currentTime);
       }
 
-      // Pompai (the first friend) casts a spell, the other two slash.
+      // Pompai (the first friend) casts a spell, Wolly claws, Mitch punches and the others slash.
       function playAttackSound(actor) {
-        playEffect(actor === 0 ? spellSound : wollyInTeam() && actor === 1 ? clawSound : slashSound, volumes.sound);
+        playEffect(actor === 0 ? spellSound : wollyInTeam() && actor === 1 ? clawSound :
+          chapter === 4 && actor === 2 ? punchSound : slashSound, volumes.sound);
       }
 
       function previewSound(id) {
