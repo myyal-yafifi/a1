@@ -323,7 +323,7 @@
   </div>
   <div class="notice" id="notice" role="alert" hidden></div>
   <main class="title-screen" id="title-screen">
-    <p class="version" lang="en" dir="ltr">VERSION <span id="version-number">33</span></p>
+    <p class="version" lang="en" dir="ltr">VERSION <span id="version-number">34</span></p>
     <img id="title-friends" src="friends.png" alt="">
     <div class="title-card">
       <p class="soul-counter">&#9829; <span id="soul-label">DARK SOULS</span>: <strong id="soul-count">0</strong></p>
@@ -2191,7 +2191,7 @@
         return chapter === 4 && round >= enemyAttacks.length;
       }
 
-      // The pink soul's attacks take turns from round 8: the fork first, then cream towers, then plates.
+      // The pink soul's attacks take turns from round 8: the fork first, then pot towers, then plates.
       function pinkPick() {
         return (round - enemyAttacks.length) % 3;
       }
@@ -2293,22 +2293,22 @@
         ctx.restore();
       }
       const pinkAttackTexts = {
-        en: [["CREAM TOWERS", "Tall towers of cream slide along the floor. Only a super jump gets over them!"], ["PAN FLIP", "The pan flings you and the cream! You float down slowly, so steer around it."]],
-        nl: [["ROOMTORENS", "Hoge torens van room schuiven over de vloer. Alleen een supersprong komt eroverheen!"], ["PANNENKOEKENWORP", "De pan slingert jou en de room omhoog! Je zweeft langzaam omlaag, dus stuur eromheen."]],
-        ar: [["أبراج الكريمة", "تنزلق أبراج عالية من الكريمة على الأرض. القفزة الخارقة وحدها تتجاوزها!"], ["قلبة المقلاة", "المقلاة تقذفك أنت والكريمة! تهبط ببطء، فوجّه نفسك حوله."]]
+        en: [["POT TOWERS", "Tall stacks of pots slide along the floor. Only a super jump gets over them!"], ["PAN FLIP", "The pan flings you and the cupcakes! You float down slowly, so steer around them."]],
+        nl: [["PANNENTORENS", "Hoge stapels pannen schuiven over de vloer. Alleen een supersprong komt eroverheen!"], ["PANNENKOEKENWORP", "De pan slingert jou en de cupcakes omhoog! Je zweeft langzaam omlaag, dus stuur eromheen."]],
+        ar: [["أبراج القدور", "تنزلق أكوام عالية من القدور على الأرض. القفزة الخارقة وحدها تتجاوزها!"], ["قلبة المقلاة", "المقلاة تقذفك أنت والكعكات! تهبط ببطء، فوجّه نفسك حوله."]]
       };
       const pinkGuideTexts = {
         en: {
           pink: ["SOUL GUIDE: PINK SOUL", "Your soul turned hot pink! Hold Space, L1, L2, R1, R2 or JUMP to charge, then let go for a super jump. You float down slowly, so steer left and right. Up or W is still a small jump. First, try a super jump. Then climb the ledges away from the giant fork!"],
-          done: ["NOW YOU KNOW", "In the real fight the pink soul comes in round 8: first the giant fork, then cream towers, then the pan flip. Time for the actual fight!"]
+          done: ["NOW YOU KNOW", "In the real fight the pink soul comes in round 8: first the giant fork, then pot towers, then the pan flip. Time for the actual fight!"]
         },
         nl: {
           pink: ["ZIELENGIDS: ROZE ZIEL", "Je ziel is felroze geworden! Houd spatie, L1, L2, R1, R2 of SPRING vast om op te laden en laat los voor een supersprong. Je zweeft langzaam omlaag, dus stuur naar links en rechts. Omhoog of W is nog steeds een kleine sprong. Probeer eerst een supersprong. Klim daarna op de richels, weg van de reuzenvork!"],
-          done: ["NU WEET JE HET", "In het echte gevecht komt de roze ziel in ronde 8: eerst de reuzenvork, dan roomtorens, dan de pannenkoekenworp. Tijd voor het echte gevecht!"]
+          done: ["NU WEET JE HET", "In het echte gevecht komt de roze ziel in ronde 8: eerst de reuzenvork, dan pannentorens, dan de pannenkoekenworp. Tijd voor het echte gevecht!"]
         },
         ar: {
           pink: ["دليل الروح: الروح الوردية", "أصبحت روحك وردية فاقعة! اضغط مطولاً على المسافة أو L1 أو L2 أو R1 أو R2 أو زر القفز ثم اترك لقفزة خارقة. تهبط ببطء، فوجّه نفسك يميناً ويساراً. الأعلى أو W ما زال قفزة صغيرة. جرّب أولاً قفزة خارقة، ثم تسلق الحواف بعيداً عن الشوكة العملاقة!"],
-          done: ["الآن عرفت", "في المعركة الحقيقية تأتي الروح الوردية في الجولة 8: أولاً الشوكة العملاقة، ثم أبراج الكريمة، ثم قلبة المقلاة. حان وقت المعركة الحقيقية!"]
+          done: ["الآن عرفت", "في المعركة الحقيقية تأتي الروح الوردية في الجولة 8: أولاً الشوكة العملاقة، ثم أبراج القدور، ثم قلبة المقلاة. حان وقت المعركة الحقيقية!"]
         }
       };
 
@@ -2342,23 +2342,29 @@
       }
 
       function drawPinkThing(bullet) {
+        const left = bullet.x - bullet.w / 2;
         const top = bullet.y - bullet.h / 2;
         if (bullet.kind === "pots") {
-          // A tower of eight big dollops, pink and yellow in turn.
-          for (let layer = 0; layer < 8; layer++) {
-            ctx.save();
-            ctx.translate(Math.round(bullet.x), Math.round(top + layer * 24 + 14));
-            ctx.scale(bullet.w / 16, 1.35);
-            drawCream(creamColors[layer % 2]);
-            ctx.restore();
+          // Eight pots stacked, pink and yellow in turn.
+          for (let pot = 0; pot < 8; pot++) {
+            const y = top + pot * 24;
+            rect(left + 2, y + 5, bullet.w - 4, 19, pot % 2 ? "#ffe45c" : "#ff7fbf");
+            rect(left, y + 2, bullet.w, 5, "#fff1e8");
           }
           return;
         }
-        ctx.save();
-        ctx.translate(Math.round(bullet.x), Math.round(bullet.y));
-        ctx.scale(bullet.w / 16, bullet.h / 18);
-        drawCream(creamColors[bullet.flavor % 2]);
-        ctx.restore();
+        // A cupcake: a paper cup, a swirl of icing in pink or yellow and a cherry.
+        const icing = creamColors[bullet.flavor % 2];
+        rect(left + 2, top + 10, 14, 5, "#b9783f");
+        rect(left + 3, top + 15, 12, 3, "#b9783f");
+        for (let stripe = 4; stripe <= 12; stripe += 4) rect(left + stripe, top + 11, 2, 7, "#8a5328");
+        rect(left, top + 7, 18, 4, icing.main);
+        rect(left + 3, top + 5, 12, 3, icing.main);
+        rect(left + 5, top + 3, 8, 3, icing.main);
+        rect(left + 2, top + 10, 14, 1, icing.dark);
+        rect(left + 4, top + 6, 3, 2, icing.light);
+        rect(left + 7, top, 4, 4, "#d81f3c");
+        rect(left + 8, top + 1, 1, 1, "#ffb0bd");
       }
 
       // How high the fork's points are right now.
