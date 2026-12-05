@@ -331,7 +331,7 @@
   </div>
   <div class="notice" id="notice" role="alert" hidden></div>
   <main class="title-screen" id="title-screen">
-    <p class="version" lang="en" dir="ltr">VERSION <span id="version-number">35</span></p>
+    <p class="version" lang="en" dir="ltr">VERSION <span id="version-number">36</span></p>
     <img id="title-friends" src="friends.png" alt="">
     <div class="title-card">
       <p class="soul-counter">&#9829; <span id="soul-label">DARK SOULS</span>: <strong id="soul-count">0</strong></p>
@@ -5870,7 +5870,8 @@
       const darkPhaseStart = () => darkStartRounds.findLast(start => round >= start);
       const darkPhaseSoul = () => chapter === 5 && darkness && isDarkRound() ? darkPhaseSouls[darkStartRounds.indexOf(darkPhaseStart())] : null;
       // What every attack does to Nix in the dark.
-      const darkDamage = 999;
+      // 1PT only gets a third of the strikes, so each one hits three times as hard.
+      const darkDamage = () => soloMode() ? 2997 : 999;
       // The attack that only exists in the dark: no timing bar needed.
       const lightStrikeTexts = {
         en: { name: "LIGHT STRIKE", queued: "{name} gets a LIGHT STRIKE ready.", done: "{name}'s LIGHT STRIKE does {damage} damage!" },
@@ -5989,9 +5990,9 @@
         }
         if (attack.light) {
           gainMs(10);
-          const done = lightStrikeTexts[language].done.replace("{name}", party[actorIndex].name).replace("{damage}", darkDamage);
+          const done = lightStrikeTexts[language].done.replace("{name}", party[actorIndex].name).replace("{damage}", darkDamage());
           status.textContent = done;
-          startImpact(darkDamage, done);
+          startImpact(darkDamage(), done);
           return;
         }
         superHit = attack.hit || (attackAllLines ? superHits : 0);
@@ -6097,7 +6098,7 @@
           // The super's hits share one attack's damage, so that all of them together add up to it.
           const hit = line ? superBars.indexOf(line) : 0;
           const hits = line ? superBars.length : 1;
-          damage = darkness ? Math.floor((hit + 1) * darkDamage / hits) - Math.floor(hit * darkDamage / hits) : 0;
+          damage = darkness ? Math.floor((hit + 1) * darkDamage() / hits) - Math.floor(hit * darkDamage() / hits) : 0;
         }
         // Super hits cost MS, so they do not give any back.
         if (!superHit) gainMs(10);
