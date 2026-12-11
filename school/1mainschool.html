@@ -60,10 +60,11 @@
     .shop-card h2 { margin: 14px 0 6px; color: #f7de77; font-size: 1rem; }
     .shop-card button { min-height: 38px; border: 2px solid #8e98a4; background: #1b2030; color: #fffaf0; font-weight: 900; cursor: pointer; }
     .shop-card button:focus-visible, .shop-card button:hover { border-color: #ffe66d; color: #ffe66d; outline: none; }
-    #shop-modes { display: grid; gap: 8px; }
-    #shop-modes button { width: 100%; padding: 8px; }
-    #shop-modes button[aria-pressed="true"] { border-color: #1eae50; background: #0c2b18; }
-    #shop-modes small { display: block; margin-top: 4px; color: #d3c9df; font-weight: 400; }
+    #shop-modes, #shop-playarounds { display: grid; gap: 8px; }
+    #shop-playarounds { margin-bottom: 8px; }
+    #shop-modes button, #shop-playarounds button { width: 100%; padding: 8px; }
+    #shop-modes button[aria-pressed="true"], #shop-playarounds button[aria-pressed="true"] { border-color: #1eae50; background: #0c2b18; }
+    #shop-modes small, #shop-playarounds small { display: block; margin-top: 4px; color: #d3c9df; font-weight: 400; }
     #shop-back { width: 100%; margin-top: 8px; }
     .title-card p.soul-counter { margin: 0 0 12px; padding: 6px 10px; border: 2px solid #7a5aa8; background: #150b22; color: #d9b8ff; font-weight: 900; letter-spacing: .08em; }
     #title-screen { align-content: center; justify-items: center; gap: 10px; }
@@ -102,6 +103,13 @@
     #chapter-list button { width: 100%; }
     #chapter-three.locked, #chapter-four.locked, #chapter-five.locked, #chapter-six.locked { opacity: .65; cursor: not-allowed; }
     #chapters-back { width: 100%; margin-top: 8px; }
+    /* The pause menu floats over the fight, which stays visible but blurred. */
+    #pause { position: fixed; inset: 0; z-index: 50; background: none; place-items: end center; }
+    /* The blur has a hole over the battle box, so the box stays sharp. showPauseMenu sets the hole. */
+    #pause-blur { position: fixed; inset: 0; z-index: -1; background: #0a081466; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+    #settings.over-game { position: fixed; inset: 0; z-index: 60; }
+    #pause-list { display: grid; gap: 8px; }
+    #pause-list button { width: 100%; padding: 10px; }
     .binding-row { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 6px; margin-bottom: 6px; font-size: .85rem; }
     .binding-row button.waiting { border-color: #ffe66d; background: #4a3b00; color: #ffe66d; }
     .volume-row { display: grid; grid-template-columns: minmax(0, 1fr) 44px 60px 44px; align-items: center; gap: 6px; margin-bottom: 6px; font-size: .85rem; }
@@ -332,7 +340,7 @@
   </div>
   <div class="notice" id="notice" role="alert" hidden></div>
   <main class="title-screen" id="title-screen">
-    <p class="version" lang="en" dir="ltr">VERSION <span id="version-number">37</span></p>
+    <p class="version" lang="en" dir="ltr">VERSION <span id="version-number">38</span></p>
     <img id="title-friends" src="friends.png" alt="">
     <div class="title-card">
       <p class="soul-counter">&#9829; <span id="soul-label">DARK SOULS</span>: <strong id="soul-count">0</strong></p>
@@ -348,7 +356,7 @@
         <button type="button" id="flash-toggle" aria-pressed="false" hidden>FLASH WARNING: OFF</button>
         <div class="title-row">
           <button type="button" id="chapters-button" class="locked" aria-disabled="true" aria-label="Chapters, locked, needs 1 dark soul"><span class="shop-lock" aria-hidden="true">&#128274;</span> <span class="menu-label">CHAPTERS</span></button>
-          <button type="button" id="shop-button" class="locked" aria-disabled="true" aria-label="Shop, locked"><span class="shop-lock" aria-hidden="true">&#128274;</span> <span class="menu-label">SHOP</span></button>
+          <button type="button" id="shop-button" class="locked" aria-disabled="true" aria-label="Extras, locked"><span class="shop-lock" aria-hidden="true">&#128274;</span> <span class="menu-label">SHOP</span></button>
         </div>
       </div>
       <p dir="ltr">↑ ↓ / D-pad &nbsp; • &nbsp; Enter / A / Cross</p>
@@ -359,6 +367,7 @@
   <main class="title-screen" id="shop" aria-labelledby="shop-title" hidden>
     <div class="title-card shop-card">
       <h1 id="shop-title"></h1>
+      <div id="shop-playarounds"></div>
       <div id="shop-modes"></div>
       <button type="button" id="shop-back"></button>
     </div>
@@ -375,6 +384,17 @@
         <button type="button" id="chapter-six" class="locked" aria-disabled="true">CHAPTER 6</button>
       </div>
       <button type="button" id="chapters-back">BACK</button>
+    </div>
+  </main>
+  <main class="title-screen" id="pause" aria-labelledby="pause-title" hidden>
+    <div id="pause-blur"></div>
+    <div class="title-card shop-card">
+      <h1 id="pause-title">PAUSED</h1>
+      <div id="pause-list">
+        <button type="button" id="pause-resume">RESUME</button>
+        <button type="button" id="pause-settings">SETTINGS</button>
+        <button type="button" id="pause-quit">QUIT</button>
+      </div>
     </div>
   </main>
   <main class="title-screen" id="settings" aria-labelledby="settings-title" hidden>
@@ -400,6 +420,7 @@
         <div class="encounter" id="encounter">ENCOUNTER 01</div>
         <button class="controller-toggle" id="controller-toggle" type="button" aria-label="Controller controls" aria-pressed="true">CONTROLLER: ON</button>
         <button class="controller-toggle" id="music-toggle" type="button" aria-pressed="true">MUSIC: ON</button>
+        <button class="controller-toggle" id="pause-button" type="button">PAUSE</button>
       </div>
     </header>
 
@@ -811,6 +832,43 @@
         ]
       };
       // The story after winning chapter 2, in the same [speaker, text] form.
+      // Chapter 6's ending: after beating Discuss, the team climbs out of the hole and says goodbye to Twisty.
+      const chapterSixEnding = {
+        en: [
+          ["twisty", "That thing fought hard, man, but it was too soft for us!"],
+          ["twisty", "Hey fella, do you know how to get us out of the hole?"],
+          ["electro", "Hey Pompai, get up! We found a ladder! Get up, and get your other friend out too, alright!"],
+          ["story", "Once you and Twisty had climbed out, it was time for a proper introduction."],
+          ["twisty", "Hey, I'm Twisty. I'm a tornado. I fell into that hole over there and I couldn't get out. You three helped me out!"],
+          ["electro", "No problem! If you need any help, just ask, alright!"],
+          ["twisty", "Understood! I'll get my stuff out of that hole and take my leave. See ya!"],
+          ["skely", "Good luck!"],
+          ["story", "Once the team went back home from that desert and rested up, they were ready for another adventure!"]
+        ],
+        nl: [
+          ["twisty", "Dat ding vocht hard, maat, maar het was te zacht voor ons!"],
+          ["twisty", "Hé gozer, weet jij hoe we uit dit gat komen?"],
+          ["electro", "Hé Pompai, sta op! We hebben een ladder gevonden! Klim omhoog en haal ook je andere vriend eruit, oké!"],
+          ["story", "Toen jij en Twisty naar boven waren geklommen, was het tijd voor een echte kennismaking."],
+          ["twisty", "Hé, ik ben Twisty. Ik ben een tornado. Ik viel in dat gat daar en kon er niet uit. Jullie drieën hebben me geholpen!"],
+          ["electro", "Geen probleem! Als je hulp nodig hebt, vraag het gewoon, oké!"],
+          ["twisty", "Begrepen! Ik haal mijn spullen uit dat gat en ga ervandoor. Tot ziens!"],
+          ["skely", "Veel succes!"],
+          ["story", "Toen het team vanuit die woestijn naar huis was gegaan en had uitgerust, waren ze klaar voor een nieuw avontuur!"]
+        ],
+        ar: [
+          ["twisty", "قاتل ذلك الشيء بقسوة يا رجل، لكنه كان رخواً جداً علينا!"],
+          ["twisty", "يا صديقي، هل تعرف كيف نخرج من هذه الحفرة؟"],
+          ["electro", "يا بومباي، انهض! وجدنا سلماً! اصعد، وأخرج صديقك الآخر أيضاً، حسناً!"],
+          ["story", "بعد أن صعدت أنت وتويستي، حان وقت التعارف."],
+          ["twisty", "مرحباً، أنا تويستي. أنا إعصار. وقعت في تلك الحفرة هناك ولم أستطع الخروج. أنتم الثلاثة ساعدتموني!"],
+          ["electro", "لا مشكلة! إذا احتجت إلى أي مساعدة فاطلبها فقط، حسناً!"],
+          ["twisty", "مفهوم! سأخرج أغراضي من تلك الحفرة وأمضي في طريقي. إلى اللقاء!"],
+          ["skely", "حظاً موفقاً!"],
+          ["story", "بعد أن عاد الفريق إلى البيت من تلك الصحراء واستراح، أصبح مستعداً لمغامرة جديدة!"]
+        ]
+      };
+
       const chapterTwoEnding = {
         en: [
           ["wolly", "That thing put up a fight, but it couldn't beat me!"],
@@ -1105,7 +1163,17 @@
         ar: { title: "أوضاع اللعب", back: "رجوع", hitlessTag: "بلا إصابة", hitlessLost: "لقد أُصبت! انتهى وضع بلا إصابة.", modes: { normal: ["عادي", "المعركة المعتادة."], hitless: ["بلا إصابة", "إصابة واحدة وتخسر."], double: ["نيكس 2x", "هجمات نيكس أقوى وأسرع مرتين."], solo: ["1PT", "صديق واحد فقط يتصرف في كل جولة: بومباي ثم C.Electro ثم سكيلي."] } }
       };
       const gameModes = ["normal", "hitless", "double", "solo"];
-      let shopData = { unlocked: false, language: "en", mode: "normal" };
+      // Playarounds are for fun: winning with one on gives no soul.
+      const playarounds = ["", "rhp"];
+      const shopSections = {
+        en: { title: "EXTRAS", modes: "GAME MODES", playarounds: "PLAYAROUNDS", rhp: ["R.HP", "After every boss attack, your HP is randomized from 1 to your max HP. Winning gives no soul."], playaroundsInfo: "Extra challenges just for fun. No souls.", challenges: "CHALLENGES", challengesInfo: "Back to the game modes.", rhpTag: "R.HP", noSoul: "A playaround was on, so you got no soul." },
+        nl: { title: "EXTRA'S", modes: "SPELMODI", playarounds: "SPEELSE MODI", rhp: ["R.HP", "Na elke aanval van de baas krijg je een willekeurige HP van 1 tot je max HP. Winnen geeft geen ziel."], playaroundsInfo: "Extra uitdagingen voor de lol. Geen zielen.", challenges: "UITDAGINGEN", challengesInfo: "Terug naar de spelmodi.", rhpTag: "R.HP", noSoul: "Er stond een speelse modus aan, dus je kreeg geen ziel." },
+        ar: { title: "الإضافات", modes: "أوضاع اللعب", playarounds: "أوضاع اللهو", rhp: ["R.HP", "بعد كل هجوم من الزعيم، تصبح صحتك عشوائية من 1 إلى أقصى صحتك. الفوز لا يمنح روحاً."], rhpTag: "R.HP" }
+      };
+      function playaroundOn() {
+        return !training && shopData.playaround === "rhp";
+      }
+      let shopData = { unlocked: false, language: "en", mode: "normal", playaround: "" };
 
       // Browser storage can be blocked, so the game must work without it.
       function loadShop() {
@@ -1117,6 +1185,7 @@
         }
         if (!shopTexts[shopData.language]) shopData.language = "en";
         if (!gameModes.includes(shopData.mode)) shopData.mode = "normal";
+        if (!playarounds.includes(shopData.playaround)) shopData.playaround = "";
       }
 
       function saveShop() {
@@ -1170,34 +1239,61 @@
           .map(words => twistyWords(words, lang));
       }
 
+      // The extras have two views: the game modes (with a button to the playarounds), and the playarounds.
+      let shopView = "main";
+
       function renderShop() {
         const lang = shopData.language;
         const text = shopTexts[lang];
+        const sections = shopSections[lang];
         shopScreen.dir = lang === "ar" ? "rtl" : "ltr";
-        document.getElementById("shop-title").textContent = text.title;
+        document.getElementById("shop-title").textContent = sections.title;
         document.getElementById("shop-back").textContent = text.back;
-        document.getElementById("shop-modes").replaceChildren(...gameModes.map(mode => {
-          const [name, description] = modeText(lang, mode);
+        const heading = words => {
+          const title = document.createElement("h2");
+          title.textContent = words;
+          return title;
+        };
+        // One extras button: a name with a small description. selected is true or false for ones that switch on and off.
+        const option = (name, description, selected, onPress, focusId) => {
           const button = document.createElement("button");
           button.type = "button";
-          const selected = shopData.mode === mode;
-          button.setAttribute("aria-pressed", String(selected));
-          button.textContent = selected ? `\u2713 ${name}` : name;
+          button.dataset.id = focusId;
+          if (selected !== null) button.setAttribute("aria-pressed", String(selected));
+          button.textContent = selected ? `✓ ${name}` : name;
           const detail = document.createElement("small");
           detail.textContent = description;
           button.append(detail);
           button.addEventListener("click", () => {
-            shopData.mode = mode;
+            onPress();
             saveShop();
             renderShop();
             // Redrawing removes the pressed button, so focus its replacement.
-            document.getElementById("shop-modes").children[gameModes.indexOf(mode)].focus();
+            (shopScreen.querySelector(`[data-id="${focusId}"]`) || shopScreen.querySelector("button"))?.focus();
           });
           return button;
-        }));
+        };
+        const modes = document.getElementById("shop-modes");
+        const arounds = document.getElementById("shop-playarounds");
+        if (shopView === "main") {
+          modes.replaceChildren(heading(sections.modes), ...gameModes.map(mode => {
+            const [name, description] = modeText(lang, mode);
+            return option(name, description, shopData.mode === mode, () => { shopData.mode = mode; }, mode);
+          }));
+          // This button opens the playarounds.
+          arounds.replaceChildren(option(sections.playarounds, sections.playaroundsInfo, null, () => { shopView = "playarounds"; }, "playarounds"));
+          return;
+        }
+        // A playaround switches on and off. While one is on, winning gives no soul.
+        modes.replaceChildren();
+        const [rhpName, rhpDescription] = sections.rhp;
+        arounds.replaceChildren(option(sections.challenges, sections.challengesInfo, null, () => { shopView = "main"; }, "challenges"), heading(sections.playarounds),
+          option(rhpName, rhpDescription, shopData.playaround === "rhp", () => { shopData.playaround = shopData.playaround === "rhp" ? "" : "rhp"; }, "rhp"));
       }
 
       function shopIsLocked() {
+        // The data decides, not only how the button looks: a chapter needs its own soul, with the lock burned away.
+        if (!(shopSoulCount() > 0 && shopData[shopBurnedKey()])) return true;
         return shopButton.classList.contains("locked") || shopButton.classList.contains("burning");
       }
 
@@ -1283,6 +1379,8 @@
         ], { duration: 1100, easing: "ease-in-out", fill: "forwards" });
         setTimeout(() => {
           soul.remove();
+          // The player may have gone to another chapter meanwhile. Then there is nothing to burn here.
+          if (shopBurnedKey() !== burnedKey) return;
           shopButton.classList.add("burning");
           const flames = [];
           for (let i = 0; i < 18; i++) {
@@ -1296,9 +1394,13 @@
           shopButton.append(...flames);
         }, 1100);
         setTimeout(() => {
-          showShopUnlocked();
+          // The lock of the chapter that was burning is gone for good, whatever chapter is showing now.
           shopData[burnedKey] = true;
           saveShop();
+          shopButton.querySelectorAll(".burn-flame").forEach(flame => flame.remove());
+          shopButton.classList.remove("burning");
+          if (shopBurnedKey() === burnedKey) showShopUnlocked();
+          else showShopForChapter();
         }, 2800);
       }
 
@@ -1311,6 +1413,7 @@
           return;
         }
         phase = "shop";
+        shopView = "main";
         titleScreen.hidden = true;
         shopScreen.hidden = false;
         renderShop();
@@ -1318,6 +1421,8 @@
       }
 
       function closeShop() {
+        // Back always goes to the chapter's main menu, from either view.
+        shopView = "main";
         phase = "title";
         shopScreen.hidden = true;
         titleScreen.hidden = false;
@@ -1407,9 +1512,9 @@
       const chapterFiveTitles = { en: "Nix, the Spirit's Core", nl: "Nix, de kern van de geest", ar: "نيكس، نواة الروح" };
       // Winning chapter 6 gives a junk soul, which opens its shop.
       const junkSoulTexts = {
-        en: { label: "JUNK SOULS", got: "You got a JUNK SOUL! The chapter 6 shop is unlocked." },
-        nl: { label: "ROMMELZIELEN", got: "Je kreeg een ROMMELZIEL! De winkel van hoofdstuk 6 is ontgrendeld." },
-        ar: { label: "أرواح الخردة", got: "حصلت على روح خردة! تم فتح متجر الفصل 6." }
+        en: { label: "JUNK SOULS", got: "You got a JUNK SOUL! The chapter 6 extras are unlocked." },
+        nl: { label: "ROMMELZIELEN", got: "Je kreeg een ROMMELZIEL! De extra's van hoofdstuk 6 zijn ontgrendeld." },
+        ar: { label: "أرواح الخردة", got: "حصلت على روح خردة! تم فتح إضافات الفصل 6." }
       };
 
       function junkSouls() {
@@ -1424,9 +1529,9 @@
       }
 
       const darkerSoulTexts = {
-        en: { label: "DARKER SOULS", got: "You got a DARKER SOUL! The chapter 5 shop is unlocked." },
-        nl: { label: "DUISTERDERE ZIELEN", got: "Je kreeg een DUISTERDERE ZIEL! De winkel van hoofdstuk 5 is ontgrendeld." },
-        ar: { label: "الأرواح الأشد ظلاماً", got: "حصلت على روح أشد ظلاماً! تم فتح متجر الفصل 5." }
+        en: { label: "DARKER SOULS", got: "You got a DARKER SOUL! The chapter 5 extras are unlocked." },
+        nl: { label: "DUISTERDERE ZIELEN", got: "Je kreeg een DUISTERDERE ZIEL! De extra's van hoofdstuk 5 zijn ontgrendeld." },
+        ar: { label: "الأرواح الأشد ظلاماً", got: "حصلت على روح أشد ظلاماً! تم فتح إضافات الفصل 5." }
       };
 
       function darkerSouls() {
@@ -1787,7 +1892,83 @@
         settingsScreen.querySelector("button").focus();
       }
 
+      // The pause menu: the Start button (or P) in a fight stops everything until Resume.
+      const pauseScreen = document.getElementById("pause");
+      const pauseTexts = {
+        en: { button: "PAUSE", title: "PAUSED", resume: "RESUME", settings: "SETTINGS", quit: "QUIT" },
+        nl: { button: "PAUZE", title: "GEPAUZEERD", resume: "HERVATTEN", settings: "INSTELLINGEN", quit: "STOPPEN" },
+        ar: { button: "إيقاف مؤقت", title: "متوقف مؤقتاً", resume: "استئناف", settings: "الإعدادات", quit: "خروج" }
+      };
+      // The phase the fight was in, so Resume carries on from there.
+      let pausedPhase = null;
+
+      function pauseAllowed() {
+        return ["menu", "timing", "impact", "dodge", "flash"].includes(phase) && !tutorialOpen && !debugOpen;
+      }
+
+      // Cuts the battle box out of the blur. Called every frame while paused, in case the page moves.
+      function updatePauseHole() {
+        const blur = document.getElementById("pause-blur");
+        if (pausedPhase !== "dodge") {
+          blur.style.clipPath = "none";
+          return;
+        }
+        const rect = canvas.getBoundingClientRect();
+        const scale = rect.width / canvas.width;
+        const margin = 6;
+        const left = rect.left + arena.x * scale - margin;
+        const top = rect.top + arena.y * scale - margin;
+        const right = rect.left + (arena.x + arena.w) * scale + margin;
+        const bottom = rect.top + (arena.y + arena.h) * scale + margin;
+        blur.style.clipPath = `path(evenodd, "M0 0H${innerWidth}V${innerHeight}H0Z M${left} ${top}H${right}V${bottom}H${left}Z")`;
+      }
+
+      function showPauseMenu() {
+        const text = pauseTexts[language];
+        pauseScreen.lang = language;
+        pauseScreen.dir = language === "ar" ? "rtl" : "ltr";
+        document.getElementById("pause-title").textContent = text.title;
+        document.getElementById("pause-resume").textContent = text.resume;
+        document.getElementById("pause-settings").textContent = text.settings;
+        document.getElementById("pause-quit").textContent = text.quit;
+        pauseScreen.hidden = false;
+        pauseScreen.querySelector("button").focus({ preventScroll: true });
+        updatePauseHole();
+      }
+
+      function openPause() {
+        if (!pauseAllowed()) return;
+        pausedPhase = phase;
+        phase = "paused";
+        keys.clear();
+        cancelCharge();
+        showPauseMenu();
+      }
+
+      function resumeGame() {
+        if (phase !== "paused") return;
+        phase = pausedPhase;
+        pausedPhase = null;
+        pauseScreen.hidden = true;
+        keys.clear();
+        if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+      }
+
+      function movePauseFocus(step) {
+        const buttons = Array.from(pauseScreen.querySelectorAll("button"));
+        const index = buttons.indexOf(document.activeElement);
+        buttons[(Math.max(0, index) + step + buttons.length) % buttons.length].focus();
+      }
+
       function closeSettings() {
+        if (pausedPhase) {
+          phase = "paused";
+          waitingFor = null;
+          settingsScreen.hidden = true;
+          settingsScreen.classList.remove("over-game");
+          showPauseMenu();
+          return;
+        }
         phase = "title";
         waitingFor = null;
         settingsScreen.hidden = true;
@@ -1802,7 +1983,6 @@
         next.focus();
         next.scrollIntoView({ block: "nearest" });
       }
-      const leaveTexts = { en: "Keep holding to leave...", nl: "Blijf vasthouden om te stoppen...", ar: "استمر بالضغط للمغادرة..." };
       const translations = {
         en: {
           title: "Nix, the Shadow's Core", discuss: "NIX", eyebrow: "A strange little story", subtitle: "Three friends. One very dramatic pit battle.", encounter: "ENCOUNTER 01",
@@ -2335,9 +2515,6 @@
       }
       let superHit = 0;
       let superBars = [];
-      const leaveHoldTime = 1500;
-      let leaveHold = 0;
-      let backKeyHeld = false;
       // Debug option: every attack uses the ten-line bar.
       let attackAllLines = false;
       let realSuper = false;
@@ -2882,7 +3059,7 @@
       // Never the same attack twice in a row.
       function pickAttack() {
         if (chapter === 2) {
-          const count = threadAttacks.intervals.length;
+          const count = (testMatch ? dirtAttacks : threadAttacks).intervals.length;
           let knifePick = Math.floor(Math.random() * (attackPick < 0 ? count : count - 1));
           if (attackPick >= 0 && knifePick >= attackPick) knifePick++;
           attackPick = knifePick;
@@ -2900,8 +3077,9 @@
           return { name, description, interval: 3600, color: "#4a2418" };
         }
         if (chapter === 2) {
-          const [name, description] = threadAttacks[language][attackPick];
-          return { name, description, interval: threadAttacks.intervals[attackPick], color: "#000000" };
+          const attacks = testMatch ? dirtAttacks : threadAttacks;
+          const [name, description] = attacks[language][attackPick];
+          return { name, description, interval: attacks.intervals[attackPick], color: "#000000" };
         }
         // Chapter 5 uses the pink soul's moves with Nix's own things, under their own names.
         if (pinkSoulActive() && !forkTurn) {
@@ -3630,10 +3808,34 @@
         if (index === songChords.length - 1 && beat >= 4) noiseHit(context, output, time, .1, .1 + (beat - 4) * .05, 1800);
       }
 
-      // ---- Chapter 6's song: a desert camp remix of chapter 2's song. ----
-      // The same chords and tune, but slower and a step lower, with a plucked lute lead, a hand drum
-      // that rolls, a wind that blows through the sand and a low drone under it all.
-      const chapterSixSongLevel = 3;
+      // A banjo plucked once: a bright twangy tone with a very short ring.
+      function banjoNote(context, output, note, time, volume) {
+        const tone = context.createOscillator();
+        const filter = context.createBiquadFilter();
+        const gain = context.createGain();
+        tone.type = "sawtooth";
+        tone.frequency.value = noteFrequency(note);
+        filter.type = "bandpass";
+        filter.frequency.setValueAtTime(3000, time);
+        filter.frequency.exponentialRampToValueAtTime(1200, time + .08);
+        filter.Q.value = 1.2;
+        gain.gain.setValueAtTime(volume, time);
+        gain.gain.exponentialRampToValueAtTime(.001, time + .11);
+        tone.connect(filter).connect(gain).connect(output);
+        tone.start(time);
+        tone.stop(time + .12);
+      }
+
+      // A banjo roll: three quick plucks in a step, the tune (or a chord note) first, then two higher notes.
+      function banjoRoll(context, output, first, chord, time, tick, volume) {
+        [first, chord[1] + 12, chord[2] + 12].forEach((note, index) =>
+          banjoNote(context, output, note, time + index * tick / 3, index === 0 ? volume : volume * .6));
+      }
+
+      // ---- Chapter 6's song: a desert boss fight remix of chapter 2's song. ----
+      // The same chords and tune, a step lower and faster, with a lute lead, a fast banjo roll,
+      // a galloping double kick, war drums, a heavy snare, howling strings and a gong for each big hit.
+      const chapterSixSongLevel = 2.2;
       const chapterSixTick = 60 / 145.2 / 2;
       const chapterSixShift = -2;
       const chapterSixBuildSteps = 16;
@@ -3642,13 +3844,21 @@
         const tick = chapterSixTick;
         const shift = chapterSixShift;
         if (step < chapterSixBuildSteps) {
-          // The build-up: a lone lute climbs over a soft drum and a rising wind.
+          // The build-up: war drums and a banjo roll while the lute climbs, then a snare roll.
           const chord = songChords[step < 8 ? 0 : 3];
           const progress = step / chapterSixBuildSteps;
-          pianoNote(context, output, chord[step % 3] + shift + (step >= 8 ? 12 : 0), time, tick * 1.4, .08 + .1 * progress);
-          if (step % 4 === 0) kickDrum(context, output, time, .4 + .25 * progress);
-          if (step >= 8 && step % 2) noiseHit(context, output, time, .06, .05 + .1 * progress, 2400);
-          noiseHit(context, output, time, tick * 2, .03 + .06 * progress, 600 + 2500 * progress);
+          pianoNote(context, output, chord[step % 3] + shift + (step >= 8 ? 12 : 0), time, tick * 1.4, .08 + .12 * progress);
+          banjoRoll(context, output, chord[step % 3] + 12 + shift, chord.map(note => note + shift), time, tick, .03 + .03 * progress);
+          if (step < 8 ? step % 4 === 0 : step % 2 === 0) deepDrum(context, output, time, .4 + .35 * progress, 60 + 80 * progress, .25);
+          if (step % 8 === 0) {
+            gongHit(context, output, time, .14);
+          }
+          if (step >= 8) {
+            noiseHit(context, output, time, .09, .08 + .18 * progress, 1800);
+            noiseHit(context, output, time + tick / 2, .07, .06 + .12 * progress, 2400);
+          }
+          noiseHit(context, output, time, tick * 2, .03 + .06 * progress, 600 + 3000 * progress);
+          if (step === chapterSixBuildSteps - 1) kickDrum(context, output, time, .7);
           return;
         }
         const songPosition = step - chapterSixBuildSteps;
@@ -3657,26 +3867,39 @@
         const chord = songChords[index];
         const melody = songMelody[index][beat];
         const root = chord[0] - 24 + shift;
-        // The tune: a plucked lute with a soft reed an octave above it.
+        // The tune: a plucked lute and a sharp synth, with a very fast, quiet banjo roll rattling under it.
         if (melody) {
           pianoNote(context, output, melody + shift, time, tick * 1.8, .14);
-          sawNote(context, output, melody + 12 + shift, time, tick * 1.2, .05, 1800, .02);
+          sawNote(context, output, melody + shift, time, tick * 1.6, .045, 2600, .004);
         }
-        // A rolling arpeggio, like a lute being strummed.
-        pianoNote(context, output, chord[[0, 1, 2, 1, 2, 0, 1, 2][beat]] + 12 + shift, time, tick * 1.1, .06);
-        // Hand drum: deep hits on 1 and 4, and light taps in between.
-        if (beat === 0 || beat === 3 || beat === 6) kickDrum(context, output, time, beat === 0 ? .6 : .4);
-        if (beat === 2 || beat === 5 || beat === 7) noiseHit(context, output, time, .07, .12, 3200);
-        if (beat % 2) noiseHit(context, output, time, .04, .05, 7000);
-        // A low drone and a wind that blows for the whole bar.
+        banjoRoll(context, output, (melody || chord[0] + 12) + shift, chord.map(note => note + shift), time, tick, .05);
+        // A galloping bass on every step, jumping an octave at the end of each half.
+        sawNote(context, output, root + (beat % 4 === 3 ? 12 : 0), time, tick * .9, .16, 360, .005);
+        // Howling strings that hold each chord for the bar, and a rolling lute arpeggio.
         if (beat === 0) {
-          sawNote(context, output, root, time, tick * stepsPerBar, .12, 260, .4);
-          noiseHit(context, output, time, tick * stepsPerBar, .035, 1200);
-          chord.forEach(note => sawNote(context, output, note + shift, time, tick * stepsPerBar, .015, 700, .4, 7));
+          chord.forEach(note => [-9, 9].forEach(detune =>
+            sawNote(context, output, note + shift, time, tick * stepsPerBar, .024, 900, .15, detune)));
         }
-        // Every fourth bar a gong opens it, and the last bar rolls into the loop.
-        if (beat === 0 && index % 4 === 0) gongHit(context, output, time, .12);
-        if (index === songChords.length - 1 && beat >= 4) noiseHit(context, output, time, .1, .08 + (beat - 4) * .05, 2200);
+        pianoNote(context, output, chord[[0, 1, 2, 1, 2, 0, 1, 2][beat]] + 12 + shift, time, tick * 1.1, .05);
+        // Drums: a galloping double kick, war drums, a heavy snare on 3 and 7 and a hat on the off-beats.
+        if (beat === 0 || beat === 1 || beat === 3 || beat === 4 || beat === 6) kickDrum(context, output, time, beat === 0 ? .7 : .55);
+        if (beat === 0 || beat === 5) deepDrum(context, output, time, .55, 80);
+        if (beat === 2 || beat === 6) {
+          noiseHit(context, output, time, .16, .32, 1500);
+          deepDrum(context, output, time, .3, 150, .15);
+        }
+        if (beat % 2) noiseHit(context, output, time, .05, .08, 7000);
+        // A gong and a crash open every fourth bar, and a wind blows over each bar.
+        if (beat === 0) noiseHit(context, output, time, tick * stepsPerBar, .03, 1200);
+        if (beat === 0 && index % 4 === 0) {
+          gongHit(context, output, time, .2);
+          noiseHit(context, output, time, 1.2, .16, 5000);
+        }
+        // The last bar rolls up the drums into the start of the loop.
+        if (index === songChords.length - 1 && beat >= 4) {
+          deepDrum(context, output, time, .3 + (beat - 4) * .1, 90 + beat * 10, .25);
+          noiseHit(context, output, time, .1, .1 + (beat - 4) * .05, 1800);
+        }
       }
 
       // ---- Chapter 4's song: a boss fight kitchen remix of the coin remix that chapter 2 plays. ----
@@ -3784,7 +4007,7 @@
           sawNote(context, output, melody + shift, time, tick * 1.6, .045, 2600, .004);
           guitarNote(context, guitar, melody - 12 + shift, time, tick * 1.8, .3);
         }
-        // Heavy guitar chords on the big beats.
+        // Long violin chords on the big beats.
         if (beat === 0 || beat === 3 || beat === 6) {
           guitarNote(context, guitar, root + 12, time, tick * 2, .45);
           guitarNote(context, guitar, root + 19, time, tick * 2, .25);
@@ -3864,6 +4087,7 @@
       }
 
       function showMusicToggle() {
+        document.getElementById("pause-button").textContent = pauseTexts[language].button;
         const labels = { en: ["MUSIC: ON", "MUSIC: OFF"], nl: ["MUZIEK: AAN", "MUZIEK: UIT"], ar: ["الموسيقى: مفعلة", "الموسيقى: معطلة"] };
         const button = document.getElementById("music-toggle");
         button.textContent = labels[language][musicEnabled ? 0 : 1];
@@ -3887,27 +4111,27 @@
       // Every word on the main menu, the chapters screen and the settings.
       const menuTexts = {
         en: {
-          souls: "DARK SOULS", shopLockedJunk: "The shop is locked. Beat Discuss once to get a junk soul.", shopLabelJunk: "Shop, locked, needs 1 junk soul", shopLockedDarker: "The shop is locked. Beat chapter 5 once to get a darker soul.", shopLabelDarker: "Shop, locked, needs 1 darker soul", graveSouls: "GRAVE SOULS", bankSouls: "BANK SOULS", shopLockedBank: "The shop is locked. Beat Taxar once to get a bank soul.", shopLabelBank: "Shop, locked, needs 1 bank soul", pastrySouls: "PASTRY SOULS", shopLockedPastry: "The shop is locked. Beat Hanak once to get a pastry soul.", shopLabelPastry: "Shop, locked, needs 1 pastry soul", gotPastrySoul: "Mitch gave you a PASTRY SOUL! Chapter 5 and the chapter 4 shop are unlocked.", chapterFiveLocked: "Chapter 5 is locked. Beat Hanak once to get a pastry soul.",  chapterSixLocked: "Chapter 6 is locked. Beat Hanak once to get a pastry soul.", gotBankSoul: "You got a BANK SOUL! Chapter 4 and the chapter 3 shop are unlocked.", chapterFourLocked: "Chapter 4 is locked. Beat Taxar once to get a bank soul.", comingSoon: "COMING SOON", chapterThreeLocked: "Chapter 3 is locked. Beat Thread once to get a grave soul.", gotGraveSoul: "You got a GRAVE SOUL! Chapter 3 is unlocked.", start: "START", tutorial: "TUTORIAL", soulGuide: "SOUL GUIDE", on: "ON", off: "OFF", chapters: "CHAPTERS", shop: "SHOP", chapter: "CHAPTER", back: "BACK",
-          newFile: "NEW FILE", erase: "PRESS AGAIN TO ERASE EVERYTHING", settings: "SETTINGS/MUSIC", chaptersLabel: "Chapters, locked, needs 1 dark soul", shopLabel: "Shop, locked, needs 1 dark soul", shopLabelGrave: "Shop, locked, needs 1 grave soul",
-          shopLocked: "The shop is locked. Beat Nix once to get a dark soul.", shopLockedGrave: "The shop is locked. Beat Thread once to get a grave soul.", chaptersLocked: "Chapters are locked. Beat Nix once to get a dark soul.",
+          souls: "DARK SOULS", shopLockedJunk: "Extras are locked. Beat Discuss once to get a junk soul.", shopLabelJunk: "Extras, locked, needs 1 junk soul", shopLockedDarker: "Extras are locked. Beat chapter 5 once to get a darker soul.", shopLabelDarker: "Extras, locked, needs 1 darker soul", graveSouls: "GRAVE SOULS", bankSouls: "BANK SOULS", shopLockedBank: "Extras are locked. Beat Taxar once to get a bank soul.", shopLabelBank: "Extras, locked, needs 1 bank soul", pastrySouls: "PASTRY SOULS", shopLockedPastry: "Extras are locked. Beat Hanak once to get a pastry soul.", shopLabelPastry: "Extras, locked, needs 1 pastry soul", gotPastrySoul: "Mitch gave you a PASTRY SOUL! Chapter 5 and the chapter 4 extras are unlocked.", chapterFiveLocked: "Chapter 5 is locked. Beat Hanak once to get a pastry soul.",  chapterSixLocked: "Chapter 6 is locked. Beat Hanak once to get a pastry soul.", gotBankSoul: "You got a BANK SOUL! Chapter 4 and the chapter 3 extras are unlocked.", chapterFourLocked: "Chapter 4 is locked. Beat Taxar once to get a bank soul.", comingSoon: "COMING SOON", chapterThreeLocked: "Chapter 3 is locked. Beat Thread once to get a grave soul.", gotGraveSoul: "You got a GRAVE SOUL! Chapter 3 is unlocked.", start: "START", tutorial: "TUTORIAL", soulGuide: "SOUL GUIDE", on: "ON", off: "OFF", chapters: "CHAPTERS", shop: "EXTRAS", chapter: "CHAPTER", back: "BACK",
+          newFile: "NEW FILE", erase: "PRESS AGAIN TO ERASE EVERYTHING", settings: "SETTINGS/MUSIC", chaptersLabel: "Chapters, locked, needs 1 dark soul", shopLabel: "Extras, locked, needs 1 dark soul", shopLabelGrave: "Extras, locked, needs 1 grave soul",
+          shopLocked: "Extras are locked. Beat Nix once to get a dark soul.", shopLockedGrave: "Extras are locked. Beat Thread once to get a grave soul.", chaptersLocked: "Chapters are locked. Beat Nix once to get a dark soul.",
           help: "Press a button below, then the new key or controller button. Esc cancels. The left stick always moves.",
           language: "LANGUAGE", skip: "SKIP CUTSCENE", reset: "RESET TO DEFAULT", press: "PRESS...",
           sound: "Sound", music: "Music", quieter: "quieter", louder: "louder", keyboard: "keyboard", controller: "controller",
           actions: { up: "Up / jump", down: "Down", left: "Left", right: "Right", action: "Strike / red jump / shoot", confirm: "Confirm / strike", jump: "Jump", shoot: "Shoot (yellow soul)", back: "Back / undo", fight: "Fight / choice 1", item: "Item / choice 2", defend: "Defend / choice 3", choice4: "Choice 4", choice5: "Choice 5" }
         },
         nl: {
-          souls: "DONKERE ZIELEN", shopLockedJunk: "De winkel zit op slot. Versla Discuss één keer om een rommelziel te krijgen.", shopLabelJunk: "Winkel, op slot, 1 rommelziel nodig", shopLockedDarker: "De winkel zit op slot. Versla hoofdstuk 5 één keer om een duisterdere ziel te krijgen.", shopLabelDarker: "Winkel, op slot, 1 duisterdere ziel nodig", graveSouls: "GRAFZIELEN", bankSouls: "BANKZIELEN", shopLockedBank: "De winkel zit op slot. Versla Taxar één keer om een bankziel te krijgen.", shopLabelBank: "Winkel, op slot, 1 bankziel nodig", pastrySouls: "GEBAKZIELEN", shopLockedPastry: "De winkel zit op slot. Versla Hanak één keer om een gebakziel te krijgen.", shopLabelPastry: "Winkel, op slot, 1 gebakziel nodig", gotPastrySoul: "Mitch gaf je een GEBAKZIEL! Hoofdstuk 5 en de winkel van hoofdstuk 4 zijn ontgrendeld.", chapterFiveLocked: "Hoofdstuk 5 zit op slot. Versla Hanak één keer om een gebakziel te krijgen.", chapterSixLocked: "Hoofdstuk 6 zit op slot. Versla Hanak één keer om een gebakziel te krijgen.", gotBankSoul: "Je kreeg een BANKZIEL! Hoofdstuk 4 en de winkel van hoofdstuk 3 zijn ontgrendeld.", chapterFourLocked: "Hoofdstuk 4 zit op slot. Versla Taxar één keer om een bankziel te krijgen.", comingSoon: "BINNENKORT", chapterThreeLocked: "Hoofdstuk 3 zit op slot. Versla Thread één keer om een grafziel te krijgen.", gotGraveSoul: "Je kreeg een GRAFZIEL! Hoofdstuk 3 is ontgrendeld.", start: "START", tutorial: "UITLEG", soulGuide: "ZIELENGIDS", on: "AAN", off: "UIT", chapters: "HOOFDSTUKKEN", shop: "WINKEL", chapter: "HOOFDSTUK", back: "TERUG",
-          newFile: "NIEUW BESTAND", erase: "DRUK NOG EENS OM ALLES TE WISSEN", settings: "INSTELLINGEN/MUZIEK", chaptersLabel: "Hoofdstukken, op slot, 1 donkere ziel nodig", shopLabel: "Winkel, op slot, 1 donkere ziel nodig", shopLabelGrave: "Winkel, op slot, 1 grafziel nodig",
-          shopLocked: "De winkel zit op slot. Versla Nix één keer om een donkere ziel te krijgen.", shopLockedGrave: "De winkel zit op slot. Versla Thread één keer om een grafziel te krijgen.", chaptersLocked: "De hoofdstukken zitten op slot. Versla Nix één keer om een donkere ziel te krijgen.",
+          souls: "DONKERE ZIELEN", shopLockedJunk: "De extra's zitten op slot. Versla Discuss één keer om een rommelziel te krijgen.", shopLabelJunk: "Extra's, op slot, 1 rommelziel nodig", shopLockedDarker: "De extra's zitten op slot. Versla hoofdstuk 5 één keer om een duisterdere ziel te krijgen.", shopLabelDarker: "Extra's, op slot, 1 duisterdere ziel nodig", graveSouls: "GRAFZIELEN", bankSouls: "BANKZIELEN", shopLockedBank: "De extra's zitten op slot. Versla Taxar één keer om een bankziel te krijgen.", shopLabelBank: "Extra's, op slot, 1 bankziel nodig", pastrySouls: "GEBAKZIELEN", shopLockedPastry: "De extra's zitten op slot. Versla Hanak één keer om een gebakziel te krijgen.", shopLabelPastry: "Extra's, op slot, 1 gebakziel nodig", gotPastrySoul: "Mitch gaf je een GEBAKZIEL! Hoofdstuk 5 en de extra's van hoofdstuk 4 zijn ontgrendeld.", chapterFiveLocked: "Hoofdstuk 5 zit op slot. Versla Hanak één keer om een gebakziel te krijgen.", chapterSixLocked: "Hoofdstuk 6 zit op slot. Versla Hanak één keer om een gebakziel te krijgen.", gotBankSoul: "Je kreeg een BANKZIEL! Hoofdstuk 4 en de extra's van hoofdstuk 3 zijn ontgrendeld.", chapterFourLocked: "Hoofdstuk 4 zit op slot. Versla Taxar één keer om een bankziel te krijgen.", comingSoon: "BINNENKORT", chapterThreeLocked: "Hoofdstuk 3 zit op slot. Versla Thread één keer om een grafziel te krijgen.", gotGraveSoul: "Je kreeg een GRAFZIEL! Hoofdstuk 3 is ontgrendeld.", start: "START", tutorial: "UITLEG", soulGuide: "ZIELENGIDS", on: "AAN", off: "UIT", chapters: "HOOFDSTUKKEN", shop: "EXTRA'S", chapter: "HOOFDSTUK", back: "TERUG",
+          newFile: "NIEUW BESTAND", erase: "DRUK NOG EENS OM ALLES TE WISSEN", settings: "INSTELLINGEN/MUZIEK", chaptersLabel: "Hoofdstukken, op slot, 1 donkere ziel nodig", shopLabel: "Extra's, op slot, 1 donkere ziel nodig", shopLabelGrave: "Extra's, op slot, 1 grafziel nodig",
+          shopLocked: "De extra's zitten op slot. Versla Nix één keer om een donkere ziel te krijgen.", shopLockedGrave: "De extra's zitten op slot. Versla Thread één keer om een grafziel te krijgen.", chaptersLocked: "De hoofdstukken zitten op slot. Versla Nix één keer om een donkere ziel te krijgen.",
           help: "Druk hieronder op een knop en daarna op de nieuwe toets of controllerknop. Esc annuleert. Met de linkerstick beweeg je altijd.",
           language: "TAAL", skip: "TUSSENSCÈNE OVERSLAAN", reset: "STANDAARD HERSTELLEN", press: "DRUK...",
           sound: "Geluid", music: "Muziek", quieter: "zachter", louder: "harder", keyboard: "toetsenbord", controller: "controller",
           actions: { up: "Omhoog / spring", down: "Omlaag", left: "Links", right: "Rechts", action: "Slaan / rode sprong / schieten", confirm: "Bevestigen / slaan", jump: "Springen", shoot: "Schieten (gele ziel)", back: "Terug / ongedaan", fight: "Vecht / keuze 1", item: "Item / keuze 2", defend: "Verdedig / keuze 3", choice4: "Keuze 4", choice5: "Keuze 5" }
         },
         ar: {
-          souls: "الأرواح المظلمة", shopLockedJunk: "المتجر مقفل. اهزم ديسكس مرة لتحصل على روح خردة.", shopLabelJunk: "المتجر مقفل، يحتاج إلى روح خردة", shopLockedDarker: "المتجر مقفل. اهزم الفصل 5 مرة لتحصل على روح أشد ظلاماً.", shopLabelDarker: "المتجر مقفل، يحتاج إلى روح أشد ظلاماً", graveSouls: "أرواح القبر", bankSouls: "أرواح البنك", shopLockedBank: "المتجر مقفل. اهزم تاكسار مرة لتحصل على روح بنك.", shopLabelBank: "المتجر مقفل، يحتاج إلى روح بنك", pastrySouls: "أرواح المعجنات", shopLockedPastry: "المتجر مقفل. اهزم هاناك مرة لتحصل على روح معجنات.", shopLabelPastry: "المتجر مقفل، يحتاج إلى روح معجنات", gotPastrySoul: "أعطاك ميتش روح معجنات! تم فتح الفصل 5 ومتجر الفصل 4.", chapterFiveLocked: "الفصل 5 مقفل. اهزم هاناك مرة لتحصل على روح معجنات.", chapterSixLocked: "الفصل 6 مقفل. اهزم هاناك مرة لتحصل على روح معجنات.", gotBankSoul: "حصلت على روح بنك! تم فتح الفصل 4 ومتجر الفصل 3.", chapterFourLocked: "الفصل 4 مقفل. اهزم تاكسار مرة لتحصل على روح بنك.", comingSoon: "قريباً", chapterThreeLocked: "الفصل 3 مقفل. اهزم ثريد مرة لتحصل على روح قبر.", gotGraveSoul: "حصلت على روح قبر! تم فتح الفصل 3.", start: "ابدأ", tutorial: "التدريب", soulGuide: "دليل الروح", on: "مفعّل", off: "متوقف", chapters: "الفصول", shop: "المتجر", chapter: "الفصل", back: "رجوع",
-          newFile: "ملف جديد", erase: "اضغط مرة أخرى لمسح كل شيء", settings: "الإعدادات/الموسيقى", chaptersLabel: "الفصول مقفلة، تحتاج إلى روح مظلمة واحدة", shopLabel: "المتجر مقفل، يحتاج إلى روح مظلمة", shopLabelGrave: "المتجر مقفل، يحتاج إلى روح قبر",
-          shopLocked: "المتجر مقفل. اهزم نيكس مرة لتحصل على روح مظلمة.", shopLockedGrave: "المتجر مقفل. اهزم ثريد مرة لتحصل على روح قبر.", chaptersLocked: "الفصول مقفلة. اهزم نيكس مرة لتحصل على روح مظلمة.",
+          souls: "الأرواح المظلمة", shopLockedJunk: "الإضافات مقفلة. اهزم ديسكس مرة لتحصل على روح خردة.", shopLabelJunk: "الإضافات مقفلة، يحتاج إلى روح خردة", shopLockedDarker: "الإضافات مقفلة. اهزم الفصل 5 مرة لتحصل على روح أشد ظلاماً.", shopLabelDarker: "الإضافات مقفلة، يحتاج إلى روح أشد ظلاماً", graveSouls: "أرواح القبر", bankSouls: "أرواح البنك", shopLockedBank: "الإضافات مقفلة. اهزم تاكسار مرة لتحصل على روح بنك.", shopLabelBank: "الإضافات مقفلة، يحتاج إلى روح بنك", pastrySouls: "أرواح المعجنات", shopLockedPastry: "الإضافات مقفلة. اهزم هاناك مرة لتحصل على روح معجنات.", shopLabelPastry: "الإضافات مقفلة، يحتاج إلى روح معجنات", gotPastrySoul: "أعطاك ميتش روح معجنات! تم فتح الفصل 5 وإضافات الفصل 4.", chapterFiveLocked: "الفصل 5 مقفل. اهزم هاناك مرة لتحصل على روح معجنات.", chapterSixLocked: "الفصل 6 مقفل. اهزم هاناك مرة لتحصل على روح معجنات.", gotBankSoul: "حصلت على روح بنك! تم فتح الفصل 4 وإضافات الفصل 3.", chapterFourLocked: "الفصل 4 مقفل. اهزم تاكسار مرة لتحصل على روح بنك.", comingSoon: "قريباً", chapterThreeLocked: "الفصل 3 مقفل. اهزم ثريد مرة لتحصل على روح قبر.", gotGraveSoul: "حصلت على روح قبر! تم فتح الفصل 3.", start: "ابدأ", tutorial: "التدريب", soulGuide: "دليل الروح", on: "مفعّل", off: "متوقف", chapters: "الفصول", shop: "الإضافات", chapter: "الفصل", back: "رجوع",
+          newFile: "ملف جديد", erase: "اضغط مرة أخرى لمسح كل شيء", settings: "الإعدادات/الموسيقى", chaptersLabel: "الفصول مقفلة، تحتاج إلى روح مظلمة واحدة", shopLabel: "الإضافات مقفلة، يحتاج إلى روح مظلمة", shopLabelGrave: "الإضافات مقفلة، يحتاج إلى روح قبر",
+          shopLocked: "الإضافات مقفلة. اهزم نيكس مرة لتحصل على روح مظلمة.", shopLockedGrave: "الإضافات مقفلة. اهزم ثريد مرة لتحصل على روح قبر.", chaptersLocked: "الفصول مقفلة. اهزم نيكس مرة لتحصل على روح مظلمة.",
           help: "اضغط زراً أدناه ثم المفتاح أو زر التحكم الجديد. Esc للإلغاء. العصا اليسرى تحرّك دائماً.",
           language: "اللغة", skip: "تخطي المشهد", reset: "استعادة الافتراضي", press: "اضغط...",
           sound: "الصوت", music: "الموسيقى", quieter: "أخفض", louder: "أعلى", keyboard: "لوحة المفاتيح", controller: "يد التحكم",
@@ -4076,14 +4300,17 @@
         if (wollyInTeam()) {
           Object.assign(party[1], { color: "#ffa3b1", hpColor: "#ff7fa8", hp: 330, max: 330, damage: { red: 45, yellow: 55, green: 65 } });
         }
-        if (testMatch) Object.assign(party[1], { color: "#ecd9a0", hpColor: "#c9a447", hp: 345, max: 345 });
+        // Twisty hits 5 less than Skely in every colour.
+        if (testMatch) Object.assign(party[1], { color: "#ecd9a0", hpColor: "#c9a447", hp: 345, max: 345, damage: { red: 40, yellow: 50, green: 65 } });
         if (chapter === 4) foe.max = foe.hp = 4500;
         // 18 Light Strikes: 6 in each of the three dark phases.
         if (chapter === 5) foe.max = foe.hp = 17982;
         if (chapter === 4) Object.assign(party[2], { color: "#eacbe8", hpColor: "#bc5ab5", hp: 340, max: 340, damage: { red: 45, yellow: 60, green: 75 } });
         if (chapter === 2) {
           party.splice(2);
-          foe.max = foe.hp = 2400;
+          // Pompai starts a little hurt in chapters 2 and 6.
+          party[0].hp = 270;
+          foe.max = foe.hp = testMatch ? 1900 : 2400;
         } else if (chapter === 3) {
           // Taxar has more HP than the other bosses.
           foe.max = foe.hp = 5000;
@@ -5032,6 +5259,7 @@
       // Shows where an ink attack is about to happen. Nothing here can hurt yet.
       function drawWarning(bullet) {
         const blink = Math.floor(elapsed / 100) % 2 === 0;
+        if (bullet.warn === "none") return;
         if (bullet.warn === "line") {
           rect(arena.x, bullet.y - 1, arena.w, 2, blink ? "#ff4050aa" : "#ff405044");
           rect(bullet.vx > 0 ? arena.x : arena.x + arena.w - 12, bullet.y - 6, 12, 12, "#a49aae");
@@ -5040,7 +5268,7 @@
           rect(bullet.x - 12, arena.y + arena.h - 5, 24, 5, blink ? "#ffe66d" : "#ff4050");
         } else {
           const size = blink ? 12 : 8;
-          rect(bullet.x - size / 2, bullet.y - size / 2, size, size, chapter === 4 ? "#ff7fbf" : "#3fae7a");
+          rect(bullet.x - size / 2, bullet.y - size / 2, size, size, chapter === 4 ? "#ff7fbf" : testMatch ? "#6b4423" : "#3fae7a");
           rect(bullet.x - 3, bullet.y - 3, 6, 6, chapter === 4 ? "#ffe45c" : "#000000");
         }
       }
@@ -5132,6 +5360,10 @@
         }
         if (bullet.wait > 0) {
           drawWarning(bullet);
+          return;
+        }
+        if (testMatch) {
+          drawDirtSplat(bullet);
           return;
         }
         if (chapter === 3) {
@@ -5429,8 +5661,8 @@
       }
 
       function startWinTalk() {
-        if (skipCutscene || testMatch) return;
-        introLinesLeft = [...(chapter === 5 ? chapterFiveEnding : chapter === 4 ? chapterFourEnding : chapter === 3 ? chapterThreeEnding : chapter === 2 ? chapterTwoEnding : winTalk)[language]];
+        if (skipCutscene) return;
+        introLinesLeft = [...(testMatch ? chapterSixEnding : chapter === 5 ? chapterFiveEnding : chapter === 4 ? chapterFourEnding : chapter === 3 ? chapterThreeEnding : chapter === 2 ? chapterTwoEnding : winTalk)[language]];
         introTalking = true;
         showIntroLine();
       }
@@ -5524,9 +5756,12 @@
         tutorialPopup.hidden = true;
         tutorialOk.blur();
         keys.clear();
-        if (phase === "won" && (chapter === 2 || chapter === 3) && !testMatch && !introLinesLeft.length) {
+        if (phase === "won" && (chapter === 2 || chapter === 3) && !introLinesLeft.length) {
           // The ending is over: show the reward (chapter 2 only) for a moment, then go back to the chapter's menu.
-          if (chapter === 2) showNotice(menuTexts[language].gotGraveSoul);
+          // A playaround on means no soul, so there is no reward to show.
+          if (playaroundOn()) showNotice(shopSections[language].noSoul);
+          else if (testMatch) showNotice(junkSoulTexts[language].got);
+          else if (chapter === 2) showNotice(menuTexts[language].gotGraveSoul);
           if (chapter === 3) showNotice(menuTexts[language].gotBankSoul);
           setTimeout(leaveBattle, 2600);
           return;
@@ -5564,6 +5799,7 @@
         trainingEndLeft = 0;
         tutorialEnabled = false;
         shopData.mode = "normal";
+        shopData.playaround = "";
         saveShop();
         round = 1;
         tp = 0;
@@ -5577,6 +5813,8 @@
         pendingAttacks.length = 0;
         Object.entries(startingItems).forEach(([id, quantity]) => { inventory[id].quantity = quantity; });
         refillBattle();
+        // In chapters 2 and 6 Pompai starts a little hurt.
+        if (chapter === 2) party[0].hp = 270;
         party.forEach(member => { member.defending = false; });
         startRoundTurns();
         phase = "menu";
@@ -5683,36 +5921,6 @@
           ctx.fillStyle = line.startsWith("\u2713") ? "#5be38a" : "#ffe66d";
           ctx.fillText(line, textX, textY + index * 22, beside ? 200 : arena.w - 20);
         });
-        ctx.restore();
-      }
-
-      function updateLeaveHold(delta) {
-        const inBattle = ["menu", "timing", "impact", "dodge", "won", "lost"].includes(phase);
-        const holding = backKeyHeld || gamepadInputs.has("back");
-        if (!inBattle || !holding || debugOpen || tutorialOpen) {
-          leaveHold = 0;
-          return;
-        }
-        leaveHold += delta;
-        // Reloading goes back to the title screen.
-        if (leaveHold >= leaveHoldTime) {
-          leaveHold = -Infinity;
-          leaveBattle();
-        }
-      }
-
-      function drawLeaveHold() {
-        if (leaveHold <= 250) return;
-        rect(330, 14, 300, 46, "#080910");
-        rect(330, 14, 300, 3, "#f4da78");
-        rect(345, 46, 270 * Math.min(1, leaveHold / leaveHoldTime), 6, "#ff5a5a");
-        ctx.save();
-        ctx.direction = "ltr";
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        ctx.font = "bold 16px 'Trebuchet MS', sans-serif";
-        ctx.fillStyle = "#fff8de";
-        ctx.fillText(leaveTexts[language], 480, 32, 280);
         ctx.restore();
       }
 
@@ -5836,6 +6044,10 @@
           ctx.fillStyle = "#ff5a5a";
           ctx.fillText(shopTexts[language].hitlessTag, 857, 533, 100);
         }
+        if (playaroundOn()) {
+          ctx.fillStyle = "#ffb347";
+          ctx.fillText(shopSections[language].rhpTag, 857, 546, 100);
+        }
         if (soloMode()) {
           ctx.fillStyle = "#ff5a5a";
           ctx.fillText(shopTexts[language].modes.solo[0], 857, 533, 100);
@@ -5909,6 +6121,7 @@
       }
 
       function draw(time) {
+        if (phase === "paused") updatePauseHole();
         const hideBreakBar = onlyLightStrikeHurts() || !yellowSoulVisible() && !(greenTurn && phase === "dodge");
         if (breakBarStatus.hidden !== hideBreakBar) breakBarStatus.hidden = hideBreakBar;
         // The tablet dodge buttons only show while there is something to dodge.
@@ -5921,12 +6134,11 @@
         drawDiscuss(time);
         drawParty(time);
         drawAllyNumbers();
-        if (phase === "dodge" && allyPause <= 0) {
+        if ((phase === "dodge" || phase === "paused" && pausedPhase === "dodge") && allyPause <= 0) {
           if (panTurn()) drawFlippedArena();
           else drawArena();
         }
         drawHud();
-        drawLeaveHold();
         if (ending) {
           rect(245, 180, 470, 72, "#080910");
           rect(245, 180, 470, 3, "#f4da78");
@@ -6298,23 +6510,29 @@
         if (foe.hp <= 0) {
           phase = "won";
           rememberWin();
-          if (chapter === 1) unlockShop();
-          if (chapter === 5) awardDarkerSoul();
-          if (chapter === 2 && !testMatch) awardGraveSoul();
-          if (testMatch) awardJunkSoul();
-          if (chapter === 3) awardBankSoul();
-          if (chapter === 4) awardPastrySoul();
+          // A playaround on means no soul for this win.
+          const noSoul = playaroundOn();
+          if (chapter === 1 && !noSoul) unlockShop();
+          if (chapter === 5 && !noSoul) awardDarkerSoul();
+          if (chapter === 2 && !testMatch && !noSoul) awardGraveSoul();
+          if (testMatch && !noSoul) awardJunkSoul();
+          if (chapter === 3 && !noSoul) awardBankSoul();
+          if (chapter === 4 && !noSoul) awardPastrySoul();
           ending = t("wonEnding");
           status.textContent = t("wonStatus");
           say(t("won"), chapter === 2 && !testMatch ? `${t("wonMessage")} ${menuTexts[language].gotGraveSoul}` : chapter === 3 ? `${t("wonMessage")} ${menuTexts[language].gotBankSoul}` : chapter === 4 ? `${t("wonMessage")} ${menuTexts[language].gotPastrySoul}` : t("wonMessage"));
-          if (chapter === 4) showNotice(menuTexts[language].gotPastrySoul);
-          if (testMatch) {
+          if (chapter === 4 && !noSoul) showNotice(menuTexts[language].gotPastrySoul);
+          if (testMatch && !noSoul) {
             say(t("won"), `${t("wonMessage")} ${junkSoulTexts[language].got}`);
             showNotice(junkSoulTexts[language].got);
           }
-          if (chapter === 5) {
+          if (chapter === 5 && !noSoul) {
             say(t("won"), `${t("wonMessage")} ${darkerSoulTexts[language].got}`);
             showNotice(darkerSoulTexts[language].got);
+          }
+          if (noSoul) {
+            say(t("won"), `${t("wonMessage")} ${shopSections[language].noSoul}`);
+            showNotice(shopSections[language].noSoul);
           }
           createButtons([{ label: t("playAgain"), action: leaveBattle }]);
           startWinTalk();
@@ -6390,6 +6608,8 @@
         if (training && (chapter === 2 || chapter === 4)) trainingFinished = true;
         else if (training) nextTrainingStage();
         round++;
+        // R.HP playaround: after every boss attack, everyone who is still up gets a random HP from 1 to their max.
+        if (playaroundOn()) party.forEach(member => { if (member.hp > 0) member.hp = 1 + Math.floor(Math.random() * member.max); });
         attackBuffRounds = Math.max(0, attackBuffRounds - 1);
         defenseBuffRounds = Math.max(0, defenseBuffRounds - 1);
         hitShield = false;
@@ -6938,7 +7158,8 @@
           return;
         }
         if (chapter === 2) {
-          spawnKnifeWave(attackPick);
+          if (testMatch) spawnDirtWave(attackPick);
+          else spawnKnifeWave(attackPick);
           attackWave++;
           return;
         }
@@ -7325,6 +7546,139 @@
         ]
       };
 
+      // Chapter 6: Discuss's own red soul attacks. Every projectile in them is a splat of dirt.
+      const dirtAttacks = {
+        intervals: [520, 1100, 1300, 1500, 1400, 1700, 1100, 1300],
+        en: [
+          ["MUD RAIN", "Dirt splats fall from above. Dodge them!"],
+          ["FILTH CURTAIN", "A row of splats falls with a gap in it. Slip through the gap!"],
+          ["SPLAT LOB", "Splats are lobbed in a high arc at where you stand. Keep moving!"],
+          ["MUD BOMBS", "A heavy bomb falls and splashes into splats on the floor. Watch the splash!"],
+          ["DIRT BLOOM", "A mud spot swells, then bursts into a ring of splats. Stay clear!"],
+          ["DIRT TWISTERS", "Splats spin in loops as they cross the arena. Find the gaps!"],
+          ["SPLAT BURST", "Three splats shoot at you one after another. Move after the first!"],
+          ["SAND CRAWLERS", "Splats crawl along the floor, the middle one stacked high. Jump early!"]
+        ],
+        nl: [
+          ["MODDERREGEN", "Vuilspetters vallen van boven. Ontwijk ze!"],
+          ["VUILGORDIJN", "Een rij spetters valt met een opening erin. Glip erdoorheen!"],
+          ["SPETTERLOB", "Spetters worden in een hoge boog gelobd naar waar je staat. Blijf bewegen!"],
+          ["MODDERBOMMEN", "Een zware bom valt en spat uiteen in spetters op de grond. Let op de plons!"],
+          ["VUILBLOEI", "Een modderplek zwelt op en barst open in een ring van spetters. Blijf uit de buurt!"],
+          ["VUILTORNADO'S", "Spetters draaien in lussen over de arena. Zoek de openingen!"],
+          ["SPETTERSALVO", "Drie spetters schieten na elkaar op je af. Beweeg na de eerste!"],
+          ["ZANDKRUIPERS", "Spetters kruipen over de grond, de middelste hoog gestapeld. Spring op tijd!"]
+        ],
+        ar: [
+          ["مطر الطين", "بقع من الأوساخ تسقط من الأعلى. تفاداها!"],
+          ["ستارة القذارة", "صف من البقع يسقط وفيه فجوة. اعبر من الفجوة!"],
+          ["قذف البقع", "تُقذف البقع في قوس عالٍ نحو مكان وقوفك. استمر في الحركة!"],
+          ["قنابل الطين", "قنبلة ثقيلة تسقط وتتناثر إلى بقع على الأرض. انتبه للرذاذ!"],
+          ["زهرة الأوساخ", "بقعة طين تنتفخ ثم تنفجر في حلقة من البقع. ابتعد!"],
+          ["أعاصير الأوساخ", "بقع تدور في حلقات وهي تعبر الساحة. ابحث عن الفجوات!"],
+          ["رشقة البقع", "ثلاث بقع تنطلق نحوك واحدة تلو الأخرى. تحرك بعد الأولى!"],
+          ["زواحف الرمل", "بقع تزحف على الأرض والوسطى مكدسة عالياً. اقفز مبكراً!"]
+        ]
+      };
+      let dirtGap = 3;
+
+      function spawnDirtWave(index) {
+        const hard = isHardRound();
+        const floor = arena.y + arena.h - 14;
+        const randomX = () => arena.x + 18 + Math.random() * (arena.w - 36);
+        const add = splat => bullets.push({ vx: 0, vy: 0, color: "#6b4423", ink: true, ...splat });
+        const fromLeft = attackWave % 2 === 0;
+        const sideX = left => left ? arena.x - 8 : arena.x + arena.w + 8;
+        if (index === 0) {
+          // A handful of splats at random places, each one falling at its own speed.
+          for (let i = 0; i < (hard ? 6 : 5); i++) add({ x: randomX(), y: arena.y - 6, vy: 2 + Math.random() * 1.6, vx: (Math.random() - .5) * .3 });
+        } else if (index === 1) {
+          // A whole row, with a two splat gap that jumps to a new place every time.
+          const slots = 9;
+          const spacing = (arena.w - 24) / (slots - 1);
+          dirtGap = (dirtGap + 2 + Math.floor(Math.random() * 3)) % (slots - 2);
+          for (let i = 0; i < slots; i++) {
+            if (i === dirtGap || i === dirtGap + 1) continue;
+            add({ x: arena.x + 12 + i * spacing, y: arena.y - 6, vy: 2.2 });
+          }
+        } else if (index === 2) {
+          // Lobbed from the floor at the side, to land where the heart is now.
+          const lob = targetX => {
+            const x = sideX(fromLeft);
+            const flight = 103;
+            add({ x, y: floor, vx: (targetX - x) / flight, vy: -6.2, gravity: .12 });
+          };
+          lob(heart.x);
+          if (hard) lob(randomX());
+        } else if (index === 3) {
+          // A bomb falls on the heart and splashes into seven splats when it lands.
+          add({ x: heart.x, y: arena.y - 6, vy: 3, splash: 7, big: true });
+          if (hard) add({ x: randomX(), y: arena.y - 40, vy: 3, splash: 7, big: true });
+        } else if (index === 4) {
+          // Two spots swell, then burst into rings.
+          for (let i = 0; i < 2; i++) {
+            add({ x: arena.x + 60 + Math.random() * (arena.w - 120), y: arena.y + 50 + Math.random() * 120, wait: 650 + i * 250, burst: hard ? 10 : 8 });
+          }
+        } else if (index === 5) {
+          // Three splats spin round a point that drifts across the arena.
+          const radius = 34;
+          const centre = { x: fromLeft ? arena.x + radius - 16 : arena.x + arena.w - radius + 16, y: Math.max(arena.y + 50, Math.min(floor - 30, heart.y)) };
+          for (let i = 0; i < 3; i++) {
+            const angle = i * Math.PI * 2 / 3;
+            add({
+              x: centre.x + Math.cos(angle) * radius, y: centre.y + Math.sin(angle) * radius, wait: 500,
+              orbit: { x: centre.x, y: centre.y, vx: fromLeft ? 1.6 : -1.6, angle, radius, turn: fromLeft ? .06 : -.06 }
+            });
+          }
+        } else if (index === 6) {
+          // Three splats in a line, aimed at the heart. The later ones wait a moment, unseen.
+          const x = randomX();
+          const y = arena.y - 6;
+          const distance = Math.hypot(heart.x - x, heart.y - y);
+          for (let i = 0; i < 3; i++) {
+            add({ x, y, vx: (heart.x - x) / distance * 3.4, vy: (heart.y - y) / distance * 3.4, wait: i * 150, warn: "none" });
+          }
+        } else if (index === 7) {
+          // Three splats crawl along the floor. The middle one has another on top of it.
+          const train = left => {
+            for (let i = 0; i < 3; i++) {
+              const x = sideX(left) + (left ? -1 : 1) * i * 70;
+              const vx = left ? 2.2 : -2.2;
+              add({ x, y: floor, vx });
+              if (i === 1) add({ x, y: floor - 28, vx });
+            }
+          };
+          train(fromLeft);
+          if (hard && attackWave % 2 === 1) train(!fromLeft);
+        } else {
+          throw new Error(`Unknown dirt attack: ${index}`);
+        }
+      }
+
+      // One dirt splat: a dark brown blob with lighter wet spots and a few drops around it.
+      function drawDirtSplat(bullet) {
+        const wobble = Math.floor(elapsed / 140 + bullet.x / 20) % 2;
+        const x = Math.round(bullet.x);
+        const y = Math.round(bullet.y);
+        const grow = bullet.big ? 4 : 0;
+        // Outline, then the body.
+        rect(x - 12 - grow, y - 8 - grow, 24 + grow * 2, 16 + grow * 2, "#2b1a0f");
+        rect(x - 8 - grow, y - 12 - grow, 16 + grow * 2, 24 + grow * 2, "#2b1a0f");
+        rect(x - 11 - grow, y - 7 - grow, 22 + grow * 2, 14 + grow * 2, "#6b4423");
+        rect(x - 7 - grow, y - 11 - grow, 14 + grow * 2, 22 + grow * 2, "#6b4423");
+        // Lighter, wetter spots, and a darker clump.
+        rect(x - 6, y - 7, 6, 4, "#8a5a2e");
+        rect(x + 2, y + 1, 5, 4, "#8a5a2e");
+        rect(x - 4, y - 6, 2, 2, "#b07a45");
+        rect(x - 8, y + 2, 4, 3, "#4a2d17");
+        // Drops that flick in and out around it.
+        const side = wobble ? 1 : -1;
+        rect(x + side * (14 + grow), y - 3, 4, 4, "#2b1a0f");
+        rect(x + side * (15 + grow), y - 2, 2, 2, "#6b4423");
+        rect(x - side * 3, y + 12 + grow, 4, 4, "#2b1a0f");
+        rect(x - side * 3 + 1, y + 13 + grow, 2, 2, "#6b4423");
+      }
+
       function spawnKnifeWave(index) {
         const hard = isHardRound();
         const floor = arena.y + arena.h - 14;
@@ -7552,7 +7906,14 @@
           return;
         }
 
-        if (phase === "title") {
+        if (newlyPressed("button9") && pauseAllowed()) {
+          openPause();
+        } else if (phase === "paused") {
+          if (newlyPressed("up") || newlyPressed("left")) movePauseFocus(-1);
+          else if (newlyPressed("down") || newlyPressed("right")) movePauseFocus(1);
+          else if (newlyPressed("button9") || newlyPressed("back")) resumeGame();
+          else if (newlyPressed("confirm") && pauseScreen.contains(document.activeElement)) document.activeElement.click();
+        } else if (phase === "title") {
           if (newlyPressed("left") || newlyPressed("up")) selectTitleIndex(titleIndex - 1);
           else if (newlyPressed("right") || newlyPressed("down")) selectTitleIndex(titleIndex + 1);
           if (newlyPressed("confirm")) confirmTitleButton();
@@ -8179,7 +8540,6 @@
         }
         updateGamepad();
         updateSong();
-        updateLeaveHold(delta);
         checkTutorial();
         checkChapterThreeTalk();
         updateDarkness(delta);
@@ -8261,7 +8621,6 @@
           return;
         }
         const key = translateKey(pressedKey);
-        if (key === "escape") backKeyHeld = true;
         const nativePress = pressedKey === "enter" || pressedKey === " ";
         if (key === "unbound" && nativePress) event.preventDefault();
         // A remapped confirm key presses the focused button, as Enter normally would.
@@ -8289,6 +8648,21 @@
             event.preventDefault();
             closeDebugMenu();
           }
+          return;
+        }
+        if (phase === "paused") {
+          if (key === "arrowup" || key === "arrowleft" || key === "arrowdown" || key === "arrowright") {
+            event.preventDefault();
+            movePauseFocus(key === "arrowup" || key === "arrowleft" ? -1 : 1);
+          } else if (pressedKey === "escape" || pressedKey === "p") {
+            event.preventDefault();
+            if (!event.repeat) resumeGame();
+          }
+          return;
+        }
+        if (pressedKey === "p" && !event.repeat && pauseAllowed()) {
+          event.preventDefault();
+          openPause();
           return;
         }
         if (phase === "title") {
@@ -8346,7 +8720,6 @@
       window.addEventListener("keyup", event => {
         debugKeys.delete(event.code);
         const key = translateKey(event.key.toLowerCase());
-        if (key === "escape") backKeyHeld = false;
         keys.delete(key);
         if (key === " ") releaseCharge("keyboard");
         if (key === "1") releaseFightHold("keyboard");
@@ -8355,7 +8728,6 @@
         keys.clear();
         cancelCharge();
         fightHold = null;
-        backKeyHeld = false;
         debugHoldStart = null;
         debugKeys.clear();
       });
@@ -8450,6 +8822,10 @@
       document.getElementById("chapter-five").addEventListener("click", pressChapterFive);
       document.getElementById("chapter-six").addEventListener("click", pressChapterSix);
       document.getElementById("chapters-back").addEventListener("click", closeChapters);
+      document.getElementById("pause-button").addEventListener("click", event => { event.currentTarget.blur(); openPause(); });
+      document.getElementById("pause-resume").addEventListener("click", resumeGame);
+      document.getElementById("pause-settings").addEventListener("click", () => { pauseScreen.hidden = true; settingsScreen.classList.add("over-game"); openSettings(); });
+      document.getElementById("pause-quit").addEventListener("click", leaveBattle);
       document.getElementById("shop-back").addEventListener("click", closeShop);
       loadShop();
       loadControls();
