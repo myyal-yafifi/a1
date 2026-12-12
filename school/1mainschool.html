@@ -340,7 +340,7 @@
   </div>
   <div class="notice" id="notice" role="alert" hidden></div>
   <main class="title-screen" id="title-screen">
-    <p class="version" lang="en" dir="ltr">VERSION <span id="version-number">40</span></p>
+    <p class="version" lang="en" dir="ltr">VERSION <span id="version-number">41</span></p>
     <img id="title-friends" src="friends.png" alt="">
     <div class="title-card">
       <p class="soul-counter">&#9829; <span id="soul-label">DARK SOULS</span>: <strong id="soul-count">0</strong></p>
@@ -2589,9 +2589,9 @@
       let msBuffRounds = 0;
       let mitchHasSpoken = false;
       const mitchSuperTexts = {
-        en: { first: "Super, ay? I don't know that recipe, but I'll try and cook up somethin' good!", done: "{name} makes the soul smaller and gives it a pink shield!", tag: "SMALL SOUL" },
-        nl: { first: "Super, hè? Dat recept ken ik niet, maar ik probeer iets lekkers te bekokstoven!", done: "{name} maakt de ziel kleiner en geeft hem een roze schild!", tag: "KLEINE ZIEL" },
-        ar: { first: "خارقة، هاه؟ لا أعرف هذه الوصفة، لكن سأحاول أن أطبخ شيئاً طيباً!", done: "{name} تصغّر الروح وتمنحها درعاً وردياً!", tag: "روح صغيرة" }
+        en: { first: "Super, ay? I don't know that recipe, but I'll try and cook up somethin' good!", done: "{name} makes the soul smaller!", tag: "SMALL SOUL" },
+        nl: { first: "Super, hè? Dat recept ken ik niet, maar ik probeer iets lekkers te bekokstoven!", done: "{name} maakt de ziel kleiner!", tag: "KLEINE ZIEL" },
+        ar: { first: "خارقة، هاه؟ لا أعرف هذه الوصفة، لكن سأحاول أن أطبخ شيئاً طيباً!", done: "{name} تصغّر الروح!", tag: "روح صغيرة" }
       };
 
       // Mitch's super shrinks the soul to 60%, and its hitbox with it.
@@ -5509,7 +5509,7 @@
         // The heart's blocks: [left, top, width, height] from its middle.
         const blocks = [[-8, -10, 7, 7], [1, -10, 7, 7], [-11, -6, 22, 8], [-8, 2, 16, 5], [-4, 7, 8, 4]];
         // While a shield is up (sand coloured for Twisty, pink for Mitch), an outline: the same blocks, 3 bigger on every side, underneath.
-        if (hitShield) blocks.forEach(([left, top, w, h]) => rect(x + left - 3, y + top - 3, w + 6, h + 6, msBuffRounds > 0 ? "#ff9ade" : "#d9b46a"));
+        if (hitShield || msBuffRounds > 0) blocks.forEach(([left, top, w, h]) => rect(x + left - 3, y + top - 3, w + 6, h + 6, msBuffRounds > 0 ? "#ff9ade" : "#d9b46a"));
         blocks.forEach(([left, top, w, h]) => rect(x + left, y + top, w, h, color));
         rect(x - 1, y - 7, 3, 3, chargeFlash ? "#ffffff" : "#ffdce3");
         ctx.restore();
@@ -6245,7 +6245,7 @@
         ctx.save();
         rect(x, centerY - 12, 44, 23, "#ff7fbf");
         rect(x + 2, centerY - 10, 40, 19, "#3a1230");
-        // The pink shield outline, then the small red soul inside it.
+        // The pink outline, then the small red soul inside it.
         const blocks = [[-4, -5, 4, 4], [1, -5, 4, 4], [-6, -3, 12, 5], [-4, 1, 8, 3], [-2, 4, 4, 2]];
         blocks.forEach(([left, top, w, h]) => rect(x + 22 + left - 2, centerY + top - 2, w + 4, h + 4, "#ff9ade"));
         blocks.forEach(([left, top, w, h]) => rect(x + 22 + left, centerY + top, w, h, "#f04462"));
@@ -6654,7 +6654,6 @@
         } else if (superKind === "ms") {
           // The round it is used in, then 2 more rounds.
           msBuffRounds = 3;
-          hitShield = true;
           consumeActorTurn(mitchSuperTexts[language].done.replace("{name}", name));
           // The first time, Mitch has something to say. The game waits while she talks.
           if (!teamIds && !mitchHasSpoken && !skipCutscene) mitchSays(mitchSuperTexts[language].first);
@@ -6885,8 +6884,6 @@
         defenseBuffRounds = Math.max(0, defenseBuffRounds - 1);
         hitShield = false;
         msBuffRounds = Math.max(0, msBuffRounds - 1);
-        // Mitch's pink shield comes back every round while it lasts.
-        if (msBuffRounds > 0) hitShield = true;
         bullets.length = 0;
         playerShots.length = 0;
         shootTouch.hidden = true;
