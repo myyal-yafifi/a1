@@ -340,7 +340,7 @@
   </div>
   <div class="notice" id="notice" role="alert" hidden></div>
   <main class="title-screen" id="title-screen">
-    <p class="version" lang="en" dir="ltr">VERSION <span id="version-number">39</span></p>
+    <p class="version" lang="en" dir="ltr">VERSION <span id="version-number">40</span></p>
     <img id="title-friends" src="friends.png" alt="">
     <div class="title-card">
       <p class="soul-counter">&#9829; <span id="soul-label">DARK SOULS</span>: <strong id="soul-count">0</strong></p>
@@ -560,9 +560,9 @@
 
       // The three freed friends. Their names are the same in every language, written in that language's letters.
       const allyNames = {
-        en: { robot: "Saiyan", lite: "Lite", flame: "Timan" },
-        nl: { robot: "Saiyan", lite: "Lite", flame: "Timan" },
-        ar: { robot: "سايان", lite: "لايت", flame: "تيمان" }
+        en: { lite: "Lite", timan: "Timan", saiyan: "Saiyan" },
+        nl: { lite: "Lite", timan: "Timan", saiyan: "Saiyan" },
+        ar: { lite: "لايت", timan: "تيمان", saiyan: "سايان" }
       };
 
       // The talk after Taxar falls, as [speaker, text].
@@ -938,6 +938,70 @@
         return chapter === 2 || chapter === 4;
       }
 
+      // ---- Team builder (a playaround in the Extras) ----
+      // Every friend, in the order they stand in.
+      // "super" says which super move they have, and "snack" how much each friend likes their snack.
+      const roster = [
+        { id: "pompai", from: 1, hp: 300, color: "#cb91d9", hpColor: "#1d7a3c", damage: { red: 50, yellow: 65, green: 80 }, super: "heal" },
+        { id: "electro", from: 1, hp: 240, color: "#ffe45b", hpColor: "#2749b5", damage: { red: 65, yellow: 85, green: 95 }, super: "multi" },
+        { id: "skely", from: 1, hp: 360, color: "#1eae50", hpColor: "#d4d4da", damage: { red: 45, yellow: 55, green: 70 }, super: "buff" },
+        { id: "wolly", from: 2, hp: 330, color: "#ffa3b1", hpColor: "#ff7fa8", damage: { red: 45, yellow: 55, green: 65 }, super: "defense" },
+        { id: "mitch", from: 4, hp: 340, color: "#eacbe8", hpColor: "#bc5ab5", damage: { red: 45, yellow: 60, green: 75 }, super: "ms" },
+        { id: "twisty", from: 6, hp: 345, color: "#ecd9a0", hpColor: "#c9a447", damage: { red: 40, yellow: 50, green: 65 }, super: "shield" },
+      ];
+      // The team each chapter starts with.
+      const defaultTeams = {
+        1: ["pompai", "electro", "skely"],
+        2: ["pompai", "wolly"],
+        3: ["pompai", "electro", "skely"],
+        4: ["pompai", "wolly", "mitch"],
+        5: ["pompai", "electro", "skely"],
+        6: ["pompai", "twisty"]
+      };
+      // Chapter 6 is the test match, which is really chapter 2 with a flag.
+      const chapterNumber = () => testMatch ? 6 : chapter;
+      // The team picked in the debug menu's team builder (null while the chapter's own team is fighting).
+      let teamIds = null;
+      // Lite, Timan and Saiyan do not join the party: as in chapter 3 they have no stats and hit the boss after every turn.
+      let helperIds = [];
+
+      // Puts the chosen friends in the party, standing in the order of the roster.
+      function buildTeam(ids) {
+        party.splice(0, party.length, ...ids.map(id => {
+          const friend = roster.find(entry => entry.id === id);
+          return { id, name: "", hp: friend.hp, max: friend.hp, color: friend.color, hpColor: friend.hpColor, icon: "✦", attack: "", damage: { ...friend.damage }, defending: false };
+        }));
+      }
+
+      // How much a snack heals a friend who is not the one it belongs to. The first three friends have their own numbers.
+      const snackLove = { pompai: { electro: 85, skely: 90 }, electro: { pompai: 75, skely: 80 }, skely: { pompai: 75, electro: 80 } };
+
+      // Every friend in the team has a snack, which heals the others a lot and its owner a little.
+      function packTeamBag() {
+        const rest = Object.entries(inventory).filter(([id]) => !id.endsWith("Snack"));
+        Object.keys(inventory).forEach(id => delete inventory[id]);
+        party.forEach(member => {
+          inventory[`${member.id}Snack`] = {
+            name: friendTexts(member.id, language).snack,
+            quantity: 1,
+            effect: chapterFourItemTexts[language].pompai,
+            type: "snack",
+            heals: party.map(target => target === member ? 10 : snackLove[member.id]?.[target.id] ?? 70)
+          };
+        });
+        rest.forEach(([id, item]) => { inventory[id] = item; });
+      }
+
+      // A friend's name, weapon and snack in a language.
+      function friendTexts(id, lang) {
+        const translation = translations[lang];
+        const index = ["pompai", "electro", "skely"].indexOf(id);
+        if (index >= 0) return { name: translation.names[index], weapon: translation.weapons[index], snack: translation.itemNames[index] };
+        if (id === "wolly") return { name: chapterTwoTexts[lang].friend, weapon: chapterTwoTexts[lang].weapon, snack: chapterTwoItemTexts[lang].wollyName };
+        if (id === "mitch") return { name: chapterFourTexts[lang].friend, weapon: chapterFourTexts[lang].weapon, snack: chapterFourItemTexts[lang].mitchName };
+        return { name: twistyTexts[lang].friend, weapon: twistyTexts[lang].weapon, snack: twistyTexts[lang].snack };
+      }
+
       // Chapter 3: Pompai, C.Electro and Skely against Taxar.
       const testBossNames = { en: "Taxar", nl: "Taxar", ar: "تاكسار" };
       const chapterThreeTitles = { en: "Taxar, the Payments Ruler", nl: "Taxar, de heerser over de betalingen", ar: "تاكسار، حاكم المدفوعات" };
@@ -961,9 +1025,9 @@
       const freedSlices = [{ x: 0, y: 10, width: 22, height: 21 }, { x: 23, y: 0, width: 29, height: 31 }, { x: 53, y: 10, width: 16, height: 21 }];
       let cages = [];
       const cageTexts = {
-        en: { hint: "Break the cage, not the boss!", joined: "The cage broke! Saiyan, Lite and Timan joined the team!", all: "The cage is broken!" },
-        nl: { hint: "Breek de kooi, niet de baas!", joined: "De kooi brak! Saiyan, Lite en Timan sloten zich aan bij het team!", all: "De kooi is kapot!" },
-        ar: { hint: "حطّم القفص، لا الزعيم!", joined: "تحطّم القفص! انضم سايان ولايت وتيمان إلى الفريق!", all: "تحطّم القفص!" }
+        en: { hint: "Break the cage, not the boss!", joined: "The cage broke! Timan, Lite and Saiyan joined the team!", all: "The cage is broken!" },
+        nl: { hint: "Breek de kooi, niet de baas!", joined: "De kooi brak! Timan, Lite en Saiyan sloten zich aan bij het team!", all: "De kooi is kapot!" },
+        ar: { hint: "حطّم القفص، لا الزعيم!", joined: "تحطّم القفص! انضم تيمان ولايت وسايان إلى الفريق!", all: "تحطّم القفص!" }
       };
 
       function resetCages() {
@@ -987,16 +1051,16 @@
       }
 
       // The three freed friends stand on the field. They have no HP bar and no turns yet: their battle sprites come later.
-      // The robot friend swaps between its two battle sprites every second.
-      const robotFrames = [new Image(), new Image()];
-      robotFrames[0].src = "robot-1.png";
-      robotFrames[1].src = "robot-2.png";
-      // The hooded friend between C.Electro and Skely has its own battle sprite.
-      const hoodImage = new Image();
-      hoodImage.src = "hood.png";
-      // The flame friend has its own battle sprite and flies above Skely, toward the right of the screen.
-      const flameImage = new Image();
-      flameImage.src = "flame.png";
+      // Timan, the flying robot, swaps between its two battle sprites every second.
+      const timanFrames = [new Image(), new Image()];
+      timanFrames[0].src = "robot-1.png";
+      timanFrames[1].src = "robot-2.png";
+      // Lite, the big hooded friend between C.Electro and Skely, has its own battle sprite.
+      const liteImage = new Image();
+      liteImage.src = "hood.png";
+      // Saiyan, the thunder spark in a red aura, has its own battle sprite and flies above Skely, toward the right of the screen.
+      const saiyanImage = new Image();
+      saiyanImage.src = "flame.png";
       // 0 while the heroes stand normally, 1 once they have spread out to make room for the freed friends.
       let allyArrival = 0;
       let freedFriends = [];
@@ -1046,13 +1110,20 @@
         if (!freedImage.complete || !freedImage.naturalWidth) return;
         const centers = [262, 622, 885];
         ctx.save();
-        ctx.globalAlpha = allyArrival;
+        // In a custom team the helpers stand at the back, a little smaller, so they do not hide the party.
+        ctx.globalAlpha = teamIds ? 1 : allyArrival;
         ctx.imageSmoothingEnabled = false;
-        freedFriends.forEach((cageIndex, place) => {
+        const shown = teamIds ? helperIds.map(id => ["timan", "lite", "saiyan"].indexOf(id)) : freedFriends;
+        if (teamIds) {
+          ctx.translate(480, 430);
+          ctx.scale(.75, .75);
+          ctx.translate(-480, -430);
+        }
+        shown.forEach((cageIndex, place) => {
           const bob = Math.round(Math.sin(time / 300 + place) * 2);
           if (cageIndex === 0) {
             // The robot next to Pompai has its battle sprites: they swap every second.
-            const frame = robotFrames[Math.floor(time / 1000) % 2];
+            const frame = timanFrames[Math.floor(time / 1000) % 2];
             if (!frame.complete || !frame.naturalWidth) return;
             // As tall as the heroes (160), and floating a little above the floor.
             ctx.drawImage(frame, Math.round(centers[cageIndex] - 80), 430 - 160 - 24 + bob * 2, 160, 160);
@@ -1060,15 +1131,15 @@
           }
           if (cageIndex === 1) {
             // Each of the sprite's 25 pixels is drawn 8 pixels wide, a little bigger than the robot.
-            if (!hoodImage.complete || !hoodImage.naturalWidth) return;
-            ctx.drawImage(hoodImage, Math.round(centers[cageIndex] - 100), 430 - 200, 200, 200);
+            if (!liteImage.complete || !liteImage.naturalWidth) return;
+            ctx.drawImage(liteImage, Math.round(centers[cageIndex] - 100), 430 - 200, 200, 200);
             return;
           }
           if (cageIndex === 2) {
-            if (!flameImage.complete || !flameImage.naturalWidth) return;
+            if (!saiyanImage.complete || !saiyanImage.naturalWidth) return;
             // Each of its 25 pixels is drawn 5 wide, and it drifts up and down in the air.
             const drift = Math.round(Math.sin(time / 400) * 8);
-            ctx.drawImage(flameImage, Math.round(centers[cageIndex] - 62), 145 + drift, 125, 125);
+            ctx.drawImage(saiyanImage, Math.round(centers[cageIndex] - 62), 145 + drift, 125, 125);
             return;
           }
           const slice = freedSlices[cageIndex];
@@ -1093,6 +1164,8 @@
       function friendPlace(index) {
         // Once chapter 3 has six friends, they fill two rows of three.
         if (chapter === 3 && party.length > 3) return index % 3;
+        // A chosen team stands in the middle: one friend in the middle, two side by side, three across.
+        if (teamIds) return (3 - party.length) / 2 + index;
         return chapter === 2 ? index + .5 : index;
       }
       let trainingStage = 0;
@@ -1166,9 +1239,9 @@
       // Playarounds are for fun: winning with one on gives no soul.
       const playarounds = ["", "rhp"];
       const shopSections = {
-        en: { title: "EXTRAS", modes: "GAME MODES", playarounds: "PLAYAROUNDS", rhp: ["R.HP", "After every boss attack, your HP is randomized from 1 to your max HP. Winning gives no soul."], playaroundsInfo: "Extra challenges just for fun. No souls.", challenges: "CHALLENGES", challengesInfo: "Back to the game modes.", rhpTag: "R.HP", noSoul: "A playaround was on, so you got no soul." },
-        nl: { title: "EXTRA'S", modes: "SPELMODI", playarounds: "SPEELSE MODI", rhp: ["R.HP", "Na elke aanval van de baas krijg je een willekeurige HP van 1 tot je max HP. Winnen geeft geen ziel."], playaroundsInfo: "Extra uitdagingen voor de lol. Geen zielen.", challenges: "UITDAGINGEN", challengesInfo: "Terug naar de spelmodi.", rhpTag: "R.HP", noSoul: "Er stond een speelse modus aan, dus je kreeg geen ziel." },
-        ar: { title: "الإضافات", modes: "أوضاع اللعب", playarounds: "أوضاع اللهو", rhp: ["R.HP", "بعد كل هجوم من الزعيم، تصبح صحتك عشوائية من 1 إلى أقصى صحتك. الفوز لا يمنح روحاً."], rhpTag: "R.HP" }
+        en: { title: "EXTRAS", modes: "GAME MODES", playarounds: "PLAYAROUNDS", rhp: ["R.HP", "After every boss attack, your HP is randomized from 1 to your max HP. Winning gives no soul."], playaroundsInfo: "Extra challenges just for fun. No souls.", challenges: "CHALLENGES", challengesInfo: "Back to the game modes.", rhpTag: "R.HP", noSoul: "A playaround was on, so you got no soul.", team: ["TEAM BUILDER", "Pick who fights with you, from the friends you have met. Winning gives no soul."], teamTag: "TEAM", teamInfo: "Back to the playarounds.", teamDefault: "DEFAULT TEAM", teamDefaultInfo: "Go back to this chapter's own team.", teamMax: "A team has at most 3 friends.", teamMin: "A team needs at least 1 friend.", teamGuide: "The soul guide always uses the chapter's own team.", hp: "HP", friendInfo: { pompai: "Super: heals the whole team.", electro: "Super: ten quick strikes.", skely: "Super: attacks hit twice as hard for 3 rounds.", wolly: "Super: the team takes half damage for 3 rounds.", mitch: "Super: more MS for 2 rounds.", twisty: "Super: blocks the next hit." } },
+        nl: { title: "EXTRA'S", modes: "SPELMODI", playarounds: "SPEELSE MODI", rhp: ["R.HP", "Na elke aanval van de baas krijg je een willekeurige HP van 1 tot je max HP. Winnen geeft geen ziel."], playaroundsInfo: "Extra uitdagingen voor de lol. Geen zielen.", challenges: "UITDAGINGEN", challengesInfo: "Terug naar de spelmodi.", rhpTag: "R.HP", noSoul: "Er stond een speelse modus aan, dus je kreeg geen ziel.", team: ["TEAMBOUWER", "Kies wie met je meevecht, uit de vrienden die je kent. Winnen geeft geen ziel."], teamTag: "TEAM", teamInfo: "Terug naar de speelse modi.", teamDefault: "STANDAARDTEAM", teamDefaultInfo: "Terug naar het eigen team van dit hoofdstuk.", teamMax: "Een team heeft maximaal 3 vrienden.", teamMin: "Een team heeft minstens 1 vriend nodig.", teamGuide: "De zielengids gebruikt altijd het eigen team van het hoofdstuk.", hp: "HP", friendInfo: { pompai: "Super: geneest het hele team.", electro: "Super: tien snelle slagen.", skely: "Super: aanvallen zijn 3 rondes twee keer zo sterk.", wolly: "Super: het team krijgt 3 rondes de helft van de schade.", mitch: "Super: 2 rondes meer MS.", twisty: "Super: blokkeert de volgende klap." } },
+        ar: { title: "الإضافات", modes: "أوضاع اللعب", playarounds: "أوضاع اللهو", rhp: ["R.HP", "بعد كل هجوم من الزعيم، تصبح صحتك عشوائية من 1 إلى أقصى صحتك. الفوز لا يمنح روحاً."], playaroundsInfo: "تحديات إضافية للمتعة فقط. بلا أرواح.", challenges: "التحديات", challengesInfo: "العودة إلى أوضاع اللعب.", rhpTag: "R.HP", noSoul: "كان وضع لهو مفعلاً، لذلك لم تحصل على روح.", team: ["بناء الفريق", "اختر من يقاتل معك من الأصدقاء الذين قابلتهم. الفوز لا يمنح روحاً."], teamTag: "TEAM", teamInfo: "العودة إلى أوضاع اللهو.", teamDefault: "الفريق الافتراضي", teamDefaultInfo: "العودة إلى فريق هذا الفصل الأصلي.", teamMax: "الفريق فيه ثلاثة أصدقاء على الأكثر.", teamMin: "الفريق يحتاج إلى صديق واحد على الأقل.", teamGuide: "دليل الروح يستخدم دائماً فريق الفصل الأصلي.", hp: "HP", friendInfo: { pompai: "السوبر: يشفي الفريق كله.", electro: "السوبر: عشر ضربات سريعة.", skely: "السوبر: الهجمات أقوى مرتين لمدة 3 جولات.", wolly: "السوبر: الفريق يتلقى نصف الضرر لمدة 3 جولات.", mitch: "السوبر: المزيد من MS لمدة جولتين.", twisty: "السوبر: يصد الضربة التالية." } }
       };
       function playaroundOn() {
         return !training && shopData.playaround === "rhp";
@@ -1239,7 +1312,7 @@
           .map(words => twistyWords(words, lang));
       }
 
-      // The extras have two views: the game modes (with a button to the playarounds), and the playarounds.
+      // The extras have two views: the game modes (with a button to the playarounds) and the playarounds.
       let shopView = "main";
 
       function renderShop() {
@@ -1284,8 +1357,8 @@
           arounds.replaceChildren(option(sections.playarounds, sections.playaroundsInfo, null, () => { shopView = "playarounds"; }, "playarounds"));
           return;
         }
-        // A playaround switches on and off. While one is on, winning gives no soul.
         modes.replaceChildren();
+        // A playaround switches on and off. While one is on, winning gives no soul.
         const [rhpName, rhpDescription] = sections.rhp;
         arounds.replaceChildren(option(sections.challenges, sections.challengesInfo, null, () => { shopView = "main"; }, "challenges"), heading(sections.playarounds),
           option(rhpName, rhpDescription, shopData.playaround === "rhp", () => { shopData.playaround = shopData.playaround === "rhp" ? "" : "rhp"; }, "rhp"));
@@ -2165,18 +2238,18 @@
       const skelyDefendImage = new Image();
       skelyDefendImage.src = "skely-defend.png";
       skelyDefendImage.onerror = () => console.error("Could not load skely-defend.png");
-      const lumaImage = new Image();
-      lumaImage.src = "luma.png";
-      lumaImage.onerror = () => console.error("Could not load luma.png");
-      const lumaAttackImage = new Image();
-      lumaAttackImage.src = "luma-attack.png";
-      lumaAttackImage.onerror = () => console.error("Could not load luma-attack.png");
-      const lumaDefendImage = new Image();
-      lumaDefendImage.src = "luma-defend.png";
-      lumaDefendImage.onerror = () => console.error("Could not load luma-defend.png");
-      const lumaItemImage = new Image();
-      lumaItemImage.src = "luma-item.png";
-      lumaItemImage.onerror = () => console.error("Could not load luma-item.png");
+      const electroImage = new Image();
+      electroImage.src = "electro.png";
+      electroImage.onerror = () => console.error("Could not load electro.png");
+      const electroAttackImage = new Image();
+      electroAttackImage.src = "electro-attack.png";
+      electroAttackImage.onerror = () => console.error("Could not load electro-attack.png");
+      const electroDefendImage = new Image();
+      electroDefendImage.src = "electro-defend.png";
+      electroDefendImage.onerror = () => console.error("Could not load electro-defend.png");
+      const electroItemImage = new Image();
+      electroItemImage.src = "electro-item.png";
+      electroItemImage.onerror = () => console.error("Could not load electro-item.png");
       // Chapter 6's boss, Discuss, the ghost of filth.
       const filthImage = new Image();
       filthImage.onerror = () => console.error("Could not load discuss.png");
@@ -2252,7 +2325,7 @@
       const darkImages = new Map([
         [skelyImage, "skely"], [skelyAlternateImage, "skely-idle-2"], [skelyItemImage, "skely-item"],
         [skelyAttackImage, "skely-attack"], [skelyDefendImage, "skely-defend"],
-        [lumaImage, "luma"], [lumaAttackImage, "luma-attack"], [lumaDefendImage, "luma-defend"], [lumaItemImage, "luma-item"],
+        [electroImage, "electro"], [electroAttackImage, "electro-attack"], [electroDefendImage, "electro-defend"], [electroItemImage, "electro-item"],
         [pompaiImages.attack, "pompai-attack"], [pompaiImages.defend, "pompai-defend"], [pompaiImages.item, "pompai-item"]
       ].map(([image, name]) => [image, loadImage(`${name}-dark.png`)]));
       // Skely's aura comes from copies without the ring, so the ring itself does not glow.
@@ -2311,7 +2384,7 @@
           "...PP...PP....",
           "..kkk...kkk..."
         ],
-        luma: [
+        electro: [
           ".....ccccc.....",
           "....ccccccc....",
           "...ccccccccc...",
@@ -2461,6 +2534,22 @@
         portrait.src = "mitch-talk.png";
         portrait.hidden = false;
       }
+      // Chapter 6: Twisty comments the first time the bag opens and the first time a super move is used.
+      let twistyBagSpoken = false;
+      let twistySuperSpoken = false;
+      const twistyLines = {
+        en: { bag: "Got some stuff, fella? I got plenty of things too, take some mate!", super: "Super move, huh? I'll just use a strong spell instead, because I don't know what that is!" },
+        nl: { bag: "Heb je wat spullen, gozer? Ik heb ook genoeg dingen, pak maar wat, maat!", super: "Supermove, hè? Ik gebruik gewoon een sterke spreuk, want ik weet niet wat dat is!" },
+        ar: { bag: "معك أغراض يا صاحبي؟ أنا عندي الكثير أيضاً، خذ بعضها يا رفيق!", super: "حركة خارقة، هاه؟ سأستخدم تعويذة قوية بدلاً منها، لأنني لا أعرف ما هي!" }
+      };
+      function twistySays(text) {
+        const slot = party.findIndex(member => member.id === "twisty");
+        if (slot < 0 || skipCutscene) return;
+        openPopup(party[slot].name, text, introTalk[language].next);
+        const portrait = document.getElementById("tutorial-portrait");
+        portrait.src = "twisty-talk.png";
+        portrait.hidden = false;
+      }
       const actorsActed = new Set();
       const actionHistory = [];
       const pendingAttacks = [];
@@ -2496,17 +2585,20 @@
         return true;
       }
 
-      // Mitch's super move in chapter 4: while it lasts, the team gains 1.5 times as much MS.
+      // Mitch's super move: the soul shrinks (and so does its hitbox) and gets a pink shield, for the round it is used in and 2 more.
       let msBuffRounds = 0;
       let mitchHasSpoken = false;
       const mitchSuperTexts = {
-        en: { first: "Super, ay? I don't know that recipe, but I'll try and cook up somethin' good!", done: "{name} boosts the team's MS gain by 1.5!", tag: "MS GAIN x1.5" },
-        nl: { first: "Super, hè? Dat recept ken ik niet, maar ik probeer iets lekkers te bekokstoven!", done: "{name} geeft het team 1,5 keer zoveel MS!", tag: "MS-WINST x1,5" },
-        ar: { first: "خارقة، هاه؟ لا أعرف هذه الوصفة، لكن سأحاول أن أطبخ شيئاً طيباً!", done: "{name} تزيد كسب MS للفريق مرة ونصف!", tag: "كسب MS x1.5" }
+        en: { first: "Super, ay? I don't know that recipe, but I'll try and cook up somethin' good!", done: "{name} makes the soul smaller and gives it a pink shield!", tag: "SMALL SOUL" },
+        nl: { first: "Super, hè? Dat recept ken ik niet, maar ik probeer iets lekkers te bekokstoven!", done: "{name} maakt de ziel kleiner en geeft hem een roze schild!", tag: "KLEINE ZIEL" },
+        ar: { first: "خارقة، هاه؟ لا أعرف هذه الوصفة، لكن سأحاول أن أطبخ شيئاً طيباً!", done: "{name} تصغّر الروح وتمنحها درعاً وردياً!", tag: "روح صغيرة" }
       };
 
-      function gainMs(amount, boosted = amount * 1.5) {
-        tp = Math.min(superCost, tp + (msBuffRounds > 0 ? boosted : amount));
+      // Mitch's super shrinks the soul to 60%, and its hitbox with it.
+      const soulScale = () => msBuffRounds > 0 ? .6 : 1;
+
+      function gainMs(amount) {
+        tp = Math.min(superCost, tp + amount);
       }
 
       // What one hit does to this friend.
@@ -2692,7 +2784,7 @@
           return false;
         }
         const touching = blueBlocks(bullet).some(([left, top, w, h]) =>
-          heart.x + 8 > left && heart.x - 8 < left + w && heart.y + 9 > top && heart.y - 9 < top + h);
+          heart.x + 8 * soulScale() > left && heart.x - 8 * soulScale() < left + w && heart.y + 9 * soulScale() > top && heart.y - 9 * soulScale() < top + h);
         const living = party.filter(member => member.hp > 0);
         if (!touching || heart.invulnerable > 0 || !living.length || shieldTakesHit()) return false;
         const target = living[nextIncomingTarget % living.length];
@@ -3492,8 +3584,9 @@
 
       // Pompai (the first friend) casts a spell, Wolly claws, Mitch punches and the others slash.
       function playAttackSound(actor) {
-        playEffect(actor === 0 ? spellSound : wollyInTeam() && !testMatch && actor === 1 ? clawSound :
-          chapter === 4 && actor === 2 ? punchSound : slashSound, volumes.sound);
+        const id = party[actor]?.id;
+        playEffect(id === "pompai" ? spellSound : id === "wolly" && !testMatch ? clawSound :
+          id === "mitch" ? punchSound : slashSound, volumes.sound);
       }
 
       function previewSound(id) {
@@ -4297,19 +4390,26 @@
         language = selectedLanguage;
         const translation = translations[language];
         if (chapter === 3) resetCages();
-        if (wollyInTeam()) {
+        // Every friend gets an id, so the debug menu's team builder knows who is who.
+        teamIds = null;
+        twistyBagSpoken = false;
+        twistySuperSpoken = false;
+        helperIds = [];
+        party.forEach((member, index) => { member.id = defaultTeams[chapterNumber()][index]; });
+        if (!teamIds && wollyInTeam()) {
           Object.assign(party[1], { color: "#ffa3b1", hpColor: "#ff7fa8", hp: 330, max: 330, damage: { red: 45, yellow: 55, green: 65 } });
         }
         // Twisty hits 5 less than Skely in every colour.
-        if (testMatch) Object.assign(party[1], { color: "#ecd9a0", hpColor: "#c9a447", hp: 345, max: 345, damage: { red: 40, yellow: 50, green: 65 } });
+        if (!teamIds && testMatch) Object.assign(party[1], { color: "#ecd9a0", hpColor: "#c9a447", hp: 345, max: 345, damage: { red: 40, yellow: 50, green: 65 } });
         if (chapter === 4) foe.max = foe.hp = 4500;
         // 18 Light Strikes: 6 in each of the three dark phases.
         if (chapter === 5) foe.max = foe.hp = 17982;
-        if (chapter === 4) Object.assign(party[2], { color: "#eacbe8", hpColor: "#bc5ab5", hp: 340, max: 340, damage: { red: 45, yellow: 60, green: 75 } });
+        if (!teamIds && chapter === 4) Object.assign(party[2], { color: "#eacbe8", hpColor: "#bc5ab5", hp: 340, max: 340, damage: { red: 45, yellow: 60, green: 75 } });
         if (chapter === 2) {
-          party.splice(2);
+          if (!teamIds) party.splice(2);
           // Pompai starts a little hurt in chapters 2 and 6.
-          party[0].hp = 270;
+          const pompai = party.find(member => member.id === "pompai");
+          if (pompai) pompai.hp = 270;
           foe.max = foe.hp = testMatch ? 1900 : 2400;
         } else if (chapter === 3) {
           // Taxar has more HP than the other bosses.
@@ -4405,6 +4505,7 @@
 
       function openDebugMenu() {
         cancelCharge();
+        debugView = "main";
         debugOpen = true;
         debugPreviousFocus = document.activeElement;
         Array.from(game.children).forEach(element => {
@@ -4446,6 +4547,19 @@
           debugFields.appendChild(label);
           return input;
         });
+        // The team builder button opens a second page of this menu. It has no number, so apply ignores it.
+        const teamButton = document.createElement("button");
+        teamButton.type = "button";
+        teamButton.className = "debug-toggle";
+        teamButton.min = 0;
+        teamButton.max = 0;
+        teamButton.value = "0";
+        teamButton.dataset.team = "1";
+        teamButton.textContent = shopSections[language].team[0];
+        teamButton.addEventListener("click", showDebugTeam);
+        teamButton.addEventListener("focus", () => { debugInputIndex = debugInputs.indexOf(teamButton); });
+        debugFields.appendChild(teamButton);
+        debugInputs.push(teamButton);
         debugInputIndex = 0;
         debugInputs[0].focus();
       }
@@ -4474,8 +4588,96 @@
         button.setAttribute("aria-pressed", String(on));
       }
 
+      // Which page of the debug menu is showing: the numbers ("main") or the team builder ("team").
+      let debugView = "main";
+      const helperTag = { en: "helper", nl: "helper", ar: "مساعد" };
+      const debugTeamHelp = {
+        en: "Pick 1 to 3 friends. Lite, Timan and Saiyan are helpers: no HP, no turns, they hit the boss after every turn. Apply starts this round again.",
+        nl: "Kies 1 tot 3 vrienden. Lite, Timan en Saiyan zijn helpers: geen HP, geen beurten, ze raken de baas na elke beurt. Toepassen begint deze ronde opnieuw.",
+        ar: "اختر من 1 إلى 3 أصدقاء. لايت وتيمان وسايان مساعدون: بلا صحة وبلا أدوار، يضربون الزعيم بعد كل دور. التطبيق يبدأ هذه الجولة من جديد."
+      };
+
+      // The team builder: any friend can join, whichever chapter it is.
+      function showDebugTeam() {
+        debugView = "team";
+        const sections = shopSections[language];
+        document.getElementById("debug-title").textContent = sections.team[0];
+        document.getElementById("debug-help").textContent = debugTeamHelp[language];
+        debugError.hidden = true;
+        debugFields.replaceChildren();
+        const helpers = ["lite", "timan", "saiyan"];
+        debugInputs = [...roster.map(friend => friend.id), ...helpers].map(id => {
+          const button = createDebugToggle({
+            label: helpers.includes(id) ? `${allyNames[language][id]} (${helperTag[language]})` : friendTexts(id, language).name,
+            value: (helpers.includes(id) ? helperIds.includes(id) : party.some(member => member.id === id)) ? 1 : 0,
+            min: 0,
+            max: 1
+          });
+          debugFields.appendChild(button);
+          return button;
+        });
+        debugInputIndex = 0;
+        debugInputs[0].focus();
+      }
+
+      // Back goes from the team builder to the numbers, and from the numbers out of the menu.
+      function cancelDebug() {
+        if (debugView === "team") openDebugMenu();
+        else closeDebugMenu();
+      }
+
+      function applyDebugTeam() {
+        const sections = shopSections[language];
+        const ids = roster.filter((friend, index) => debugInputs[index].value === "1").map(friend => friend.id);
+        const helpers = ["lite", "timan", "saiyan"].filter((id, index) => debugInputs[roster.length + index].value === "1");
+        if (ids.length < 1 || ids.length > 3) {
+          debugError.textContent = ids.length < 1 ? sections.teamMin : sections.teamMax;
+          debugError.hidden = false;
+          return;
+        }
+        teamIds = ids;
+        helperIds = helpers;
+        buildTeam(ids);
+        party.forEach(member => {
+          const texts = friendTexts(member.id, language);
+          member.name = texts.name;
+          member.attack = texts.weapon;
+        });
+        packTeamBag();
+        startingItems = Object.fromEntries(Object.entries(inventory).map(([id, item]) => [id, item.quantity]));
+        // The round starts again with the new team.
+        bullets.length = 0;
+        playerShots.length = 0;
+        shootTouch.hidden = true;
+        cancelCharge();
+        menuLockRemaining = 0;
+        actorsActed.clear();
+        actionHistory.length = 0;
+        pendingAttacks.length = 0;
+        attackBuffRounds = 0;
+        defenseBuffRounds = 0;
+        msBuffRounds = 0;
+        hitShield = false;
+        superPoseTimers.fill(0);
+        impact = null;
+        superBars = [];
+        superNumbers.length = 0;
+        startRoundTurns();
+        attackPoseIndex = -1;
+        attackPoseTimer = 0;
+        itemPoseIndex = -1;
+        itemPoseTimer = 0;
+        ending = "";
+        phase = "menu";
+        closeDebugMenu();
+        setMainMenu();
+        say(t("turn", { name: party[actorIndex].name }), t("chooseAction"));
+        status.textContent = t("roundTurn", { round, name: party[actorIndex].name });
+      }
+
       function closeDebugMenu() {
         debugOpen = false;
+        debugView = "main";
         debugOverlay.hidden = true;
         Array.from(game.children).forEach(element => { element.inert = false; });
         keys.clear();
@@ -4483,6 +4685,10 @@
       }
 
       function applyDebugMenu() {
+        if (debugView === "team") {
+          applyDebugTeam();
+          return;
+        }
         const values = debugInputs.map(input => Number(input.value));
         if (debugInputs.some((input, index) => input.value === "" || !Number.isInteger(values[index]) ||
             values[index] < Number(input.min) || values[index] > Number(input.max)) ||
@@ -5138,10 +5344,66 @@
         ctx.restore();
       }
 
+      // A chosen team from the team builder: every friend is drawn with their own pictures, wherever they stand.
+      function drawTeam(time) {
+        party.forEach((member, slot) => {
+          const cx = 160 + friendPlace(slot) * 320;
+          const itemPose = itemPoseIndex === slot && itemPoseTimer > 0;
+          const striking = (phase === "timing" && actorIndex === slot) || (attackPoseIndex === slot && attackPoseTimer > 0);
+          const superPose = superPoseTimers[slot] > 0;
+          const defending = member.defending;
+          const ready = image => image.complete && image.naturalWidth;
+          ctx.imageSmoothingEnabled = false;
+          if (member.id === "pompai") {
+            drawWithGlow(slot, time, () => {
+              if (superPose || (!defending && !itemPose && striking)) drawPompaiAttack(cx, 270, 8, time);
+              else if (defending) drawPompaiDefend(cx, 270, 8, time);
+              else if (itemPose) drawPompaiItem(cx, 270, 8, time);
+              else drawPompaiPose("idle", cx, 270, 8);
+            });
+          } else if (member.id === "electro") {
+            const image = superPose ? electroAttackImage : defending ? electroDefendImage : itemPose ? electroItemImage : striking ? electroAttackImage : electroImage;
+            if (ready(image)) drawWithGlow(slot, time, () => ctx.drawImage(shownImage(image), cx - 80, 270, 160, 160));
+          } else if (member.id === "skely") {
+            const idle = Math.floor(time / 1000) % 2 === 0 ? skelyImage : skelyAlternateImage;
+            const image = superPose || defending ? skelyDefendImage : itemPose ? skelyItemImage : striking ? skelyAttackImage : idle;
+            const drawSkely = picture => ctx.drawImage(picture, cx - 80, 270, 160, 160);
+            if (ready(image)) drawWithGlow(slot, time, () => drawSkely(shownImage(image)), () => drawSkely(skelyBodyImages.get(image) || image));
+          } else if (member.id === "wolly") {
+            const image = superPose ? wollyAttackImage : defending ? wollyDefendImage : itemPose ? wollyItemImage : striking ? wollyAttackImage : wollyImage;
+            if (ready(image)) {
+              const width = image.naturalWidth * 8;
+              drawWithGlow(slot, time, () => ctx.drawImage(image, Math.round(cx - width / 2), 270, width, 160));
+            }
+          } else if (member.id === "mitch") {
+            const image = superPose ? mitchAttackImage : defending ? mitchDefendImage : itemPose ? mitchItemImage : striking ? mitchAttackImage : mitchImage;
+            if (ready(image)) {
+              const width = image.naturalWidth * 5;
+              drawWithGlow(slot, time, () => ctx.drawImage(image, Math.round(cx - width / 2), 430 - 155, width, 155));
+            }
+          } else if (member.id === "twisty") {
+            // Twisty's super move is a shield, so it uses the defend picture.
+            const shielding = superPose || defending;
+            const attacking = !shielding && !itemPose && striking;
+            const image = attacking ? twistyAttackImage : shielding ? twistyDefendImage : itemPose ? twistyItemImage : twistyImages[Math.floor(time / 1000) % 2];
+            if (ready(image)) {
+              const scale = 152 / 24;
+              const height = Math.round(image.naturalHeight * scale);
+              const width = Math.round(image.naturalWidth * scale);
+              drawWithGlow(slot, time, () => ctx.drawImage(image, Math.round(cx - width / 2), 430 - height, width, height));
+            }
+          }
+        });
+      }
+
       function drawParty(time) {
         drawRescuedFriends(time);
         // Chapter 3: when the allies arrive, the heroes slide apart to make room for them.
         if (chapter === 3) allyArrival = freedFriends.length ? Math.min(1, allyArrival + .03) : 0;
+        if (teamIds) {
+          drawTeam(time);
+          return;
+        }
         const spread = (normal, spreadOut) => normal + (spreadOut - normal) * allyArrival;
         const pompaiX = chapter === 3 ? spread(160, 100) : 160 + friendPlace(0) * 320;
         drawWithGlow(0, time, () => {
@@ -5176,7 +5438,7 @@
           }
           return;
         }
-        if (wollyInTeam()) {
+        if (!teamIds && wollyInTeam()) {
           const wollyX = chapter === 4 ? 400 : 560;
           const wollyAttacking = superPoseTimers[1] > 0 || (phase === "timing" && actorIndex === 1) ||
             (attackPoseIndex === 1 && attackPoseTimer > 0);
@@ -5189,14 +5451,14 @@
           if (chapter === 4) drawWithGlow(2, time, drawMitch);
           return;
         }
-        const lumaAttacking = (phase === "timing" && actorIndex === 1) ||
+        const electroAttacking = (phase === "timing" && actorIndex === 1) ||
           (attackPoseIndex === 1 && attackPoseTimer > 0);
-        const lumaUsingItem = itemPoseIndex === 1 && itemPoseTimer > 0;
-        const currentLumaImage = superPoseTimers[1] > 0 ? lumaAttackImage : party[1].defending ? lumaDefendImage :
-          lumaUsingItem ? lumaItemImage : lumaAttacking ? lumaAttackImage : lumaImage;
-        if (currentLumaImage.complete && currentLumaImage.naturalWidth) {
+        const electroUsingItem = itemPoseIndex === 1 && itemPoseTimer > 0;
+        const currentElectroImage = superPoseTimers[1] > 0 ? electroAttackImage : party[1].defending ? electroDefendImage :
+          electroUsingItem ? electroItemImage : electroAttacking ? electroAttackImage : electroImage;
+        if (currentElectroImage.complete && currentElectroImage.naturalWidth) {
           ctx.imageSmoothingEnabled = false;
-          drawWithGlow(1, time, () => ctx.drawImage(shownImage(currentLumaImage), chapter === 3 ? spread(400, 340) : 400, 270, 160, 160));
+          drawWithGlow(1, time, () => ctx.drawImage(shownImage(currentElectroImage), chapter === 3 ? spread(400, 340) : 400, 270, 160, 160));
         }
         const skelyAttacking = (phase === "timing" && actorIndex === 2) ||
           (attackPoseIndex === 2 && attackPoseTimer > 0);
@@ -5233,6 +5495,12 @@
         // Spinning after a dash, turning the way the dash goes.
         const spun = (elapsed - spinStart) / spinTime;
         ctx.save();
+        // Mitch's super: the whole soul is drawn smaller, around its middle.
+        if (soulScale() !== 1) {
+          ctx.translate(x, y);
+          ctx.scale(soulScale(), soulScale());
+          ctx.translate(-x, -y);
+        }
         if (blueSoulActive() && spun >= 0 && spun < 1) {
           ctx.translate(x, y);
           ctx.rotate(dashDirection * spun * Math.PI * 2);
@@ -5240,8 +5508,8 @@
         }
         // The heart's blocks: [left, top, width, height] from its middle.
         const blocks = [[-8, -10, 7, 7], [1, -10, 7, 7], [-11, -6, 22, 8], [-8, 2, 16, 5], [-4, 7, 8, 4]];
-        // While Twisty's shield is up, a sand coloured outline: the same blocks, 3 bigger on every side, underneath.
-        if (hitShield) blocks.forEach(([left, top, w, h]) => rect(x + left - 3, y + top - 3, w + 6, h + 6, "#d9b46a"));
+        // While a shield is up (sand coloured for Twisty, pink for Mitch), an outline: the same blocks, 3 bigger on every side, underneath.
+        if (hitShield) blocks.forEach(([left, top, w, h]) => rect(x + left - 3, y + top - 3, w + 6, h + 6, msBuffRounds > 0 ? "#ff9ade" : "#d9b46a"));
         blocks.forEach(([left, top, w, h]) => rect(x + left, y + top, w, h, color));
         rect(x - 1, y - 7, 3, 3, chargeFlash ? "#ffffff" : "#ffdce3");
         ctx.restore();
@@ -5693,7 +5961,7 @@
           showStoryLine(speakerIndex, text);
           return;
         }
-        openPopup(party[speakerIndex].name, text, introTalk[language].next);
+        openPopup(translations[language].names[speakerIndex], text, introTalk[language].next);
         // Talking portraits by party index: POMPAI, C.ELECTRO and SKELY.
         const portrait = document.getElementById("tutorial-portrait");
         portrait.src = ["pompai-talk.png", "electro-talk.png", "skely-talk.png"][speakerIndex];
@@ -5814,7 +6082,8 @@
         Object.entries(startingItems).forEach(([id, quantity]) => { inventory[id].quantity = quantity; });
         refillBattle();
         // In chapters 2 and 6 Pompai starts a little hurt.
-        if (chapter === 2) party[0].hp = 270;
+        // In chapters 2 and 6 Pompai starts a little hurt, if Pompai is in the team.
+        if (chapter === 2) { const pompai = party.find(member => member.id === "pompai"); if (pompai) pompai.hp = 270; }
         party.forEach(member => { member.defending = false; });
         startRoundTurns();
         phase = "menu";
@@ -5971,25 +6240,15 @@
         ctx.restore();
       }
 
-      // The logo for Mitch's "1.5 times MS gain" buff: a bubbling cooking pot with x1.5.
+      // The logo for Mitch's super: a small soul inside a pink shield.
       function drawMsBadge(x, centerY) {
         ctx.save();
         rect(x, centerY - 12, 44, 23, "#ff7fbf");
         rect(x + 2, centerY - 10, 40, 19, "#3a1230");
-        // Bubbles, then the pot's rim, body and handles
-        rect(x + 7, centerY - 8, 3, 3, "#fff7bd");
-        rect(x + 12, centerY - 6, 2, 2, "#ff9ade");
-        rect(x + 4, centerY - 3, 14, 2, "#fff7bd");
-        rect(x + 5, centerY - 1, 12, 8, "#ffe45c");
-        rect(x + 3, centerY + 1, 2, 3, "#ffe45c");
-        rect(x + 17, centerY + 1, 2, 3, "#ffe45c");
-        rect(x + 7, centerY + 1, 2, 4, "#fff7bd");
-        ctx.direction = "ltr";
-        ctx.textAlign = "left";
-        ctx.textBaseline = "middle";
-        ctx.font = "bold 11px 'Trebuchet MS', sans-serif";
-        ctx.fillStyle = "#fffaf0";
-        ctx.fillText("x1.5", x + 21, centerY, 21);
+        // The pink shield outline, then the small red soul inside it.
+        const blocks = [[-4, -5, 4, 4], [1, -5, 4, 4], [-6, -3, 12, 5], [-4, 1, 8, 3], [-2, 4, 4, 2]];
+        blocks.forEach(([left, top, w, h]) => rect(x + 22 + left - 2, centerY + top - 2, w + 4, h + 4, "#ff9ade"));
+        blocks.forEach(([left, top, w, h]) => rect(x + 22 + left, centerY + top, w, h, "#f04462"));
         ctx.restore();
       }
 
@@ -6044,10 +6303,9 @@
           ctx.fillStyle = "#ff5a5a";
           ctx.fillText(shopTexts[language].hitlessTag, 857, 533, 100);
         }
-        if (playaroundOn()) {
-          ctx.fillStyle = "#ffb347";
-          ctx.fillText(shopSections[language].rhpTag, 857, 546, 100);
-        }
+        // Tags for the playarounds, left of the mode tags at the bottom of the screen.
+        ctx.fillStyle = "#ffb347";
+        if (playaroundOn()) ctx.fillText(shopSections[language].rhpTag, 790, 533, 60);
         if (soloMode()) {
           ctx.fillStyle = "#ff5a5a";
           ctx.fillText(shopTexts[language].modes.solo[0], 857, 533, 100);
@@ -6375,32 +6633,38 @@
           say(t("turn", { name }), t("superHeal", { name }));
           return;
         }
-        if (actorIndex === 0) {
+        // Each friend has their own super move, wherever they stand.
+        const superKind = roster.find(friend => friend.id === party[actorIndex].id)?.super;
+        if (superKind === "heal") {
           party.forEach(member => { member.hp = member.max; });
           consumeActorTurn(t("superHeal", { name }));
-        } else if (testMatch && actorIndex === 1) {
+        } else if (superKind === "shield") {
           hitShield = true;
           consumeActorTurn(twistySuperTexts[language].done.replace("{name}", name));
-        } else if (wollyInTeam() && actorIndex === 1) {
-          // The round it is used in, then 2 more rounds.
-          defenseBuffRounds = 3;
+          // The first time, Twisty has something to say. The game waits while he talks.
+          if (!twistySuperSpoken) twistySays(twistyLines[language].super);
+          twistySuperSpoken = true;
+        } else if (superKind === "defense") {
+          // The round it is used in, then 5 more rounds.
+          defenseBuffRounds = 6;
           consumeActorTurn(wollySuperTexts[language].done.replace("{name}", name));
           // The first time, in chapter 2 only, Wolly wonders what a super move is. The game waits while she talks.
-          if (chapter === 2 && !testMatch && !wollyHasSpoken && !skipCutscene) wollySays(wollySuperTexts[language].first);
+          if (chapter === 2 && !testMatch && !teamIds && !wollyHasSpoken && !skipCutscene) wollySays(wollySuperTexts[language].first);
           wollyHasSpoken = true;
-        } else if (chapter === 4 && actorIndex === 2) {
-          // The round it is used in, then 1 more round.
-          msBuffRounds = 2;
+        } else if (superKind === "ms") {
+          // The round it is used in, then 2 more rounds.
+          msBuffRounds = 3;
+          hitShield = true;
           consumeActorTurn(mitchSuperTexts[language].done.replace("{name}", name));
           // The first time, Mitch has something to say. The game waits while she talks.
-          if (!mitchHasSpoken && !skipCutscene) mitchSays(mitchSuperTexts[language].first);
+          if (!teamIds && !mitchHasSpoken && !skipCutscene) mitchSays(mitchSuperTexts[language].first);
           mitchHasSpoken = true;
-        } else if (actorIndex === 1) {
+        } else if (superKind === "multi") {
           pendingAttacks.push({ actor: actorIndex, hit: superHits });
           consumeActorTurn(t("superQueued", { name }));
         } else {
-          // The round it is used in, then 2 more rounds.
-          attackBuffRounds = 3;
+          // The round it is used in, then 5 more rounds.
+          attackBuffRounds = 6;
           consumeActorTurn(t("superBuff", { name }));
         }
       }
@@ -6422,8 +6686,12 @@
         say(t("items"), availableItems.length ? t("browse") : t("emptyBag"));
         status.textContent = availableItems.length ? t("itemDescription") : "";
         if (!availableItems.length) showNotice(t("noItems"));
-        else if (chapter === 2 && !testMatch && opening && party[1].hp > 0 && !skipCutscene) wollySays(chapterTwoItemTexts[language].share);
-        else if (chapter === 4 && opening && party[2].hp > 0 && !skipCutscene) mitchSays(chapterFourItemTexts[language].share);
+        else if (chapter === 2 && !testMatch && !teamIds && opening && party[1].hp > 0 && !skipCutscene) wollySays(chapterTwoItemTexts[language].share);
+        else if (chapter === 4 && !teamIds && opening && party[2].hp > 0 && !skipCutscene) mitchSays(chapterFourItemTexts[language].share);
+        else if (opening && !twistyBagSpoken && party.some(member => member.id === "twisty" && member.hp > 0)) {
+          twistyBagSpoken = true;
+          twistySays(twistyLines[language].bag);
+        }
       }
 
       // Friends who join later are not in the snack lists, so they get an even heal.
@@ -6451,9 +6719,9 @@
 
       // Once the three friends are free, they hit the boss after every turn: Saiyan 100, Lite 75 and Timan 80.
       const allyHits = [
-        { damage: 100, dx: -135, dy: 85 },
-        { damage: 75, dx: 125, dy: 120 },
-        { damage: 80, dx: 130, dy: 55 }
+        { id: "saiyan", damage: 100, dx: -135, dy: 85 },
+        { id: "lite", damage: 75, dx: 125, dy: 120 },
+        { id: "timan", damage: 80, dx: 130, dy: 55 }
       ];
       const allyNumberTime = 1000;
       // The game waits this long after the friends strike, and the battle box stays hidden, so their numbers can be read.
@@ -6462,9 +6730,12 @@
       const allyNumbers = [];
 
       function allyStrike() {
-        if (chapter !== 3 || training || foe.hp <= 0 || freedFriends.length < 3) return;
-        const total = allyHits.reduce((sum, hit) => sum + hit.damage, 0);
-        allyHits.forEach((hit, index) => allyNumbers.push({ ...hit, age: -index * 60 }));
+        // Chapter 3: all three freed friends. A custom team: whichever helpers were picked.
+        const helping = teamIds ? helperIds : chapter === 3 && freedFriends.length >= 3 ? allyHits.map(hit => hit.id) : [];
+        if (!helping.length || training || foe.hp <= 0) return;
+        const hits = allyHits.filter(hit => helping.includes(hit.id));
+        const total = hits.reduce((sum, hit) => sum + hit.damage, 0);
+        hits.forEach((hit, index) => allyNumbers.push({ ...hit, age: -index * 60 }));
         foe.hp = Math.max(0, foe.hp - total);
         allyPause = allyPauseTime;
         updateEnemyHealth();
@@ -6614,6 +6885,8 @@
         defenseBuffRounds = Math.max(0, defenseBuffRounds - 1);
         hitShield = false;
         msBuffRounds = Math.max(0, msBuffRounds - 1);
+        // Mitch's pink shield comes back every round while it lasts.
+        if (msBuffRounds > 0) hitShield = true;
         bullets.length = 0;
         playerShots.length = 0;
         shootTouch.hidden = true;
@@ -7023,7 +7296,7 @@
         const actor = party[actorIndex];
         actor.defending = true;
         // Defending gives a round 25 with Mitch's buff.
-        gainMs(15, 25);
+        gainMs(15);
         consumeActorTurn(t("braces", { name: actor.name }));
       }
 
@@ -7886,8 +8159,8 @@
             if (input.dataset.label) showDebugToggle(input, input.dataset.label);
             input.focus();
           }
-          if (newlyPressed("confirm")) applyDebugMenu();
-          else if (newlyPressed("back")) closeDebugMenu();
+          if (newlyPressed("confirm")) { if (input.dataset.team) showDebugTeam(); else applyDebugMenu(); }
+          else if (newlyPressed("back")) cancelDebug();
           gamepadInputs = inputs;
           return;
         }
@@ -8214,8 +8487,8 @@
             continue;
           }
           const touching = bullet.pink
-            ? Math.abs(heart.x - bullet.x) < bullet.w / 2 + 8 && Math.abs(heart.y - bullet.y) < bullet.h / 2 + 8
-            : Math.hypot(heart.x - bullet.x, heart.y - bullet.y) < 14;
+            ? Math.abs(heart.x - bullet.x) < bullet.w / 2 + 8 * soulScale() && Math.abs(heart.y - bullet.y) < bullet.h / 2 + 8 * soulScale()
+            : Math.hypot(heart.x - bullet.x, heart.y - bullet.y) < 14 * soulScale();
           if (heart.invulnerable <= 0 && touching) {
             const living = party.filter(member => member.hp > 0);
             if (living.length) {
@@ -8646,7 +8919,7 @@
         if (debugOpen) {
           if (key === "escape") {
             event.preventDefault();
-            closeDebugMenu();
+            cancelDebug();
           }
           return;
         }
@@ -8746,7 +9019,7 @@
         event.preventDefault();
         applyDebugMenu();
       });
-      document.getElementById("debug-cancel").addEventListener("click", closeDebugMenu);
+      document.getElementById("debug-cancel").addEventListener("click", cancelDebug);
       controllerToggle.addEventListener("click", () => {
         controllerEnabled = !controllerEnabled;
         controllerToggle.textContent = t(controllerEnabled ? "controllerOn" : "controllerOff");
