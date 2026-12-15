@@ -110,6 +110,13 @@
     #settings.over-game { position: fixed; inset: 0; z-index: 60; }
     #pause-list { display: grid; gap: 8px; }
     #pause-list button { width: 100%; padding: 10px; }
+    #pause-list[hidden], #pause-list button[hidden] { display: none; }
+    #skip-warning { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; background: #000000aa; padding: 16px; }
+    #skip-warning[hidden] { display: none; }
+    #skip-warning-box { width: min(420px, 100%); box-sizing: border-box; padding: 22px; background: #14111f; border: 3px solid #f4da78; border-radius: 8px; box-shadow: 0 8px 40px #000; text-align: center; }
+    #skip-warning-text { margin: 0 0 18px; line-height: 1.45; color: #fff8de; font-size: 1.05rem; }
+    #skip-warning-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    #skip-warning-buttons button { padding: 10px; }
     .binding-row { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 6px; margin-bottom: 6px; font-size: .85rem; }
     .binding-row button.waiting { border-color: #ffe66d; background: #4a3b00; color: #ffe66d; }
     .volume-row { display: grid; grid-template-columns: minmax(0, 1fr) 44px 60px 44px; align-items: center; gap: 6px; margin-bottom: 6px; font-size: .85rem; }
@@ -340,7 +347,7 @@
   </div>
   <div class="notice" id="notice" role="alert" hidden></div>
   <main class="title-screen" id="title-screen">
-    <p class="version" lang="en" dir="ltr">VERSION <span id="version-number">42</span></p>
+    <p class="version" lang="en" dir="ltr">VERSION <span id="version-number">43</span></p>
     <img id="title-friends" src="friends.png" alt="">
     <div class="title-card">
       <p class="soul-counter">&#9829; <span id="soul-label">DARK SOULS</span>: <strong id="soul-count">0</strong></p>
@@ -393,10 +400,20 @@
       <div id="pause-list">
         <button type="button" id="pause-resume">RESUME</button>
         <button type="button" id="pause-settings">SETTINGS</button>
+        <button type="button" id="pause-skip">SKIP CHAPTER</button>
         <button type="button" id="pause-quit">QUIT</button>
       </div>
     </div>
   </main>
+  <div id="skip-warning" role="alertdialog" aria-modal="true" aria-labelledby="skip-warning-text" hidden>
+    <div id="skip-warning-box">
+      <p id="skip-warning-text"></p>
+      <div id="skip-warning-buttons">
+        <button type="button" id="skip-continue">CONTINUE</button>
+        <button type="button" id="skip-cancel">CANCEL</button>
+      </div>
+    </div>
+  </div>
   <main class="title-screen" id="settings" aria-labelledby="settings-title" hidden>
     <div class="title-card shop-card">
       <h1 id="settings-title">SETTINGS/MUSIC</h1>
@@ -1522,7 +1539,7 @@
       }
 
       function openChapters() {
-        if (!darkSouls()) {
+        if (!darkSouls() && !chapterSkipped(1)) {
           chaptersButton.classList.remove("denied");
           void chaptersButton.offsetWidth;
           chaptersButton.classList.add("denied");
@@ -1560,6 +1577,18 @@
       }
 
       // Counts from 0. Saved under its own name so counts from older versions are ignored.
+      // A skipped chapter opens the next one without giving its soul.
+      function chapterSkipped(number) {
+        return !!(shopData.skipped && shopData.skipped[number]);
+      }
+
+      function skipChapter(number) {
+        shopData.skipped = { ...shopData.skipped, [number]: true };
+        shopData.language = language;
+        saveShop();
+        leaveBattle();
+      }
+
       function darkSouls() {
         return Number.isInteger(shopData.darkSouls) && shopData.darkSouls >= 0 ? shopData.darkSouls : 0;
       }
@@ -1644,7 +1673,7 @@
       function showChapterThree() {
         const button = document.getElementById("chapter-three");
         const text = menuTexts[language];
-        const open = graveSouls() > 0;
+        const open = graveSouls() > 0 || chapterSkipped(2);
         button.classList.toggle("locked", !open);
         if (open) button.removeAttribute("aria-disabled");
         else button.setAttribute("aria-disabled", "true");
@@ -1653,7 +1682,7 @@
 
       function showChapterFour() {
         const button = document.getElementById("chapter-four");
-        const open = bankSouls() > 0;
+        const open = bankSouls() > 0 || chapterSkipped(3);
         button.classList.toggle("locked", !open);
         if (open) button.removeAttribute("aria-disabled");
         else button.setAttribute("aria-disabled", "true");
@@ -1662,7 +1691,7 @@
 
       function pressChapterFour() {
         const button = document.getElementById("chapter-four");
-        if (bankSouls() > 0) {
+        if (bankSouls() > 0 || chapterSkipped(3)) {
           openChapter(4);
           return;
         }
@@ -1674,7 +1703,7 @@
 
       function showChapterFive() {
         const button = document.getElementById("chapter-five");
-        const open = pastrySouls() > 0;
+        const open = pastrySouls() > 0 || chapterSkipped(4);
         button.classList.toggle("locked", !open);
         if (open) button.removeAttribute("aria-disabled");
         else button.setAttribute("aria-disabled", "true");
@@ -1683,7 +1712,7 @@
 
       function pressChapterFive() {
         const button = document.getElementById("chapter-five");
-        if (pastrySouls() > 0) {
+        if (pastrySouls() > 0 || chapterSkipped(4)) {
           openChapter(5);
           return;
         }
@@ -1695,7 +1724,7 @@
 
       function showChapterSix() {
         const button = document.getElementById("chapter-six");
-        const open = darkerSouls() > 0;
+        const open = darkerSouls() > 0 || chapterSkipped(5);
         button.classList.toggle("locked", !open);
         if (open) button.removeAttribute("aria-disabled");
         else button.setAttribute("aria-disabled", "true");
@@ -1705,7 +1734,7 @@
       // Chapter 6 needs one darker soul, which is chapter 5's reward. Chapter 5 needs a pastry soul.
       function pressChapterSix() {
         const button = document.getElementById("chapter-six");
-        if (darkerSouls() > 0) {
+        if (darkerSouls() > 0 || chapterSkipped(5)) {
           openChapter(6);
           return;
         }
@@ -1717,7 +1746,7 @@
 
       function pressChapterThree() {
         const button = document.getElementById("chapter-three");
-        if (graveSouls() > 0) {
+        if (graveSouls() > 0 || chapterSkipped(2)) {
           openChapter(3);
           return;
         }
@@ -1968,10 +1997,31 @@
       // The pause menu: the Start button (or P) in a fight stops everything until Resume.
       const pauseScreen = document.getElementById("pause");
       const pauseTexts = {
-        en: { button: "PAUSE", title: "PAUSED", resume: "RESUME", settings: "SETTINGS", quit: "QUIT" },
-        nl: { button: "PAUZE", title: "GEPAUZEERD", resume: "HERVATTEN", settings: "INSTELLINGEN", quit: "STOPPEN" },
-        ar: { button: "إيقاف مؤقت", title: "متوقف مؤقتاً", resume: "استئناف", settings: "الإعدادات", quit: "خروج" }
+        en: { button: "PAUSE", title: "PAUSED", resume: "RESUME", settings: "SETTINGS", quit: "QUIT", skip: "SKIP CHAPTER", skipWarning: "Warning: if you skip this chapter you will NOT get its soul, so its extras stay locked. The next chapter opens anyway.", skipContinue: "CONTINUE", skipCancel: "CANCEL" },
+        nl: { button: "PAUZE", title: "GEPAUZEERD", resume: "HERVATTEN", settings: "INSTELLINGEN", quit: "STOPPEN", skip: "HOOFDSTUK OVERSLAAN", skipWarning: "Let op: als je dit hoofdstuk overslaat krijg je de ziel NIET, dus de extra's blijven op slot. Het volgende hoofdstuk gaat wel open.", skipContinue: "DOORGAAN", skipCancel: "ANNULEREN" },
+        ar: { button: "إيقاف مؤقت", title: "متوقف مؤقتاً", resume: "استئناف", settings: "الإعدادات", quit: "خروج", skip: "تخطي الفصل", skipWarning: "تحذير: إذا تخطيت هذا الفصل فلن تحصل على روحه، وستبقى إضافاته مقفلة. سيُفتح الفصل التالي على أي حال.", skipContinue: "متابعة", skipCancel: "إلغاء" }
       };
+
+      // The skip button is hidden in chapter 6, the last one, since there is nothing to skip to.
+      // A pop up in the middle of the screen. Cancel is focused first so a stray press cannot skip.
+      let skipReturnFocus = null;
+      function showSkipWarning(show) {
+        const popup = document.getElementById("skip-warning");
+        if (show) {
+          const text = pauseTexts[language];
+          popup.lang = language;
+          popup.dir = language === "ar" ? "rtl" : "ltr";
+          document.getElementById("skip-warning-text").textContent = text.skipWarning;
+          document.getElementById("skip-continue").textContent = text.skipContinue;
+          document.getElementById("skip-cancel").textContent = text.skipCancel;
+          skipReturnFocus = document.activeElement;
+          popup.hidden = false;
+          document.getElementById("skip-cancel").focus({ preventScroll: true });
+        } else {
+          popup.hidden = true;
+          if (skipReturnFocus instanceof HTMLElement) skipReturnFocus.focus({ preventScroll: true });
+        }
+      }
       // The phase the fight was in, so Resume carries on from there.
       let pausedPhase = null;
 
@@ -2004,6 +2054,9 @@
         document.getElementById("pause-resume").textContent = text.resume;
         document.getElementById("pause-settings").textContent = text.settings;
         document.getElementById("pause-quit").textContent = text.quit;
+        document.getElementById("pause-skip").textContent = text.skip;
+        document.getElementById("pause-skip").hidden = testMatch;
+        document.getElementById("skip-warning").hidden = true;
         pauseScreen.hidden = false;
         pauseScreen.querySelector("button").focus({ preventScroll: true });
         updatePauseHole();
@@ -2028,7 +2081,7 @@
       }
 
       function movePauseFocus(step) {
-        const buttons = Array.from(pauseScreen.querySelectorAll("button"));
+        const buttons = Array.from(pauseScreen.querySelectorAll("button")).filter(button => button.offsetParent);
         const index = buttons.indexOf(document.activeElement);
         buttons[(Math.max(0, index) + step + buttons.length) % buttons.length].focus();
       }
@@ -2680,6 +2733,8 @@
       let nextIncomingTarget = 0;
       let lastTime = 0;
       let ending = "";
+      let lostAt = 0;
+      const gameOverTitles = { en: "GAME OVER", nl: "GAME OVER", ar: "انتهت اللعبة" };
 
       // Chapter 2 has the green soul where chapter 1 has the yellow one.
       // Chapter 4 has the hot pink soul where chapter 1 has the yellow one: hold, then let go for a super jump.
@@ -5515,6 +5570,55 @@
         ctx.restore();
       }
 
+      // The soul on the moment of death: it cracks, then breaks into one piece for every party member.
+      const soulBreakCrack = 1400;
+      const soulBreakFly = 1100;
+      const gameOverDelay = soulBreakCrack + soulBreakFly + 200;
+      let lostSoul = null;
+
+      function drawSoulBreak(now) {
+        if (!lostSoul) return;
+        const t = now - lostAt;
+        if (t >= soulBreakCrack + soulBreakFly) return;
+        const blocks = [[-8, -10, 7, 7], [1, -10, 7, 7], [-11, -6, 22, 8], [-8, 2, 16, 5], [-4, 7, 8, 4]];
+        const count = lostSoul.pieces;
+        const slice = 22 / count;
+        ctx.save();
+        ctx.globalAlpha = 1;
+        for (let piece = 0; piece < count; piece++) {
+          let dx = 0;
+          let dy = 0;
+          let fade = 1;
+          let tilt = 0;
+          let scale = 1;
+          if (t < soulBreakCrack) {
+            // Shaking a little, held together by cracks.
+            dx = Math.sin(t / 30) * (0.5 + 2 * t / soulBreakCrack);
+          } else {
+            const p = (t - soulBreakCrack) / soulBreakFly;
+            const side = piece - (count - 1) / 2;
+            dx = (side || 0.0001) * 70 * p + side * 6;
+            dy = -(count === 3 && piece === 1 ? 70 : 40) * p + 190 * p * p;
+            tilt = side * p * 2;
+            fade = 1 - Math.max(0, (p - 0.6) / 0.4);
+            scale = 1.4;
+          }
+          ctx.save();
+          ctx.globalAlpha = fade;
+          ctx.translate(lostSoul.x + dx, lostSoul.y + dy);
+          ctx.rotate(tilt);
+          ctx.scale(scale, scale);
+          ctx.beginPath();
+          // The cracks widen until the soul breaks.
+          const gap = t < soulBreakCrack ? 0.3 + 2.2 * t / soulBreakCrack : 0;
+          ctx.rect(-11 + piece * slice + gap / 2, -12, slice - gap, 26);
+          ctx.clip();
+          blocks.forEach(([left, top, w, h]) => rect(left, top, w, h, lostSoul.color));
+          ctx.restore();
+        }
+        ctx.restore();
+      }
+
       function drawSoulSword(color, highlight, guard) {
         const tip = arena.y - 20 + (heart.y - arena.y + 20) * Math.min(elapsed / swordStrikeTime, 1);
         rect(heart.x - 3, tip - 49, 6, 42, color);
@@ -6397,7 +6501,26 @@
           else drawArena();
         }
         drawHud();
-        if (ending) {
+        if (phase === "lost") {
+          // Game over: the whole scene fades to black, then the title and the chapter's own losing line appear.
+          const now = time ?? performance.now();
+          // First the soul breaks, then the screen goes dark.
+          const fade = Math.max(0, Math.min(1, (now - lostAt - gameOverDelay + 600) / 900));
+          // The moment the soul splits, everything but the pieces goes completely black.
+          ctx.globalAlpha = now - lostAt >= soulBreakCrack ? 1 : 0;
+          rect(0, 0, width, height, "#000000");
+          drawSoulBreak(now);
+          ctx.globalAlpha = Math.max(0, Math.min(1, (fade - 0.4) / 0.6));
+          ctx.textAlign = "center";
+          ctx.fillStyle = "#d8283c";
+          ctx.font = "bold 72px 'Trebuchet MS', sans-serif";
+          ctx.fillText(gameOverTitles[language] || gameOverTitles.en, 480, 220, 800);
+          ctx.fillStyle = "#fff8de";
+          ctx.font = "bold 24px 'Trebuchet MS', sans-serif";
+          ctx.fillText(ending, 480, 290, 800);
+          ctx.textAlign = "start";
+          ctx.globalAlpha = 1;
+        } else if (ending) {
           rect(245, 180, 470, 72, "#080910");
           rect(245, 180, 470, 3, "#f4da78");
           ctx.fillStyle = "#fff8de";
@@ -8176,6 +8299,18 @@
           return;
         }
 
+        // The skip warning pop up owns the controller while it is open.
+        if (!document.getElementById("skip-warning").hidden) {
+          const cancel = document.getElementById("skip-cancel");
+          const proceed = document.getElementById("skip-continue");
+          if (newlyPressed("left") || newlyPressed("right") || newlyPressed("up") || newlyPressed("down")) {
+            (document.activeElement === cancel ? proceed : cancel).focus();
+          } else if (newlyPressed("back")) showSkipWarning(false);
+          else if (newlyPressed("confirm")) (document.activeElement === proceed ? proceed : cancel).click();
+          gamepadInputs = inputs;
+          return;
+        }
+
         if (newlyPressed("button9") && pauseAllowed()) {
           openPause();
         } else if (phase === "paused") {
@@ -8233,8 +8368,15 @@
           }
         } else if (phase === "timing") {
           if (newlyPressed("confirm")) resolveTiming();
-        } else if ((phase === "won" || phase === "lost") && newlyPressed("confirm")) {
-          commandBox.querySelector(".command").click();
+        } else if (phase === "won" || phase === "lost") {
+          // Game over has Try again and Skip chapter side by side: left and right choose, confirm presses.
+          const buttons = commandBox.querySelectorAll(":scope > .command");
+          if (buttons.length > 1) {
+            if (newlyPressed("left") || newlyPressed("up")) gamepadMenuIndex = (gamepadMenuIndex + buttons.length - 1) % buttons.length;
+            else if (newlyPressed("right") || newlyPressed("down")) gamepadMenuIndex = (gamepadMenuIndex + 1) % buttons.length;
+            updateGamepadMenuSelection();
+          }
+          if (newlyPressed("confirm")) (buttons[gamepadMenuIndex] || buttons[0])?.click();
         }
         gamepadInputs = inputs;
       }
@@ -8723,10 +8865,37 @@
         shootTouch.hidden = true;
         cancelCharge();
         phase = "lost";
-        ending = t("lostEnding");
-        say(t("discuss"), hitlessMode() ? shopTexts[language].hitlessLost : t("lostMessage"));
-        createButtons([{ label: t("tryAgain"), action: leaveBattle }]);
+        lostAt = performance.now();
+        const green = soulIsGreen();
+        lostSoul = {
+          x: heart.x,
+          y: heart.y,
+          pieces: Math.max(2, party.length),
+          color: green ? "#3ddc65" : soulIsPink() ? "#ff1fb4" : soulIsBlue() ? "#3d8bff" : yellowSoulVisible() ? "#ffe355" : "#f04462"
+        };
+        // The game over text and buttons wait until the soul has broken apart.
+        ending = "";
+        commandBox.replaceChildren();
+        setTimeout(() => {
+          if (phase !== "lost") return;
+          ending = t("lostEnding");
+          say(t("discuss"), hitlessMode() ? shopTexts[language].hitlessLost : t("lostMessage"));
+          showLostButtons();
+        }, gameOverDelay);
         return true;
+      }
+
+      // Game over: Try again, and next to it Skip chapter (which asks first, in the same box).
+      function showLostButtons() {
+        const text = pauseTexts[language];
+        const items = [{ label: t("tryAgain"), action: leaveBattle }];
+        if (!testMatch) {
+          items.push({
+            label: text.skip,
+            action: () => showSkipWarning(true)
+          });
+        }
+        createButtons(items);
       }
 
       // Where the current scythe swing is: which half, and how far through the warning or strike.
@@ -9096,6 +9265,22 @@
       document.getElementById("pause-resume").addEventListener("click", resumeGame);
       document.getElementById("pause-settings").addEventListener("click", () => { pauseScreen.hidden = true; settingsScreen.classList.add("over-game"); openSettings(); });
       document.getElementById("pause-quit").addEventListener("click", leaveBattle);
+      document.getElementById("pause-skip").addEventListener("click", () => showSkipWarning(true));
+      document.getElementById("skip-cancel").addEventListener("click", () => showSkipWarning(false));
+      // While the pop up is open it owns the keyboard: arrows switch button, Escape cancels, nothing reaches the game.
+      document.getElementById("skip-warning").addEventListener("keydown", event => {
+        event.stopPropagation();
+        const key = event.key.toLowerCase();
+        if (key === "escape") {
+          event.preventDefault();
+          showSkipWarning(false);
+        } else if (key.startsWith("arrow")) {
+          event.preventDefault();
+          const other = document.activeElement === document.getElementById("skip-cancel") ? "skip-continue" : "skip-cancel";
+          document.getElementById(other).focus();
+        }
+      });
+      document.getElementById("skip-continue").addEventListener("click", () => skipChapter(chapter));
       document.getElementById("shop-back").addEventListener("click", closeShop);
       loadShop();
       loadControls();
@@ -9119,7 +9304,7 @@
       showChapterFive();
       showChapterSix();
       document.getElementById("soul-count").textContent = darkSouls();
-      if (darkSouls()) showChaptersUnlocked();
+      if (darkSouls() || chapterSkipped(1)) showChaptersUnlocked();
       showShopForChapter();
       startButton.addEventListener("click", () => startGame(language));
       newFileButton.addEventListener("click", pressNewFile);
