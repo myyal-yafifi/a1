@@ -346,7 +346,7 @@
   </div>
   <div class="notice" id="notice" role="alert" hidden></div>
   <main class="title-screen" id="title-screen">
-    <p class="version" lang="en" dir="ltr">VERSION <span id="version-number">46</span></p>
+    <p class="version" lang="en" dir="ltr">VERSION <span id="version-number">47</span></p>
     <img id="title-friends" src="friends.png" alt="">
     <div class="title-card">
       <p class="soul-counter">&#9829; <span id="soul-label">DARK SOULS</span>: <strong id="soul-count">0</strong></p>
@@ -3779,6 +3779,7 @@
       function songStepLength(step) {
         if (testMatch) return chapterSixTick;
         if (song && song.kind === "rushdown") return rushdownTick;
+        if (song && song.kind === "sacred") return step >= sacredFastStart ? sacredFastTick : sacredTick;
         if (chapter === 2) return chapterThreeTick;
         // Chapter 4 swings a little: each pair of steps is a long one and then a short one.
         if (chapter === 4) return chapterFourTick * (step % 2 ? .9 : 1.1);
@@ -4251,8 +4252,149 @@
         return chapter === 3 && freedFriends.length > 0 && !freedTalkPending;
       }
 
+      // ---- Chapter 5's sacred song: slow piano that plays in the dark phases. ----
+      // The same key as the other songs, but slow (66 beats a minute), with a long low note under every bar,
+      // a gentle rolling arpeggio and a bell-like tune that echoes. After 3 seconds a quiet guitar and soft beat join in.
+      const sacredTick = 60 / 66 / 2;
+      const sacredSongLevel = 1.3;
+      const cMajor = [48, 52, 55], gMajor = [55, 59, 62];
+      const sacredChords = [am, f, cMajor, gMajor, am, f, gMajor, am];
+      const sacredMelody = [
+        [81, 0, 0, 0, 76, 0, 79, 0],
+        [77, 0, 0, 0, 81, 0, 84, 0],
+        [79, 0, 0, 0, 84, 0, 83, 0],
+        [86, 0, 0, 0, 83, 0, 79, 0],
+        [81, 0, 0, 0, 84, 0, 88, 0],
+        [89, 0, 0, 0, 84, 0, 81, 0],
+        [83, 0, 86, 0, 83, 0, 79, 0],
+        [81, 0, 0, 0, 0, 0, 0, 0]
+      ];
+
+      // After the piano has played alone for 3 seconds and then 7 seconds with the guitar, the song turns fast and huge:
+      // from bar 4 (step 24) it runs at 156 beats a minute like a final boss fight.
+      const sacredGuitarStep = Math.ceil(3 / sacredTick);
+      const sacredFastStart = Math.ceil((sacredGuitarStep + 7 / sacredTick) / stepsPerBar) * stepsPerBar;
+      const sacredFastTick = 60 / 156 / 2;
+
+      // The final boss part: a held choir of strings, fast piano runs, a driving guitar, a double kick, a hard snare and big crashes.
+      function playSacredFinalStep(context, output, guitar, position, time) {
+        const tick = sacredFastTick;
+        const beat = position % stepsPerBar;
+        const index = Math.floor(position / stepsPerBar) % sacredChords.length;
+        const chord = sacredChords[index];
+        const melody = songMelody[index][beat];
+        const root = chord[0] - 12;
+        // The arrival: a gong, a crash and a deep kick.
+        if (position === 0) {
+          gongHit(context, output, time, .22);
+          noiseHit(context, output, time, 1.5, .2, 4000);
+          kickDrum(context, output, time, .85);
+        }
+        // A held choir: strings and a deep note that last the whole bar.
+        if (beat === 0) {
+          chord.forEach(note => [-8, 8].forEach(detune => {
+            sawNote(context, output, note, time, tick * stepsPerBar, .03, 1300, .12, detune);
+            sawNote(context, output, note + 12, time, tick * stepsPerBar, .022, 1600, .12, detune);
+          }));
+          pianoNote(context, output, root - 12, time, tick * 8, .22);
+        }
+        // Fast piano runs on every step, with a bell on top of the big beats.
+        pianoNote(context, output, chord[[0, 1, 2, 1, 2, 1, 2, 1][beat]] + 12, time, tick * 2, .08);
+        if (beat === 0 || beat === 4) pianoNote(context, output, chord[2] + 24, time, tick * 4, .05);
+        // The tune: a high, ringing piano with a soft synth behind it.
+        if (melody) {
+          pianoNote(context, output, melody, time, tick * 2.5, .13);
+          pianoNote(context, output, melody + 12, time, tick * 2, .04);
+          sawNote(context, output, melody, time, tick * 1.8, .03, 2200, .01);
+        }
+        // A driving guitar on every step, ringing on the big beats.
+        const accent = beat === 0 || beat === 3 || beat === 6;
+        guitarNote(context, guitar, root, time, tick * (accent ? 2 : .9), accent ? .45 : .28);
+        guitarNote(context, guitar, root + 7, time, tick * (accent ? 2 : .9), accent ? .28 : .15);
+        // A fast, deep bass.
+        sawNote(context, output, root - 12 + (beat % 4 === 3 ? 12 : 0), time, tick * .9, .15, 380, .005);
+        // Drums: a double kick, a hard snare on 3 and 7, a hat on every step and a crash every fourth bar.
+        if (beat === 0 || beat === 1 || beat === 3 || beat === 4 || beat === 5) kickDrum(context, output, time, beat === 0 ? .7 : .55);
+        if (beat === 2 || beat === 6) {
+          noiseHit(context, output, time, .15, .3, 1500);
+          deepDrum(context, output, time, .25, 150, .15);
+        }
+        noiseHit(context, output, time, .04, beat % 2 ? .09 : .045, 7000);
+        if (beat === 0 && index % 4 === 0 && position > 0) {
+          gongHit(context, output, time, .18);
+          noiseHit(context, output, time, 1.2, .15, 5000);
+        }
+        // The last bar rolls up the drums into the next round.
+        if (index === sacredChords.length - 1 && beat >= 4) {
+          deepDrum(context, output, time, .3 + (beat - 4) * .1, 90 + beat * 10, .25);
+          noiseHit(context, output, time, .1, .1 + (beat - 4) * .05, 1800);
+        }
+      }
+
+      function playSacredStep(context, output, guitar, step, time) {
+        if (step >= sacredFastStart) {
+          playSacredFinalStep(context, output, guitar, step - sacredFastStart, time);
+          return;
+        }
+        const tick = sacredTick;
+        const beat = step % stepsPerBar;
+        const index = Math.floor(step / stepsPerBar) % sacredChords.length;
+        const chord = sacredChords[index];
+        const melody = sacredMelody[index][beat];
+        // A long, deep note and a soft high chord hold each bar.
+        if (beat === 0) {
+          pianoNote(context, output, chord[0] - 12, time, tick * 8, .2);
+          pianoNote(context, output, chord[0] - 24, time, tick * 8, .12);
+          chord.forEach(note => pianoNote(context, output, note + 12, time, tick * 7, .03));
+        }
+        // A slow rolling arpeggio, very quiet.
+        pianoNote(context, output, chord[[0, 1, 2, 1, 2, 1, 2, 1][beat]] + 12, time, tick * 3, .06);
+        // The tune: a long note, an octave above it, and an echo that comes back softer.
+        if (melody) {
+          pianoNote(context, output, melody, time, tick * 5, .13);
+          pianoNote(context, output, melody + 12, time, tick * 3, .035);
+          pianoNote(context, output, melody, time + tick * 1.5, tick * 4, .05);
+        }
+        // After 3 seconds of piano a slow, quiet guitar and a soft beat come in underneath, like a fight far away.
+        // They fade in over one bar and stay behind the piano.
+        const guitarStart = sacredGuitarStep;
+        if (step < guitarStart) return;
+        const level = Math.min(1, (step - guitarStart + 1) / stepsPerBar);
+        const root = chord[0] - 12;
+        if (beat === 0 || beat === 3 || beat === 4 || beat === 6) {
+          const long = beat === 0;
+          guitarNote(context, guitar, root, time, tick * (long ? 2.5 : 1.2), (long ? .2 : .13) * level);
+          guitarNote(context, guitar, root + 7, time, tick * (long ? 2.5 : 1.2), (long ? .12 : .07) * level);
+        }
+        if (beat === 0 || beat === 3 || beat === 5) kickDrum(context, output, time, (beat === 0 ? .3 : .2) * level);
+        if (beat === 2 || beat === 6) noiseHit(context, output, time, .12, .13 * level, 1500);
+        if (beat % 2) noiseHit(context, output, time, .04, .035 * level, 7000);
+      }
+
+      // The song dies out slowly instead of stopping: used while the three lights flash. The notes already planned play on as it gets quieter.
+      // Where chapter 5's normal song was when it was last stopped, so it carries on from the middle after a dark phase.
+      let chapterFiveResumeStep = 0;
+      function rememberChapterFiveSong() {
+        if (song && chapter === 5 && song.kind === "normal") chapterFiveResumeStep = Math.floor(song.step / stepsPerBar) * stepsPerBar;
+      }
+
+      // The song keeps playing (updateSong keeps planning its notes) while it gets quieter, so it really fades.
+      // It is stopped for good when the flashes are over and the next song takes its place.
+      function fadeOutSong() {
+        if (!song || song.fading) return;
+        rememberChapterFiveSong();
+        song.fading = true;
+        // A smooth fade that takes about as long as the three flashes.
+        const gain = song.output.gain;
+        const now = audio.currentTime;
+        gain.cancelScheduledValues(now);
+        gain.setValueAtTime(gain.value, now);
+        gain.setTargetAtTime(0, now, .8);
+      }
+
       function stopSong() {
         if (!song) return;
+        if (!song.fading) rememberChapterFiveSong();
         // Disconnecting also silences the notes that were already planned.
         song.output.disconnect();
         song = null;
@@ -4262,9 +4404,18 @@
       function updateSong() {
         // The song waits until the talk before the fight is over. Chapter 2's music is for the boss fight,
         // so it also waits until the soul guide has finished and the real fight begins.
-        const wanted = musicEnabled && !introTalking && !(chapter === 2 && training) && ["menu", "timing", "impact", "dodge", "flash"].includes(phase);
+        // Chapter 5's opening (the talk and the three misses) has no music: the song starts after its last line.
+        if (chapterFiveOpening === 2 && !introTalking) chapterFiveOpening = 0;
+        const wanted = musicEnabled && !introTalking && chapterFiveOpening === 0 && !(chapter === 2 && training) && ["menu", "timing", "impact", "dodge", "flash"].includes(phase);
         // The song waits while the friends are talking after the cage breaks, then the rushdown song replaces the first one.
-        const kind = rushdownWanted() ? "rushdown" : "normal";
+        // In chapter 5 the music dies out while the three lights flash, and the dark phases have the sacred piano song.
+        const lightsFlashing = chapter === 5 && !training && phase === "flash";
+        if (lightsFlashing) {
+          fadeOutSong();
+          // Nothing was playing when the flashes began, so there is nothing to fade and nothing to start.
+          if (!song) return;
+        }
+        const kind = lightsFlashing ? song.kind : rushdownWanted() ? "rushdown" : chapter === 5 && !training && darkness ? "sacred" : "normal";
         if (!wanted || (chapter === 3 && freedTalkPending) || (song && song.kind !== kind)) {
           stopSong();
           if (!wanted || (chapter === 3 && freedTalkPending)) return;
@@ -4272,16 +4423,17 @@
         if (!getAudio()) return;
         if (!song) {
           const output = audio.createGain();
-          output.gain.value = .45 * volumes.music / 100 * (kind === "rushdown" ? rushdownSongLevel : testMatch ? chapterSixSongLevel : chapter === 2 ? chapterThreeSongLevel : chapter === 3 ? chapterTwoSongLevel : chapter === 4 ? chapterFourSongLevel : 1);
+          output.gain.value = .45 * volumes.music / 100 * (kind === "sacred" ? sacredSongLevel : kind === "rushdown" ? rushdownSongLevel : testMatch ? chapterSixSongLevel : chapter === 2 ? chapterThreeSongLevel : chapter === 3 ? chapterTwoSongLevel : chapter === 4 ? chapterFourSongLevel : 1);
           const limiter = audio.createDynamicsCompressor();
           output.connect(limiter).connect(audio.destination);
           guitarDrive = createGuitarAmp(audio, output);
-          song = { output, step: 0, time: audio.currentTime + .1, kind };
+          song = { output, step: chapter === 5 && kind === "normal" ? chapterFiveResumeStep : 0, time: audio.currentTime + .1, kind };
         }
         // After a pause, carry on from now instead of playing the missed notes all at once.
         if (song.time < audio.currentTime) song.time = audio.currentTime + .05;
         while (song.time < audio.currentTime + .3) {
-          if (song.kind === "rushdown") playRushdownStep(audio, song.output, guitarDrive, song.step, song.time);
+          if (song.kind === "sacred") playSacredStep(audio, song.output, guitarDrive, song.step, song.time);
+          else if (song.kind === "rushdown") playRushdownStep(audio, song.output, guitarDrive, song.step, song.time);
           else if (testMatch) playChapterSixStep(audio, song.output, song.step, song.time);
           else if (chapter === 2) playChapterThreeStep(audio, song.output, song.step, song.time);
           else if (chapter === 4) playChapterFourStep(audio, song.output, guitarDrive, song.step, song.time);
@@ -6037,7 +6189,11 @@
       // Where their MISS signs start, measured from Nix: [sideways, down].
       const openingMissSpots = [[-110, 70], [115, 45], [-80, 135]];
 
+      // The music stays off during the whole opening: 1 while the talk and the misses play, 2 once the last talk has begun.
+      let chapterFiveOpening = 0;
+
       function startOpening() {
+        chapterFiveOpening = 1;
         const [first, second] = openingLines[language];
         // The talk, one miss, another line, three more misses, and then the fight starts.
         startChapterThreeTalk([...chapterFiveStartTalk[language], ["electro", first]]);
@@ -6085,6 +6241,7 @@
       }
 
       function finishOpening() {
+        chapterFiveOpening = 2;
         phase = "menu";
         menuLockRemaining = 500;
         startRoundTurns();
