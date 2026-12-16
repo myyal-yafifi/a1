@@ -346,7 +346,7 @@
   </div>
   <div class="notice" id="notice" role="alert" hidden></div>
   <main class="title-screen" id="title-screen">
-    <p class="version" lang="en" dir="ltr">VERSION <span id="version-number">45</span></p>
+    <p class="version" lang="en" dir="ltr">VERSION <span id="version-number">46</span></p>
     <img id="title-friends" src="friends.png" alt="">
     <div class="title-card">
       <p class="soul-counter">&#9829; <span id="soul-label">DARK SOULS</span>: <strong id="soul-count">0</strong></p>
@@ -3186,10 +3186,15 @@
         }
       }
 
+      // The round the yellow soul begins: chapter 3 brings it in early, at round 4. Everywhere else it is after the last red attack.
+      function yellowStartRound() {
+        return chapter === 3 && !testMatch ? 4 : enemyAttacks.length;
+      }
+
       function yellowSoulActive() {
         // Chapter 5's real fight only has a yellow soul in its first dark phase.
         if (chapter === 5 && !training) return darkPhaseSoul() === "yellow";
-        return chapter !== 2 && chapter !== 4 && round >= enemyAttacks.length && breakBarRemaining > 0;
+        return chapter !== 2 && chapter !== 4 && round >= yellowStartRound() && breakBarRemaining > 0;
       }
 
       function yellowSoulVisible() {
@@ -3773,6 +3778,7 @@
       // How long a step lasts: the deep song (chapter 3) speeds up once the laugh is over.
       function songStepLength(step) {
         if (testMatch) return chapterSixTick;
+        if (song && song.kind === "rushdown") return rushdownTick;
         if (chapter === 2) return chapterThreeTick;
         // Chapter 4 swings a little: each pair of steps is a long one and then a short one.
         if (chapter === 4) return chapterFourTick * (step % 2 ? .9 : 1.1);
@@ -4190,6 +4196,61 @@
         }
       }
 
+      // ---- Chapter 3's rushdown song: plays once the three caged friends are free and have finished talking. ----
+      // The same chords and tune, but fast (200 beats a minute): a driving distorted guitar, a double kick and a hard snare.
+      const rushdownTick = 60 / 200 / 2;
+      const rushdownBuildSteps = 8;
+      const rushdownSongLevel = 1;
+
+      function playRushdownStep(context, output, guitar, step, time) {
+        const tick = rushdownTick;
+        if (step < rushdownBuildSteps) {
+          // A short snare roll that gets louder, with the guitar hitting the first chord.
+          const progress = step / rushdownBuildSteps;
+          noiseHit(context, output, time, .08, .08 + .2 * progress, 1800);
+          noiseHit(context, output, time + tick / 2, .06, .06 + .14 * progress, 2400);
+          if (step % 2 === 0) kickDrum(context, output, time, .4 + .3 * progress);
+          if (step === 0) guitarNote(context, guitar, am[0] - 12, time, tick * 8, .45);
+          if (step === rushdownBuildSteps - 1) kickDrum(context, output, time, .8);
+          return;
+        }
+        const songPosition = step - rushdownBuildSteps;
+        const beat = songPosition % stepsPerBar;
+        const index = Math.floor(songPosition / stepsPerBar) % songChords.length;
+        const chord = songChords[index];
+        const melody = songMelody[index][beat];
+        const root = chord[0] - 12;
+        // The tune on a sharp synth, doubled by the guitar an octave down.
+        if (melody) {
+          sawNote(context, output, melody, time, tick * 1.6, .045, 2600, .004);
+          guitarNote(context, guitar, melody - 12, time, tick * 1.8, .35);
+        }
+        // Power chords chugging on every step, with a long ringing one on the big beats.
+        const accent = beat === 0 || beat === 3 || beat === 6;
+        guitarNote(context, guitar, root, time, tick * (accent ? 2 : .8), accent ? .5 : .3);
+        guitarNote(context, guitar, root + 7, time, tick * (accent ? 2 : .8), accent ? .3 : .16);
+        // A fast, growling bass.
+        sawNote(context, output, root - 12 + (beat % 4 === 3 ? 12 : 0), time, tick * .9, .17, 380, .005);
+        // Drums: a double kick, a hard snare on 3 and 7, and a hat on every step.
+        if (beat === 0 || beat === 1 || beat === 3 || beat === 4 || beat === 5) kickDrum(context, output, time, beat === 0 ? .75 : .6);
+        if (beat === 2 || beat === 6) {
+          noiseHit(context, output, time, .15, .34, 1500);
+          deepDrum(context, output, time, .25, 150, .15);
+        }
+        noiseHit(context, output, time, .04, beat % 2 ? .1 : .05, 7000);
+        // A crash opens every fourth bar, and the last bar rolls into the start of the loop.
+        if (beat === 0 && index % 4 === 0) noiseHit(context, output, time, 1.2, .16, 5000);
+        if (index === songChords.length - 1 && beat >= 4) {
+          deepDrum(context, output, time, .3 + (beat - 4) * .1, 90 + beat * 10, .25);
+          noiseHit(context, output, time, .1, .1 + (beat - 4) * .05, 1800);
+        }
+      }
+
+      // True once the friends are free and the talk about it is over: chapter 3 then plays the rushdown song.
+      function rushdownWanted() {
+        return chapter === 3 && freedFriends.length > 0 && !freedTalkPending;
+      }
+
       function stopSong() {
         if (!song) return;
         // Disconnecting also silences the notes that were already planned.
@@ -4202,23 +4263,26 @@
         // The song waits until the talk before the fight is over. Chapter 2's music is for the boss fight,
         // so it also waits until the soul guide has finished and the real fight begins.
         const wanted = musicEnabled && !introTalking && !(chapter === 2 && training) && ["menu", "timing", "impact", "dodge", "flash"].includes(phase);
-        if (!wanted) {
+        // The song waits while the friends are talking after the cage breaks, then the rushdown song replaces the first one.
+        const kind = rushdownWanted() ? "rushdown" : "normal";
+        if (!wanted || (chapter === 3 && freedTalkPending) || (song && song.kind !== kind)) {
           stopSong();
-          return;
+          if (!wanted || (chapter === 3 && freedTalkPending)) return;
         }
         if (!getAudio()) return;
         if (!song) {
           const output = audio.createGain();
-          output.gain.value = .45 * volumes.music / 100 * (testMatch ? chapterSixSongLevel : chapter === 2 ? chapterThreeSongLevel : chapter === 3 ? chapterTwoSongLevel : chapter === 4 ? chapterFourSongLevel : 1);
+          output.gain.value = .45 * volumes.music / 100 * (kind === "rushdown" ? rushdownSongLevel : testMatch ? chapterSixSongLevel : chapter === 2 ? chapterThreeSongLevel : chapter === 3 ? chapterTwoSongLevel : chapter === 4 ? chapterFourSongLevel : 1);
           const limiter = audio.createDynamicsCompressor();
           output.connect(limiter).connect(audio.destination);
           guitarDrive = createGuitarAmp(audio, output);
-          song = { output, step: 0, time: audio.currentTime + .1 };
+          song = { output, step: 0, time: audio.currentTime + .1, kind };
         }
         // After a pause, carry on from now instead of playing the missed notes all at once.
         if (song.time < audio.currentTime) song.time = audio.currentTime + .05;
         while (song.time < audio.currentTime + .3) {
-          if (testMatch) playChapterSixStep(audio, song.output, song.step, song.time);
+          if (song.kind === "rushdown") playRushdownStep(audio, song.output, guitarDrive, song.step, song.time);
+          else if (testMatch) playChapterSixStep(audio, song.output, song.step, song.time);
           else if (chapter === 2) playChapterThreeStep(audio, song.output, song.step, song.time);
           else if (chapter === 4) playChapterFourStep(audio, song.output, guitarDrive, song.step, song.time);
           else (chapter === 3 ? playChapterTwoStep : playSongStep)(audio, song.output, guitarDrive, song.step, song.time);
@@ -5843,7 +5907,7 @@
           ["hurt", main && requiredAction() === "item"],
           ["item", menu && menuMode === "item"],
           ["defend", main && round === 1 && requiredAction() === "defend"],
-          ["learnYellow", main && round === 8],
+          ["learnYellow", main && round === yellowStartRound()],
           ["learnSuper", main && requiredAction() === "super"],
           ["yellow", yellow && (!yellowSwordTurn || elapsed >= swordStrikeTime)],
           ["dodge", dodging && !yellow]
@@ -6146,7 +6210,11 @@
         trainingStage++;
         trainingFinished = trainingStage >= trainingRounds.length;
         // finishEnemyTurn adds 1 to the round.
-        if (!trainingFinished) round = trainingRounds[trainingStage] - 1;
+        if (!trainingFinished) {
+          // The practice jumps to the yellow soul rounds, which come earlier in chapter 3.
+          const practiceRound = trainingRounds[trainingStage];
+          round = (practiceRound >= 8 ? practiceRound - 8 + yellowStartRound() : practiceRound) - 1;
+        }
         refillBattle();
         // The last lesson: a full MS bar, and someone to heal.
         if (trainingStage === 2) {
@@ -6201,7 +6269,7 @@
         if (!training) return null;
         if (trainingEndLeft > 0) return "none";
         if (round === 1) return ["fight", "item", "defend"][actorIndex];
-        return round === 8 ? "any" : "super";
+        return round === yellowStartRound() ? "any" : "super";
       }
 
       function updateTraining(delta) {
@@ -6952,9 +7020,9 @@
         heart.y = arena.y + arena.h - 14;
         heart.vy = 0;
         heart.invulnerable = 0;
-        yellowSwordTurn = round === enemyAttacks.length && yellowSoul;
+        yellowSwordTurn = round === yellowStartRound() && yellowSoul;
         // Yellow soul rounds only use two attacks, taking turns: slow shots (8, 10, ...) and the scythe (9, 11, ...).
-        scytheTurn = yellowSoul && (round - (darkness ? darkPhaseStart() : enemyAttacks.length)) % 2 === 1;
+        scytheTurn = yellowSoul && (round - (darkness ? darkPhaseStart() : yellowStartRound())) % 2 === 1;
         slowShotTurn = yellowSoul && !scytheTurn;
         scytheFirstSide = Math.random() < .5 ? 0 : 1;
         forkTurn = pinkSoulActive() && pinkPick() === 0;
