@@ -84,10 +84,10 @@
     /* Chapter 5 has one more button, so its picture and name are smaller. */
     #title-screen.chapter-five .title-card img { width: min(64px, 9vh); }
     #title-screen.chapter-five .title-card h1 { font-size: clamp(1.3rem, 4vh, 1.9rem); }
-    #title-screen.chapter-three #title-friends { height: min(190px, 26vh); margin-bottom: -9px; }
+    #title-screen.chapter-three #title-friends { height: min(260px, 35vh); margin-bottom: -9px; }
     #title-screen.chapter-three .title-card img { width: min(64px, 9vh); }
     #title-screen.chapter-three .title-card h1 { font-size: clamp(1.3rem, 4vh, 1.9rem); }
-    #title-screen.chapter-three .title-card { max-height: calc(100dvh - 150px - min(190px, 26vh)); }
+    #title-screen.chapter-three .title-card { max-height: calc(100dvh - 150px - min(260px, 35vh)); }
     /* Says in the corner why something did not work. */
     .notice { position: fixed; z-index: 60; right: 12px; bottom: 28px; max-width: min(300px, calc(100vw - 24px)); padding: 10px 14px; border: 3px solid #ff5a5a; background: #3a0d14f5; color: #fffaf0; font-size: .95rem; font-weight: 900; line-height: 1.35; pointer-events: none; }
     .notice[hidden] { display: none; }
@@ -347,7 +347,7 @@
   </div>
   <div class="notice" id="notice" role="alert" hidden></div>
   <main class="title-screen" id="title-screen">
-    <p class="version" lang="en" dir="ltr">VERSION <span id="version-number">43</span></p>
+    <p class="version" lang="en" dir="ltr">VERSION <span id="version-number">44</span></p>
     <img id="title-friends" src="friends.png" alt="">
     <div class="title-card">
       <p class="soul-counter">&#9829; <span id="soul-label">DARK SOULS</span>: <strong id="soul-count">0</strong></p>
