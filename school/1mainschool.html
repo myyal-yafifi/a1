@@ -346,7 +346,7 @@
   </div>
   <div class="notice" id="notice" role="alert" hidden></div>
   <main class="title-screen" id="title-screen">
-    <p class="version" lang="en" dir="ltr">VERSION <span id="version-number">47</span></p>
+    <p class="version" lang="en" dir="ltr">VERSION <span id="version-number">48</span></p>
     <img id="title-friends" src="friends.png" alt="">
     <div class="title-card">
       <p class="soul-counter">&#9829; <span id="soul-label">DARK SOULS</span>: <strong id="soul-count">0</strong></p>
@@ -1232,15 +1232,15 @@
       const soulGuideTexts = {
         en: {
           green: ["SOUL GUIDE: GREEN SOUL", "The green sword turned your soul green. You cannot move! Turn your shield to face each knife with the arrows, WASD, the stick or the joystick. A blocked knife flies back at Thread; a knife that gets through hurts a friend. First, try turning your shield up, down, left and right."],
-          done: ["NOW YOU KNOW", "Knives you bounce back hurt Thread and empty the blue bar. Empty it for big damage! In the real fight, the green soul comes in round 8. Time for the actual fight!"]
+          done: ["NOW YOU KNOW", "Knives you bounce back hurt Thread and empty the blue bar. Empty it for big damage! In the real fight, the soul swaps between red and green every round. Time for the actual fight!"]
         },
         nl: {
           green: ["ZIELENGIDS: GROENE ZIEL", "Het groene zwaard heeft je ziel groen gemaakt. Je kunt niet bewegen! Draai je schild naar elk mes met de pijltjes, WASD of de joystick. Een geblokt mes vliegt terug naar Thread; een mes dat erdoor komt, raakt een vriend. Draai eerst je schild omhoog, omlaag, naar links en naar rechts."],
-          done: ["NU WEET JE HET", "Teruggekaatste messen doen Thread pijn en legen de blauwe balk. Maak hem leeg voor veel schade! In het echte gevecht komt de groene ziel in ronde 8. Tijd voor het echte gevecht!"]
+          done: ["NU WEET JE HET", "Teruggekaatste messen doen Thread pijn en legen de blauwe balk. Maak hem leeg voor veel schade! In het echte gevecht wisselt de ziel elke ronde tussen rood en groen. Tijd voor het echte gevecht!"]
         },
         ar: {
           green: ["دليل الروح: الروح الخضراء", "جعل السيف الأخضر روحك خضراء. لا يمكنك الحركة! أدر درعك نحو كل سكين بالأسهم أو WASD أو عصا التحكم. السكين التي تصدها ترتد إلى ثريد، والتي تمر تصيب صديقاً. أولاً جرّب إدارة درعك للأعلى والأسفل واليسار واليمين."],
-          done: ["الآن عرفت", "السكاكين المرتدة تؤذي ثريد وتفرغ الشريط الأزرق. أفرغه لضرر كبير! في المعركة الحقيقية تأتي الروح الخضراء في الجولة 8. حان وقت المعركة الحقيقية!"]
+          done: ["الآن عرفت", "السكاكين المرتدة تؤذي ثريد وتفرغ الشريط الأزرق. أفرغه لضرر كبير! في المعركة الحقيقية تتبدل الروح بين الأحمر والأخضر في كل جولة. حان وقت المعركة الحقيقية!"]
         }
       };
       const shopButton = document.getElementById("shop-button");
@@ -2764,7 +2764,7 @@
         ar: { name: "الشوكة العملاقة", jump: "اقفز", description: "تصبح روحك وردية فاقعة! لا توجد أرضية! تسلق الحواف قبل أن تمسكك الشوكة. القفزة الخارقة وحدها عالية بما يكفي: اضغط مطولاً على المسافة أو L1 أو L2 أو R1 أو R2 أو زر القفز ثم اترك!" }
       };
 
-      // ---- The blue soul: chapter 6 from round 8. It can dash once while in the air. ----
+      // ---- The blue soul: chapter 6 from round 2. It can dash once while in the air. ----
       const dashSpeed = 11;
       const dashSteps = 13;
       let dashLeft = 0;
@@ -2777,28 +2777,36 @@
       let heartFacing = 1;
       // On the first blue turn a blue sword stabs the red soul to turn it blue.
       let blueSwordTurn = false;
-      const blueSoulActive = () => testMatch && round >= enemyAttacks.length;
+      // In chapters 4 and 6 every attack from round 2 on belongs to the chapter's own soul: pink in chapter 4, blue in chapter 6.
+      // Everywhere else the special soul's turns count from the last red attack.
+      function specialSoulStart() {
+        return chapter === 4 || testMatch ? 2 : enemyAttacks.length;
+      }
+      const blueSoulActive = () => testMatch && round >= specialSoulStart();
       const blueIntroTime = () => blueSwordTurn ? yellowIntro : 0;
       const soulIsBlue = () => blueSoulActive() && (!blueSwordTurn || elapsed >= swordStrikeTime);
-      // The two blue attacks take turns, the junk slide first.
-      const bluePick = () => (round - enemyAttacks.length) % 2;
+      // The blue attacks take turns, the junk slide first, then the wall, the low ceiling and the dirt steps.
+      const blueAttackCount = 9;
+      // How long each blue attack waits between waves: the slide, wall, ceiling, steps, boulders, pebbles, rockfall, pillars and twin slides.
+      const blueIntervals = [3600, 3600, 3600, 3600, 3600, 3200, 900, 5200, 4000];
+      const bluePick = () => (round - specialSoulStart()) % blueAttackCount;
       const blueTexts = {
-        en: { button: "DASH", attacks: [["DIRT BLOCKS", "Your soul turns blue! Stacks of dirt blocks slide along the floor. Jump, then press Space, L1, L2, R1, R2 or DASH in mid air to get over them!"], ["FILTH WALL", "A wall of filth with one hole high up. Jump up to the hole, then dash through it!"]] },
-        nl: { button: "SPRINT", attacks: [["AARDEBLOKKEN", "Je ziel wordt blauw! Stapels aardeblokken schuiven over de vloer. Spring en druk in de lucht op spatie, L1, L2, R1, R2 of SPRINT om eroverheen te komen!"], ["VUILMUUR", "Een muur van vuil met één gat bovenin. Spring tot bij het gat en sprint erdoorheen!"]] },
-        ar: { button: "اندفع", attacks: [["كتل التراب", "تصبح روحك زرقاء! أكوام من كتل التراب تنزلق على الأرض. اقفز ثم اندفع في الهواء لتتجاوزها!"], ["جدار القذارة", "جدار سميك فيه فتحة واحدة في الأعلى. اقفز إلى الفتحة ثم اندفع عبرها!"]] }
+        en: { button: "DASH", attacks: [["DIRT BLOCKS", "Your soul turns blue! Stacks of dirt blocks slide along the floor. Jump, then press Space, L1, L2, R1, R2 or DASH in mid air to get over them!"], ["FILTH WALL", "A wall of filth with one hole high up. Jump up to the hole, then dash through it!"], ["LOW CEILING", "A slab of filth slides along the ceiling. Stay on the floor and do not jump into it!"], ["DIRT STEPS", "Three dirt blocks slide along the floor, one after the other. Jump over each one!"], ["BOULDERS", "Two round boulders roll along the floor. Jump over each one!"], ["PEBBLE STREAM", "Pebbles fly past at different heights. Jump and dash to slip between them!"], ["ROCKFALL", "Rocks fall from the ceiling! Keep moving, and dash sideways out of the way."], ["PILLARS", "Pillars rise from the floor and hang from the ceiling. Jump over the low ones, stay down for the high one!"], ["TWIN SLIDES", "Dirt slides come from both sides! Jump and dash over the first, then the second."]] },
+        nl: { button: "SPRINT", attacks: [["AARDEBLOKKEN", "Je ziel wordt blauw! Stapels aardeblokken schuiven over de vloer. Spring en druk in de lucht op spatie, L1, L2, R1, R2 of SPRINT om eroverheen te komen!"], ["VUILMUUR", "Een muur van vuil met één gat bovenin. Spring tot bij het gat en sprint erdoorheen!"], ["LAAG PLAFOND", "Een plak vuil schuift langs het plafond. Blijf op de grond en spring er niet tegenaan!"], ["AARDETREDEN", "Drie aardeblokken schuiven achter elkaar over de vloer. Spring over elk blok!"], ["KEIEN", "Twee ronde keien rollen over de vloer. Spring over elke kei!"], ["KIEZELSTROOM", "Kiezels vliegen op verschillende hoogtes voorbij. Spring en sprint om er tussendoor te glippen!"], ["STEENVAL", "Stenen vallen van het plafond! Blijf bewegen en sprint opzij om ze te ontwijken."], ["PILAREN", "Pilaren rijzen op uit de vloer en hangen aan het plafond. Spring over de lage, blijf laag bij de hoge!"], ["TWEELINGGLIJBANEN", "Aardeglijders komen van beide kanten! Spring en sprint over de eerste, dan de tweede."]] },
+        ar: { button: "اندفع", attacks: [["كتل التراب", "تصبح روحك زرقاء! أكوام من كتل التراب تنزلق على الأرض. اقفز ثم اندفع في الهواء لتتجاوزها!"], ["جدار القذارة", "جدار سميك فيه فتحة واحدة في الأعلى. اقفز إلى الفتحة ثم اندفع عبرها!"], ["السقف المنخفض", "لوح من القذارة ينزلق على السقف. ابقَ على الأرض ولا تقفز نحوه!"], ["درجات التراب", "ثلاث كتل ترابية تنزلق على الأرض واحدة بعد الأخرى. اقفز فوق كل واحدة!"], ["الصخور المتدحرجة", "صخرتان مستديرتان تتدحرجان على الأرض. اقفز فوق كل واحدة!"], ["سيل الحصى", "حصى تطير بارتفاعات مختلفة. اقفز واندفع لتمر من بينها!"], ["سقوط الصخور", "تسقط الصخور من السقف! تحرك باستمرار واندفع جانباً لتفاديها."], ["الأعمدة", "أعمدة ترتفع من الأرض وأخرى تتدلى من السقف. اقفز فوق المنخفضة وابقَ منخفضاً عند العالية!"], ["الانزلاقان التوأم", "انزلاقات التراب تأتي من الجانبين! اقفز واندفع فوق الأول ثم الثاني."]] }
       };
       const blueGuideTexts = {
         en: {
           blue: ["SOUL GUIDE: BLUE SOUL", "The blue sword turned your soul blue. Jump, then press Space, L1, L2, R1, R2 or DASH while in the air to dash. You get one dash each time you leave the floor. Try it now!"],
-          done: ["NOW YOU KNOW", "Hold left or right to choose where you dash. In the real fight, the blue soul comes in round 8. Time for the actual fight!"]
+          done: ["NOW YOU KNOW", "Hold left or right to choose where you dash. In the real fight, the blue soul takes over from round 2. Time for the actual fight!"]
         },
         nl: {
           blue: ["ZIELENGIDS: BLAUWE ZIEL", "Het blauwe zwaard heeft je ziel blauw gemaakt. Spring en druk in de lucht op spatie, L1, L2, R1, R2 of SPRINT om te sprinten. Je mag één keer sprinten per sprong. Probeer het nu!"],
-          done: ["NU WEET JE HET", "Houd links of rechts vast om te kiezen waarheen je sprint. In het echte gevecht komt de blauwe ziel in ronde 8. Tijd voor het echte gevecht!"]
+          done: ["NU WEET JE HET", "Houd links of rechts vast om te kiezen waarheen je sprint. In het echte gevecht neemt de blauwe ziel het over vanaf ronde 2. Tijd voor het echte gevecht!"]
         },
         ar: {
           blue: ["دليل الروح: الروح الزرقاء", "السيف الأزرق جعل روحك زرقاء. اقفز ثم اضغط وأنت في الهواء على المسافة أو L1 أو L2 أو R1 أو R2 أو زر الاندفاع لتندفع. لك اندفاعة واحدة في كل قفزة. جرّب الآن!"],
-          done: ["الآن عرفت", "اضغط يميناً أو يساراً لتختار اتجاه الاندفاع. في المعركة الحقيقية تأتي الروح الزرقاء في الجولة 8. حان وقت المعركة!"]
+          done: ["الآن عرفت", "اضغط يميناً أو يساراً لتختار اتجاه الاندفاع. في المعركة الحقيقية تتولى الروح الزرقاء الأمر من الجولة 2. حان وقت المعركة!"]
         }
       };
 
@@ -2816,26 +2824,57 @@
       // Both attacks cross the box, from the right and then from the left.
       // The dirt blocks (four stacks side by side) and the filth wall are too wide to get past without dashing.
       function spawnBlueWave() {
-        const slide = bluePick() === 0;
-        const w = slide ? 112 : 128;
+        const kind = ["slide", "wall", "ceiling", "steps", "boulders", "pebbles", "rockfall", "pillars", "twin"][bluePick()];
+        if (kind === "twin") {
+          // Two slides at once, one from each side, the right one starting further out so they do not arrive together.
+          bullets.push({ blue: "slide", x: arena.x + arena.w, w: 112, direction: -1, speed: 1.9 });
+          bullets.push({ blue: "slide", x: arena.x - 112 - 150, w: 112, direction: 1, speed: 1.9 });
+          return;
+        }
+        if (kind === "rockfall") {
+          // A rock falls from the ceiling, every third one right above the heart.
+          const x = attackWave % 3 === 2 ? heart.x - 20 : arena.x + Math.random() * (arena.w - 40);
+          bullets.push({ blue: "rockfall", x, y: arena.y - 40, w: 40, vy: 3.2, direction: 0, speed: 0 });
+          return;
+        }
+        const w = { slide: 112, wall: 128, ceiling: 150, steps: 280, boulders: 196, pebbles: 286, pillars: 340 }[kind];
         const direction = attackWave % 2 ? 1 : -1;
-        bullets.push({ blue: slide ? "slide" : "wall", x: direction < 0 ? arena.x + arena.w : arena.x - w, w, direction, speed: slide ? 2.1 : 1.6 });
+        bullets.push({ blue: kind, x: direction < 0 ? arena.x + arena.w : arena.x - w, w, direction, speed: { slide: 2.1, wall: 1.6, ceiling: 1.8, steps: 2.4, boulders: 2.8, pebbles: 2.6, pillars: 2 }[kind] });
       }
 
       // The solid parts of a blue attack, each as [left, top, width, height].
       function blueBlocks(bullet) {
         const bottom = arena.y + arena.h;
         if (bullet.blue === "slide") return [[bullet.x, bottom - 96, bullet.w, 96]];
+        // The low ceiling hangs down until just above a standing heart, so a jump runs into it.
+        if (bullet.blue === "ceiling") return [[bullet.x, arena.y, bullet.w, arena.h - 70]];
+        // Three small blocks in a row, each one a jump.
+        if (bullet.blue === "steps") return [0, 120, 240].map(offset => [bullet.x + offset, bottom - 44, 40, 44]);
+        // Two big round rocks on the floor.
+        if (bullet.blue === "boulders") return [0, 160].map(offset => [bullet.x + offset, bottom - 36, 36, 36]);
+        // Small stones flying at a low, a middle and a high place.
+        if (bullet.blue === "pebbles") return [20, 70, 120, 70].map((height, index) => [bullet.x + index * 90, bottom - height - 16, 16, 16]);
+        if (bullet.blue === "rockfall") return [[bullet.x, bullet.y, 40, 40]];
+        // Low, hanging, low: jump, stay down, jump.
+        if (bullet.blue === "pillars") return [[bullet.x, bottom - 120, 40, 120], [bullet.x + 150, arena.y, 40, arena.h - 70], [bullet.x + 300, bottom - 120, 40, 120]];
         // The hole in the wall is as high as a full jump reaches.
         return [[bullet.x, arena.y, bullet.w, bottom - 149 - arena.y], [bullet.x, bottom - 84, bullet.w, 84]];
       }
 
       // Returns true when the hit lost the fight.
       function updateBlueBullet(bullet, index, delta) {
-        bullet.x += bullet.direction * bullet.speed * attackBoost() * delta / 16;
-        if (bullet.direction < 0 ? bullet.x + bullet.w < arena.x : bullet.x > arena.x + arena.w) {
-          bullets.splice(index, 1);
-          return false;
+        if (bullet.blue === "rockfall") {
+          bullet.y += bullet.vy * attackBoost() * delta / 16;
+          if (bullet.y > arena.y + arena.h) {
+            bullets.splice(index, 1);
+            return false;
+          }
+        } else {
+          bullet.x += bullet.direction * bullet.speed * attackBoost() * delta / 16;
+          if (bullet.direction < 0 ? bullet.x + bullet.w < arena.x : bullet.x > arena.x + arena.w) {
+            bullets.splice(index, 1);
+            return false;
+          }
         }
         const touching = blueBlocks(bullet).some(([left, top, w, h]) =>
           heart.x + 8 * soulScale() > left && heart.x - 8 * soulScale() < left + w && heart.y + 9 * soulScale() > top && heart.y - 9 * soulScale() < top + h);
@@ -2885,17 +2924,20 @@
       }
 
       function pinkSoulActive() {
-        return darkPhaseSoul() === "pink" || chapter === 4 && round >= enemyAttacks.length;
+        return darkPhaseSoul() === "pink" || chapter === 4 && round >= specialSoulStart();
       }
 
-      // The pink soul's attacks take turns from round 8: the fork first, then pot towers, then plates.
+      // The pink soul's attacks take turns: the fork first, then pot towers, the pan flip, and in chapter 4 twin towers and cupcake rain. Chapter 5 only has the first three.
+      function pinkAttackCount() {
+        return chapter === 4 ? 10 : 3;
+      }
       function pinkPick() {
-        return (round - (chapter === 5 ? darkPhaseStart() : enemyAttacks.length)) % 3;
+        return (round - (chapter === 5 ? darkPhaseStart() : specialSoulStart())) % pinkAttackCount();
       }
 
-      const pinkAttackTimes = [forkTurnTime, 9000, 8000];
+      const pinkAttackTimes = [forkTurnTime, 9000, 8000, 9000, 9000, 9000, 9000, 9000, 9000, 9000];
       // Time between pots, and between pan flips.
-      const pinkAttackIntervals = [1000, 3000, 2300];
+      const pinkAttackIntervals = [1000, 3000, 2300, 3000, 500, 1300, 1100, 650, 1900, 1500];
       // The pan flip: food lies on the floor of the box until the pan throws it all in the air.
       const foodSize = 18;
       const foodGravity = .2;
@@ -2990,22 +3032,22 @@
         ctx.restore();
       }
       const pinkAttackTexts = {
-        en: [["POT TOWERS", "Tall stacks of pots slide along the floor. Only a super jump gets over them!"], ["PAN FLIP", "The pan flings you and the cupcakes! You float down slowly, so steer around them."]],
-        nl: [["PANNENTORENS", "Hoge stapels pannen schuiven over de vloer. Alleen een supersprong komt eroverheen!"], ["PANNENKOEKENWORP", "De pan slingert jou en de cupcakes omhoog! Je zweeft langzaam omlaag, dus stuur eromheen."]],
-        ar: [["أبراج القدور", "تنزلق أكوام عالية من القدور على الأرض. القفزة الخارقة وحدها تتجاوزها!"], ["قلبة المقلاة", "المقلاة تقذفك أنت والكعكات! تهبط ببطء، فوجّه نفسك حوله."]]
+        en: [["POT TOWERS", "Tall stacks of pots slide along the floor. Only a super jump gets over them!"], ["PAN FLIP", "The pan flings you and the cupcakes! You float down slowly, so steer around them."], ["TWIN TOWERS", "Pot towers slide in from both sides! Time your super jump to get over them."], ["CUPCAKE RAIN", "Cupcakes fall from above! Keep moving, and super jump to get out of the way."], ["ROLLING PINS", "Rolling pins roll along the floor from both sides. A small jump gets over them!"], ["PLATE VOLLEY", "Plates fly across the box, low and then high. Jump the low ones, stay down for the high ones!"], ["SPRINKLE SHOWER", "Sprinkles pour down in streams. Slip between them!"], ["WHISK SWEEP", "A giant whisk sweeps across the box. Only a super jump gets over it!"], ["BOUNCING CHERRIES", "Cherries bounce along the floor. Time your jumps between the bounces!"]],
+        nl: [["PANNENTORENS", "Hoge stapels pannen schuiven over de vloer. Alleen een supersprong komt eroverheen!"], ["PANNENKOEKENWORP", "De pan slingert jou en de cupcakes omhoog! Je zweeft langzaam omlaag, dus stuur eromheen."], ["TWEELINGTORENS", "Pannentorens schuiven van beide kanten naar binnen! Timing je supersprong om eroverheen te komen."], ["CUPCAKEREGEN", "Cupcakes vallen van boven! Blijf bewegen en gebruik een supersprong om te ontwijken."], ["DEEGROLLEN", "Deegrollen rollen van beide kanten over de vloer. Een kleine sprong komt eroverheen!"], ["BORDENSALVO", "Borden vliegen door het vak, laag en dan hoog. Spring over de lage, blijf laag bij de hoge!"], ["HAGELSLAGREGEN", "Hagelslag stroomt omlaag. Glip ertussendoor!"], ["KLOPPERVEGER", "Een reuzenklopper veegt door het vak. Alleen een supersprong komt eroverheen!"], ["STUITERENDE KERSEN", "Kersen stuiteren over de vloer. Timing je sprongen tussen de stuiters!"]],
+        ar: [["أبراج القدور", "تنزلق أكوام عالية من القدور على الأرض. القفزة الخارقة وحدها تتجاوزها!"], ["قلبة المقلاة", "المقلاة تقذفك أنت والكعكات! تهبط ببطء، فوجّه نفسك حوله."], ["الأبراج التوأم", "تنزلق أبراج القدور من الجانبين! اختر وقت قفزتك الخارقة لتتجاوزها."], ["مطر الكعكات", "تتساقط الكعكات من الأعلى! تحرك باستمرار واستخدم القفزة الخارقة للتفادي."], ["الشواحيط", "تتدحرج النشابات على الأرض من الجانبين. قفزة صغيرة تتجاوزها!"], ["وابل الأطباق", "تطير الأطباق عبر الصندوق، منخفضة ثم عالية. اقفز فوق المنخفضة وابقَ منخفضاً عند العالية!"], ["رذاذ الحلوى", "ينهمر رذاذ الحلوى. تسلل من بينه!"], ["مكنسة الخفاقة", "خفاقة عملاقة تكنس الصندوق. القفزة الخارقة وحدها تتجاوزها!"], ["الكرز المرتد", "يرتد الكرز على الأرض. اختر وقت قفزاتك بين الارتدادات!"]]
       };
       const pinkGuideTexts = {
         en: {
           pink: ["SOUL GUIDE: PINK SOUL", "Your soul turned hot pink! Hold Space, L1, L2, R1, R2 or JUMP to charge, then let go for a super jump. You float down slowly, so steer left and right. Up or W is still a small jump. First, try a super jump. Then climb the ledges away from the giant fork!"],
-          done: ["NOW YOU KNOW", "In the real fight the pink soul comes in round 8: first the giant fork, then pot towers, then the pan flip. Time for the actual fight!"]
+          done: ["NOW YOU KNOW", "In the real fight the pink soul takes over from round 2, with ten different attacks that take turns. Time for the actual fight!"]
         },
         nl: {
           pink: ["ZIELENGIDS: ROZE ZIEL", "Je ziel is felroze geworden! Houd spatie, L1, L2, R1, R2 of SPRING vast om op te laden en laat los voor een supersprong. Je zweeft langzaam omlaag, dus stuur naar links en rechts. Omhoog of W is nog steeds een kleine sprong. Probeer eerst een supersprong. Klim daarna op de richels, weg van de reuzenvork!"],
-          done: ["NU WEET JE HET", "In het echte gevecht komt de roze ziel in ronde 8: eerst de reuzenvork, dan pannentorens, dan de pannenkoekenworp. Tijd voor het echte gevecht!"]
+          done: ["NU WEET JE HET", "In het echte gevecht neemt de roze ziel het over vanaf ronde 2, met tien verschillende aanvallen die elkaar afwisselen. Tijd voor het echte gevecht!"]
         },
         ar: {
           pink: ["دليل الروح: الروح الوردية", "أصبحت روحك وردية فاقعة! اضغط مطولاً على المسافة أو L1 أو L2 أو R1 أو R2 أو زر القفز ثم اترك لقفزة خارقة. تهبط ببطء، فوجّه نفسك يميناً ويساراً. الأعلى أو W ما زال قفزة صغيرة. جرّب أولاً قفزة خارقة، ثم تسلق الحواف بعيداً عن الشوكة العملاقة!"],
-          done: ["الآن عرفت", "في المعركة الحقيقية تأتي الروح الوردية في الجولة 8: أولاً الشوكة العملاقة، ثم أبراج القدور، ثم قلبة المقلاة. حان وقت المعركة الحقيقية!"]
+          done: ["الآن عرفت", "في المعركة الحقيقية تتولى الروح الوردية الأمر من الجولة 2، مع عشر هجمات مختلفة تتناوب. حان وقت المعركة الحقيقية!"]
         }
       };
 
@@ -3025,10 +3067,42 @@
           playEffect(slashSound, volumes.sound);
           return;
         }
-        const fromLeft = Math.floor((round - enemyAttacks.length) / 3) % 2 === 0;
+        const fromLeft = Math.floor((round - specialSoulStart()) / pinkAttackCount()) % 2 === 0;
         const w = 28;
         const h = 192;
         const speed = 2.1;
+        if (pinkPick() === 3) {
+          // Twin towers: one from each side, the right one starting a little further out so they do not arrive together.
+          bullets.push({ x: arena.x - w / 2, y: arena.y + arena.h - h / 2, vx: speed, vy: 0, w, h, pink: true, kind: "pots" });
+          bullets.push({ x: arena.x + arena.w + w / 2 + 110, y: arena.y + arena.h - h / 2, vx: -speed, vy: 0, w, h, pink: true, kind: "pots" });
+          return;
+        }
+        if (pinkPick() >= 5) {
+          const side = attackWave % 2 ? 1 : -1;
+          const floorY = arena.y + arena.h;
+          const startX = side < 0 ? arena.x + arena.w : arena.x;
+          const pick = pinkPick();
+          if (pick === 5) {
+            bullets.push({ x: startX - side * 20, y: floorY - 11, vx: 3.2 * side, vy: 0, w: 64, h: 22, pink: true, kind: "pin" });
+          } else if (pick === 6) {
+            // Low plates must be jumped, high ones are passed under.
+            const low = attackWave % 2 === 0;
+            bullets.push({ x: startX - side * 20, y: floorY - (low ? 24 : 100), vx: 2.6 * side, vy: 0, w: 56, h: 10, pink: true, kind: "plate" });
+          } else if (pick === 7) {
+            for (let i = 0; i < 5; i++) bullets.push({ x: arena.x + 10 + Math.random() * (arena.w - 20), y: arena.y - 4 - Math.random() * 18, vx: 0, vy: 3.2 + Math.random() * 1.2, w: 8, h: 12, pink: true, kind: "sprinkle", flavor: i });
+          } else if (pick === 8) {
+            bullets.push({ x: startX - side * 9, y: floorY - 85, vx: 3.6 * side, vy: 0, w: 18, h: 170, pink: true, kind: "whisk" });
+          } else {
+            [[8, -4.5], [20, -1]].forEach(([gap, lift]) => bullets.push({ x: startX - side * gap, y: floorY - 8, vx: 1.8 * side, vy: lift, w: 16, h: 16, pink: true, kind: "cherry" }));
+          }
+          return;
+        }
+        if (pinkPick() === 4) {
+          // Cupcake rain: one falls somewhere in the box, and every third one drops right above the heart.
+          const x = attackWave % 3 === 2 ? heart.x : arena.x + 14 + Math.random() * (arena.w - 28);
+          bullets.push({ x, y: arena.y - 10, vx: 0, vy: 2.6, w: foodSize, h: foodSize, pink: true, kind: "rain", flavor: attackWave % 3 });
+          return;
+        }
         bullets.push({
           x: fromLeft ? arena.x - w / 2 : arena.x + arena.w + w / 2,
           y: arena.y + arena.h - h / 2,
@@ -3078,6 +3152,43 @@
             rect(left + 2, y + 5, bullet.w - 4, 19, pot % 2 ? "#ffe45c" : "#ff7fbf");
             rect(left, y + 2, bullet.w, 5, "#fff1e8");
           }
+          return;
+        }
+        if (bullet.kind === "pin") {
+          // A rolling pin: a wooden roller with two handles.
+          rect(left + 10, top + 2, bullet.w - 20, bullet.h - 4, "#d9a066");
+          rect(left + 10, top + 2, bullet.w - 20, 4, "#f0c48a");
+          rect(left + 10, top + bullet.h - 6, bullet.w - 20, 4, "#a8743f");
+          rect(left, top + 7, 10, 8, "#8a5a36");
+          rect(left + bullet.w - 10, top + 7, 10, 8, "#8a5a36");
+          return;
+        }
+        if (bullet.kind === "plate") {
+          rect(left, top + 2, bullet.w, 6, "#f4f1ea");
+          rect(left + 6, top + 8, bullet.w - 12, 2, "#c9c4b8");
+          rect(left, top + 2, bullet.w, 2, "#8fd3ff");
+          return;
+        }
+        if (bullet.kind === "sprinkle") {
+          rect(left, top, bullet.w, bullet.h, ["#ff7fbf", "#ffe45c", "#7fe0ff", "#9dff9d", "#c9a0ff"][bullet.flavor % 5]);
+          return;
+        }
+        if (bullet.kind === "whisk") {
+          // A whisk: a handle at the bottom and loops of wire above it.
+          rect(bullet.x - 3, top + 110, 6, 60, "#7a3454");
+          rect(bullet.x - 5, top + 104, 10, 8, "#aab1c4");
+          for (let loop = 0; loop < 4; loop++) {
+            rect(left + loop * 2, top + 6 + loop * 3, 2, 98 - loop * 6, "#d0d6e6");
+            rect(left + bullet.w - 2 - loop * 2, top + 6 + loop * 3, 2, 98 - loop * 6, "#d0d6e6");
+          }
+          rect(left, top, bullet.w, 8, "#d0d6e6");
+          return;
+        }
+        if (bullet.kind === "cherry") {
+          rect(left + 2, top + 4, 12, 12, "#d81f3c");
+          rect(left, top + 6, 16, 8, "#d81f3c");
+          rect(left + 4, top + 6, 3, 3, "#ffb0bd");
+          rect(left + 8, top, 2, 5, "#3f9a4a");
           return;
         }
         // A cupcake: a paper cup, a swirl of icing in pink or yellow and a cherry.
@@ -3191,7 +3302,16 @@
         return chapter === 3 && !testMatch ? 4 : enemyAttacks.length;
       }
 
+      // Chapter 1 swaps every round, like chapter 2: red soul on the odd rounds, yellow soul on the even ones.
+      // Once Nix's break bar is broken the red turns are over and it is always the yellow soul.
+      let chapter1YellowOnly = false;
+      // The yellow sword only stabs the soul on the first yellow turn of a fight.
+      let yellowSwordSeen = false;
+      // How many yellow turns there have been, so the slow shots and the scythe take turns.
+      let yellowTurnCount = 0;
+
       function yellowSoulActive() {
+        if (chapter === 1) return chapter1YellowOnly || round % 2 === 0 && breakBarRemaining > 0;
         // Chapter 5's real fight only has a yellow soul in its first dark phase.
         if (chapter === 5 && !training) return darkPhaseSoul() === "yellow";
         return chapter !== 2 && chapter !== 4 && round >= yellowStartRound() && breakBarRemaining > 0;
@@ -3225,7 +3345,7 @@
       function currentAttack() {
         if (blueSoulActive()) {
           const [name, description] = blueTexts[language].attacks[bluePick()];
-          return { name, description, interval: 3600, color: "#4a2418" };
+          return { name, description, interval: blueIntervals[bluePick()], color: "#4a2418" };
         }
         if (chapter === 2) {
           const attacks = testMatch ? dirtAttacks : threadAttacks;
@@ -4752,7 +4872,7 @@
         if (!training) startIntroTalk();
         else if (chapter === 2 || chapter === 4) {
           // The soul guide goes straight to the first green or pink turn.
-          round = enemyAttacks.length;
+          round = specialSoulStart();
           beginEnemyTurn("");
         }
       }
@@ -6370,7 +6490,7 @@
         if (!trainingFinished) {
           // The practice jumps to the yellow soul rounds, which come earlier in chapter 3.
           const practiceRound = trainingRounds[trainingStage];
-          round = (practiceRound >= 8 ? practiceRound - 8 + yellowStartRound() : practiceRound) - 1;
+          round = (practiceRound >= 8 ? (chapter === 1 ? 8 + (practiceRound - 8) * 2 : practiceRound - 8 + yellowStartRound()) : practiceRound) - 1;
         }
         refillBattle();
         // The last lesson: a full MS bar, and someone to heal.
@@ -6393,6 +6513,11 @@
         training = false;
         trainingFinished = false;
         trainingEndLeft = 0;
+        greenSwordSeen = false;
+        yellowSwordSeen = false;
+        chapter1YellowOnly = false;
+        yellowTurnCount = 0;
+        chapter2GreenOnly = false;
         tutorialEnabled = false;
         shopData.mode = "normal";
         shopData.playaround = "";
@@ -7165,7 +7290,9 @@
         greenTurn = false;
         arena.x = 280;
         arena.w = 400;
-        if (darkPhaseSoul() === "green" || chapter === 2 && !testMatch && round >= enemyAttacks.length && breakBarRemaining > 0) {
+        if (darkPhaseSoul() === "green" || chapter === 2 && !testMatch && (chapter2GreenOnly || round % 2 === 0 && breakBarRemaining > 0)) {
+          // Chapter 2 swaps every round: red soul on the odd rounds, green soul on the even ones.
+          // Once Thread's green soul bar is broken it stops swapping: from then on it is always the green soul.
           startGreenTurn(result);
           return;
         }
@@ -7177,9 +7304,11 @@
         heart.y = arena.y + arena.h - 14;
         heart.vy = 0;
         heart.invulnerable = 0;
-        yellowSwordTurn = round === yellowStartRound() && yellowSoul;
+        yellowSwordTurn = chapter === 1 ? yellowSoul && !yellowSwordSeen : round === yellowStartRound() && yellowSoul;
+        if (chapter === 1 && yellowSoul) yellowSwordSeen = true;
         // Yellow soul rounds only use two attacks, taking turns: slow shots (8, 10, ...) and the scythe (9, 11, ...).
-        scytheTurn = yellowSoul && (round - (darkness ? darkPhaseStart() : yellowStartRound())) % 2 === 1;
+        scytheTurn = yellowSoul && (chapter === 1 ? yellowTurnCount % 2 === 1 : (round - (darkness ? darkPhaseStart() : yellowStartRound())) % 2 === 1);
+        if (chapter === 1 && yellowSoul) yellowTurnCount++;
         slowShotTurn = yellowSoul && !scytheTurn;
         scytheFirstSide = Math.random() < .5 ? 0 : 1;
         forkTurn = pinkSoulActive() && pinkPick() === 0;
@@ -7192,14 +7321,14 @@
           heart.y = arena.y + arena.h - forkPlatforms[0].up - 11;
         }
         superJumping = false;
-        pinkSwordTurn = pinkSoulActive() && round === enemyAttacks.length;
-        blueSwordTurn = blueSoulActive() && round === enemyAttacks.length;
+        pinkSwordTurn = pinkSoulActive() && round === specialSoulStart();
+        blueSwordTurn = blueSoulActive() && round === specialSoulStart();
         dashLeft = 0;
         dashUsed = false;
         spinStart = -spinTime;
         if (!yellowSoul && !pinkSoulActive() && !blueSoulActive()) pickAttack();
         // The first slide or wall comes soon after the turn starts.
-        if (blueSoulActive()) spawnClock = 3100;
+        if (blueSoulActive()) spawnClock = blueIntervals[bluePick()] - 500;
         // The first pot or plate comes soon after the turn starts.
         if (pinkSoulActive() && !forkTurn) spawnClock = pinkAttackIntervals[pinkPick()] - (pinkPick() === 2 ? 1200 : 500);
         if (pinkSoulActive() && pinkPick() === 2) layFood();
@@ -8711,6 +8840,7 @@
               breakBarRemaining = Math.max(0, breakBarRemaining - (shot.fullyCharged ? 10 : 1));
               barBroken = breakBarRemaining === 0;
               if (barBroken) {
+                if (chapter === 1) chapter1YellowOnly = true;
                 bonus = Math.min(400, foe.hp);
                 foe.hp -= bonus;
               }
@@ -8839,6 +8969,15 @@
           if (bullet.ink && !updateInkBullet(bullet, i, bulletSpeed, delta)) continue;
           bullet.y += bullet.vy * bulletSpeed * delta / 16;
           bullet.x += bullet.vx * bulletSpeed * delta / 16;
+          if (bullet.kind === "cherry") {
+            // A bouncing cherry: gravity pulls it down and the floor throws it back up.
+            bullet.vy += .2 * bulletSpeed * delta / 16;
+            const cherryFloor = arena.y + arena.h - bullet.h / 2;
+            if (bullet.y >= cherryFloor && bullet.vy > 0) {
+              bullet.y = cherryFloor;
+              bullet.vy = -5;
+            }
+          }
           if (bullet.kind === "food") {
             if (bullet.vy || bullet.y < arena.y + arena.h - bullet.h / 2) bullet.vy += (bullet.vy < 0 ? foodGravity : foodFallGravity) * bulletSpeed * delta / 16;
             moveFood(bullet);
@@ -8891,6 +9030,10 @@
       let greenTurn = false;
       // On the first green turn a green sword stabs the red soul to turn it green.
       let greenSwordTurn = false;
+      // The sword only stabs the soul on the first green turn of a fight. After that the soul just changes colour.
+      let greenSwordSeen = false;
+      // Set when the green soul bar is broken in chapter 2: the red turns are over.
+      let chapter2GreenOnly = false;
       const greenIntroTime = () => greenSwordTurn ? yellowIntro : 0;
       const soulIsGreen = () => greenTurn && (!greenSwordTurn || elapsed >= swordStrikeTime);
       let shieldSide = "up";
@@ -8905,7 +9048,8 @@
       function startGreenTurn(result) {
         greenTurn = true;
         // Chapter 5 changes soul without the sword.
-        greenSwordTurn = chapter !== 5 && round === enemyAttacks.length;
+        greenSwordTurn = chapter !== 5 && !greenSwordSeen;
+        if (chapter !== 5) greenSwordSeen = true;
         yellowSwordTurn = false;
         scytheTurn = false;
         slowShotTurn = false;
@@ -9022,6 +9166,7 @@
           breakBarRemaining = Math.max(0, breakBarRemaining - 5);
           barBroken = breakBarRemaining === 0;
           if (barBroken) {
+            if (chapter === 2 && !testMatch) chapter2GreenOnly = true;
             bonus = Math.min(400, foe.hp);
             foe.hp -= bonus;
           }
