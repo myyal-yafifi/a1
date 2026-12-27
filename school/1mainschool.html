@@ -368,7 +368,7 @@
   </div>
   <div class="notice" id="notice" role="alert" hidden></div>
   <main class="title-screen" id="title-screen">
-    <p class="version" lang="en" dir="ltr">VERSION <span id="version-number">50</span></p>
+    <p class="version" lang="en" dir="ltr">VERSION <span id="version-number">51</span></p>
     <img id="title-friends" src="friends.png" alt="">
     <div class="title-card">
       <p class="soul-counter"><span class="soul-heart" aria-hidden="true">&#9829;</span>&#32;<span id="soul-label">DARK SOULS</span>: <strong id="soul-count">0</strong></p>
@@ -1409,6 +1409,14 @@
         .map(id => gear.find(item => item.id === id && gearMade(item)))
         .filter(Boolean).slice(0, maxEquipped);
 
+      // Entering a different chapter takes all equipment off. The items stay owned.
+      function resetGearForChapter() {
+        if (shopData.equippedChapter === chapterNumber()) return;
+        shopData.equipped = [];
+        shopData.equippedChapter = chapterNumber();
+        saveShop();
+      }
+
       // What all the equipped pieces add together.
       const gearTotal = stat => equippedGear().reduce((sum, item) => sum + (item[stat] || 0), 0);
 
@@ -1737,6 +1745,7 @@
         testMatch = number === 6;
         chapterSeven = number === 7;
         chapter = testMatch ? 2 : chapterSeven ? 5 : number;
+        resetGearForChapter();
         // Each chapter's tutorial starts switched off.
         tutorialEnabled = false;
         showLanguageChoice(false);
@@ -9975,6 +9984,8 @@
       } catch (error) {
         console.warn("Could not read the chapter", error);
       }
+      // Reloading can land in another chapter too.
+      resetGearForChapter();
       const chosenLanguage = savedLanguage();
       if (chosenLanguage) {
         setLanguage(chosenLanguage);
