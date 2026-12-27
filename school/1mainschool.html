@@ -368,7 +368,7 @@
   </div>
   <div class="notice" id="notice" role="alert" hidden></div>
   <main class="title-screen" id="title-screen">
-    <p class="version" lang="en" dir="ltr">VERSION <span id="version-number">49</span></p>
+    <p class="version" lang="en" dir="ltr">VERSION <span id="version-number">50</span></p>
     <img id="title-friends" src="friends.png" alt="">
     <div class="title-card">
       <p class="soul-counter"><span class="soul-heart" aria-hidden="true">&#9829;</span>&#32;<span id="soul-label">DARK SOULS</span>: <strong id="soul-count">0</strong></p>
@@ -1298,7 +1298,7 @@
       function playaroundOn() {
         return !training && chapterPlayaround() === "rhp";
       }
-      let shopData = { unlocked: false, language: "en", modes: {}, arounds: {}, crafted: {}, equipped: {} };
+      let shopData = { unlocked: false, language: "en", modes: {}, arounds: {}, crafted: {}, equipped: [] };
 
       // Browser storage can be blocked, so the game must work without it.
       function loadShop() {
@@ -1382,7 +1382,7 @@
       }
 
       // ---- Equipment shop (in the Extras) ----
-      // Souls make equipment: they are needed, not spent. One piece at a time, and it works for every friend in the team.
+      // Souls make equipment: they are needed, not spent. Up to three pieces at once, and they work for every friend in the team.
       // "souls" is chapter number: how many of that chapter's soul. "heal" is the extra HP a healing item gives, "ms" the extra MS every time you gain some.
       // "names" are in English, Dutch and Arabic.
       const gear = [
@@ -1390,9 +1390,9 @@
         { id: "magicToken", ms: 5, souls: { 2: 1, 5: 2, 6: 2 }, names: { en: "magic token", nl: "magische munt", ar: "العملة السحرية" }, about: { en: "A token of success, filled with magical energy.", nl: "Een teken van succes, vol magische energie.", ar: "رمز النجاح، مملوء بالطاقة السحرية." } }
       ];
       const gearTexts = {
-        en: { title: "EQUIPMENT", info: "Make equipment with your souls, then equip it.", heal: "Items heal {n} more HP", ms: "Gain {n} more MS every time", note: "Souls will not be used up!", buy: "BUY", close: "CLOSE", kept: "Your souls are not used up.", missing: "Not enough souls", got: "You made: {name}!" },
-        nl: { title: "UITRUSTING", info: "Maak uitrusting met je zielen en rust je team uit.", heal: "Items genezen {n} HP extra", ms: "Krijg telkens {n} MS extra", note: "Je zielen raak je niet kwijt!", buy: "KOPEN", close: "SLUITEN", kept: "Je zielen raak je niet kwijt.", missing: "Niet genoeg zielen", got: "Gemaakt: {name}!" },
-        ar: { title: "المعدات", info: "اصنع المعدات بأرواحك ثم جهّز فريقك.", heal: "الأغراض تشفي {n} HP إضافية", ms: "تحصل على {n} MS إضافية في كل مرة", note: "لن تُستهلك الأرواح!", buy: "شراء", close: "إغلاق", kept: "لن تخسر أرواحك.", missing: "الأرواح غير كافية", got: "صنعت: {name}!" }
+        en: { title: "EQUIPMENT", info: "Make equipment with your souls, then equip it.", heal: "Items heal {n} more HP", ms: "Gain {n} more MS every time", note: "Souls will not be used up!", tooMany: "You can only equip {n} at once", buy: "BUY", close: "CLOSE", kept: "Your souls are not used up.", missing: "Not enough souls", got: "You made: {name}!" },
+        nl: { title: "UITRUSTING", info: "Maak uitrusting met je zielen en rust je team uit.", heal: "Items genezen {n} HP extra", ms: "Krijg telkens {n} MS extra", note: "Je zielen raak je niet kwijt!", tooMany: "Je kunt er maar {n} tegelijk uitrusten", buy: "KOPEN", close: "SLUITEN", kept: "Je zielen raak je niet kwijt.", missing: "Niet genoeg zielen", got: "Gemaakt: {name}!" },
+        ar: { title: "المعدات", info: "اصنع المعدات بأرواحك ثم جهّز فريقك.", heal: "الأغراض تشفي {n} HP إضافية", ms: "تحصل على {n} MS إضافية في كل مرة", note: "لن تُستهلك الأرواح!", tooMany: "يمكنك تجهيز {n} فقط في الوقت نفسه", buy: "شراء", close: "إغلاق", kept: "لن تخسر أرواحك.", missing: "الأرواح غير كافية", got: "صنعت: {name}!" }
       };
 
       // How many of each chapter's soul the player has.
@@ -1403,8 +1403,14 @@
       const gearMade = item => !!shopData.crafted?.[item.id];
       const gearAffordable = item => Object.entries(item.souls).every(([number, count]) => soulsOfChapter(Number(number)) >= count);
 
-      // The equipment the team is using, if any.
-      const equippedGear = () => gear.find(item => item.id === shopData.equipped?.armor && gearMade(item));
+      const maxEquipped = 3;
+      // The equipment the team is using. Older saves kept one piece in an object instead of a list.
+      const equippedGear = () => Object.values(shopData.equipped || {})
+        .map(id => gear.find(item => item.id === id && gearMade(item)))
+        .filter(Boolean).slice(0, maxEquipped);
+
+      // What all the equipped pieces add together.
+      const gearTotal = stat => equippedGear().reduce((sum, item) => sum + (item[stat] || 0), 0);
 
       const gearEffect = (item, lang) => item.heal ? gearTexts[lang].heal.replace("{n}", item.heal) : gearTexts[lang].ms.replace("{n}", item.ms);
 
@@ -1470,8 +1476,10 @@
           gearPopupItem = item;
           return;
         }
-        const wearing = shopData.equipped?.armor === item.id;
-        shopData.equipped = { ...shopData.equipped, armor: wearing ? "" : item.id };
+        const worn = equippedGear().map(entry => entry.id);
+        if (worn.includes(item.id)) shopData.equipped = worn.filter(id => id !== item.id);
+        else if (worn.length < maxEquipped) shopData.equipped = [...worn, item.id];
+        else showNotice(gearTexts[shopData.language].tooMany.replace("{n}", maxEquipped));
       }
 
       // The extras have three views: the game modes (with buttons to the other two), the playarounds and the equipment shop.
@@ -1529,7 +1537,7 @@
           const words = gearTexts[lang];
           // Each button only has the item's name; the rest is in the box that opens.
           const rows = gear.map(item => {
-            const button = option(item.names[lang].toUpperCase(), "", gearMade(item) ? equippedGear() === item : null, () => pressGear(item), item.id);
+            const button = option(item.names[lang].toUpperCase(), "", gearMade(item) ? equippedGear().includes(item) : null, () => pressGear(item), item.id);
             button.querySelector("small").remove();
             return button;
           });
@@ -2831,7 +2839,7 @@
       const soulScale = () => msBuffRounds > 0 ? .6 : 1;
 
       // Extra MS from the equipment, every time some is gained.
-      const msBonus = () => equippedGear()?.ms || 0;
+      const msBonus = () => gearTotal("ms");
 
       function gainMs(amount) {
         tp = Math.min(superCost, tp + amount + msBonus());
@@ -7424,7 +7432,7 @@
 
       // Extra HP from the equipment, for every healing item.
       function healBonus() {
-        return equippedGear()?.heal || 0;
+        return gearTotal("heal");
       }
 
       function openSnackTargetMenu(itemId) {
