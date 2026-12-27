@@ -66,6 +66,18 @@
     #shop-modes button[aria-pressed="true"], #shop-playarounds button[aria-pressed="true"] { border-color: #1eae50; background: #0c2b18; }
     #shop-modes small, #shop-playarounds small { display: block; margin-top: 4px; color: #d3c9df; font-weight: 400; }
     #shop-back { width: 100%; margin-top: 8px; }
+    /* The equipment button above the extras box (CHALLENGES while the equipment is showing). */
+    #shop { align-content: safe center; justify-items: center; gap: 10px; }
+    #shop[hidden] { display: none; }
+    #shop .shop-card { max-height: calc(100dvh - 110px); }
+    #shop-gear { width: min(460px, 100%); min-height: 44px; border: 3px solid #e6decb; background: #10101cf0; color: #f7de77; font-weight: 900; letter-spacing: .08em; cursor: pointer; }
+    #shop-gear:focus-visible, #shop-gear:hover { border-color: #ffe66d; color: #ffe66d; outline: none; }
+    #gear-popup[hidden] { display: none; }
+    #gear-popup { background: #000a; }
+    #gear-popup .tutorial-box { background: #10101c; }
+    #gear-popup button:focus { background: #ffe66d; color: #10101c; outline: none; }
+    #gear-buy[aria-disabled="true"] { opacity: .5; cursor: not-allowed; }
+    #gear-close { margin-top: 8px; }
     .title-card p.soul-counter { margin: 0 0 12px; padding: 6px 10px; border: 2px solid #7a5aa8; background: #150b22; color: #d9b8ff; font-weight: 900; letter-spacing: .08em; }
     #title-screen { align-content: center; justify-items: center; gap: 10px; }
     #title-screen .title-card img { width: min(100px, 14vh); }
@@ -131,7 +143,17 @@
     #shop-button.denied .shop-lock { animation: lock-shake .4s linear; }
     #shop-button.burning .shop-lock { animation: lock-burn 1.4s ease-in forwards; }
     .burn-flame { position: absolute; bottom: 20%; width: 10px; height: 14px; border-radius: 50% 50% 50% 50% / 65% 65% 35% 35%; background: radial-gradient(circle at 50% 70%, #f2d9ff, #a23cff 45%, #1a0526); pointer-events: none; animation: flame-rise .7s ease-out forwards; }
-    .flying-soul { position: fixed; z-index: 40; font-size: 34px; color: #1a0526; text-shadow: 0 0 6px #d9a8ff, 0 0 16px #a23cff, 0 0 28px #7a1fd0; pointer-events: none; }
+    .flying-soul { position: fixed; z-index: 40; font-size: 34px; pointer-events: none; }
+    /* Each chapter's soul has its own color. The stroke is painted under the fill, so only its outer half shows as the outline. */
+    .soul-heart, .flying-soul { color: var(--soul-color, #000); -webkit-text-stroke: 4px var(--soul-outline, transparent); paint-order: stroke fill; text-shadow: var(--soul-glow, none); }
+    .soul-heart { font-size: 1.6em; line-height: 1; vertical-align: -.1em; }
+    /* Chapter 1's black soul has no outline, only a purple glow so it shows on the dark menu. */
+    [data-soul="1"] { --soul-color: #000; --soul-outline: transparent; --soul-glow: 0 0 6px #d9a8ff, 0 0 14px #a23cff; }
+    [data-soul="2"] { --soul-color: #0f6b24; --soul-outline: #9a9a9a; --soul-glow: none; }
+    [data-soul="3"] { --soul-color: #17248a; --soul-outline: #ffe14a; --soul-glow: none; }
+    [data-soul="4"] { --soul-color: #ff5fb7; --soul-outline: #ffe14a; --soul-glow: none; }
+    [data-soul="5"] { --soul-color: #000; --soul-outline: #fff; --soul-glow: none; }
+    [data-soul="6"] { --soul-color: #8b5a2b; --soul-outline: #14532d; --soul-glow: none; }
     @keyframes lock-shake { 25% { transform: translateX(-6px) rotate(-12deg); } 75% { transform: translateX(6px) rotate(12deg); } }
     @keyframes lock-burn { 20% { transform: scale(1.5) rotate(-10deg); filter: brightness(1.6) drop-shadow(0 0 8px #ff8a1e); } 55% { transform: scale(1.7) rotate(10deg); filter: sepia(1) saturate(8) hue-rotate(-30deg) drop-shadow(0 0 14px #ff5a1e); } 100% { transform: translateY(14px) scale(.2); filter: brightness(0); opacity: 0; } }
     @keyframes shop-burn-button { 25%, 65% { border-color: #a23cff; box-shadow: 0 0 22px #a23cff, inset 0 0 18px #ff6a1e; } }
@@ -335,7 +357,7 @@
     }
   </style>
 </head>
-<body>
+<body data-soul="1">
   <div class="tutorial-popup" id="tutorial-popup" role="dialog" aria-modal="true" aria-labelledby="tutorial-title" aria-describedby="tutorial-text" hidden>
     <div class="tutorial-box">
       <img id="tutorial-portrait" src="electro-talk.png" alt="" hidden>
@@ -346,10 +368,10 @@
   </div>
   <div class="notice" id="notice" role="alert" hidden></div>
   <main class="title-screen" id="title-screen">
-    <p class="version" lang="en" dir="ltr">VERSION <span id="version-number">48</span></p>
+    <p class="version" lang="en" dir="ltr">VERSION <span id="version-number">49</span></p>
     <img id="title-friends" src="friends.png" alt="">
     <div class="title-card">
-      <p class="soul-counter">&#9829; <span id="soul-label">DARK SOULS</span>: <strong id="soul-count">0</strong></p>
+      <p class="soul-counter"><span class="soul-heart" aria-hidden="true">&#9829;</span>&#32;<span id="soul-label">DARK SOULS</span>: <strong id="soul-count">0</strong></p>
       <img src="nix.png" alt="">
       <h1>Nix, the Shadow's Core</h1>
       <p id="language-prompt" hidden><span lang="en">Choose your language</span><br><span lang="nl">Kies je taal</span><br><span lang="ar" dir="rtl">اختر لغتك</span></p>
@@ -371,11 +393,23 @@
     <button type="button" id="settings-button">SETTINGS/MUSIC</button>
   </main>
   <main class="title-screen" id="shop" aria-labelledby="shop-title" hidden>
+    <button type="button" id="shop-gear" data-id="gear"></button>
     <div class="title-card shop-card">
       <h1 id="shop-title"></h1>
       <div id="shop-playarounds"></div>
       <div id="shop-modes"></div>
       <button type="button" id="shop-back"></button>
+    </div>
+    <!-- The box of the equipment you want to buy, on top of the shop. -->
+    <div class="tutorial-popup" id="gear-popup" role="dialog" aria-modal="true" aria-labelledby="gear-name" aria-describedby="gear-about" hidden>
+      <div class="tutorial-box">
+        <h2 id="gear-name"></h2>
+        <p id="gear-about"></p>
+        <p id="gear-effect"></p>
+        <p id="gear-cost"></p>
+        <button type="button" id="gear-buy"></button>
+        <button type="button" id="gear-close"></button>
+      </div>
     </div>
   </main>
   <main class="title-screen" id="chapters" aria-labelledby="chapters-title" hidden>
@@ -568,6 +602,8 @@
       let chapter = 1;
       // Chapter 6 is for now a test match: chapter 2's fight, against Discuss instead of Thread, with its own opening story and no ending. Winning gives a junk soul, which opens its shop.
       let testMatch = false;
+      // The chapter 7 placeholder: chapter 5's fight with its own opening story.
+      let chapterSeven = false;
       const chapterTwoTexts = {
         en: { enemy: "Thread", friend: "WOLLY", weapon: "fluffy paw", title: "Thread, the Grave of the Lost", subtitle: "Two friends. One deep hole.", encounter: "CHAPTER 2", wonEnding: "THREAD CRUMBLES TO PIECES", wonStatus: "The hole is quiet again.", wonMessage: "Pompai and Wolly beat Thread together.", lostEnding: "LOST IN THREAD'S GRAVE", lostMessage: "Thread was too strong this time." },
         nl: { enemy: "Thread", friend: "WOLLY", weapon: "zachte poot", title: "Thread, het graf van de verlorenen", subtitle: "Twee vrienden. Eén diep gat.", encounter: "HOOFDSTUK 2", wonEnding: "THREAD VALT IN STUKKEN UITEEN", wonStatus: "Het gat is weer rustig.", wonMessage: "Pompai en Wolly hebben Thread samen verslagen.", lostEnding: "VERLOREN IN HET GRAF VAN THREAD", lostMessage: "Thread was dit keer te sterk." },
@@ -1260,9 +1296,9 @@
         ar: { title: "الإضافات", modes: "أوضاع اللعب", playarounds: "أوضاع اللهو", rhp: ["R.HP", "بعد كل هجوم من الزعيم، تصبح صحتك عشوائية من 1 إلى أقصى صحتك. الفوز لا يمنح روحاً."], playaroundsInfo: "تحديات إضافية للمتعة فقط. بلا أرواح.", challenges: "التحديات", challengesInfo: "العودة إلى أوضاع اللعب.", rhpTag: "R.HP", noSoul: "كان وضع لهو مفعلاً، لذلك لم تحصل على روح.", team: ["بناء الفريق", "اختر من يقاتل معك من الأصدقاء الذين قابلتهم. الفوز لا يمنح روحاً."], teamTag: "TEAM", teamInfo: "العودة إلى أوضاع اللهو.", teamDefault: "الفريق الافتراضي", teamDefaultInfo: "العودة إلى فريق هذا الفصل الأصلي.", teamMax: "الفريق فيه ثلاثة أصدقاء على الأكثر.", teamMin: "الفريق يحتاج إلى صديق واحد على الأقل.", teamGuide: "دليل الروح يستخدم دائماً فريق الفصل الأصلي.", hp: "HP", friendInfo: { pompai: "السوبر: يشفي الفريق كله.", electro: "السوبر: عشر ضربات سريعة.", skely: "السوبر: الهجمات أقوى مرتين لمدة 3 جولات.", wolly: "السوبر: الفريق يتلقى نصف الضرر لمدة 3 جولات.", mitch: "السوبر: المزيد من MS لمدة جولتين.", twisty: "السوبر: يصد الضربة التالية." } }
       };
       function playaroundOn() {
-        return !training && shopData.playaround === "rhp";
+        return !training && chapterPlayaround() === "rhp";
       }
-      let shopData = { unlocked: false, language: "en", mode: "normal", playaround: "" };
+      let shopData = { unlocked: false, language: "en", modes: {}, arounds: {}, crafted: {}, equipped: {} };
 
       // Browser storage can be blocked, so the game must work without it.
       function loadShop() {
@@ -1273,8 +1309,6 @@
           console.warn("Could not load the shop", error);
         }
         if (!shopTexts[shopData.language]) shopData.language = "en";
-        if (!gameModes.includes(shopData.mode)) shopData.mode = "normal";
-        if (!playarounds.includes(shopData.playaround)) shopData.playaround = "";
       }
 
       function saveShop() {
@@ -1285,18 +1319,37 @@
         }
       }
 
+      // Each chapter keeps its own game mode and playaround, so picking one does not change the other chapters.
+      function chapterMode() {
+        const mode = shopData.modes?.[chapterNumber()];
+        return gameModes.includes(mode) ? mode : "normal";
+      }
+
+      function setChapterMode(mode) {
+        shopData.modes = { ...shopData.modes, [chapterNumber()]: mode };
+      }
+
+      function chapterPlayaround() {
+        const around = shopData.arounds?.[chapterNumber()];
+        return playarounds.includes(around) ? around : "";
+      }
+
+      function setChapterPlayaround(around) {
+        shopData.arounds = { ...shopData.arounds, [chapterNumber()]: around };
+      }
+
       // Modes come from the shop, which opens after the first win.
       function hitlessMode() {
-        return !training && darkSouls() > 0 && shopData.mode === "hitless";
+        return !training && darkSouls() > 0 && chapterMode() === "hitless";
       }
 
       // How many times stronger and faster Nix's attacks are.
       function attackBoost() {
-        return !training && darkSouls() > 0 && shopData.mode === "double" ? 2 : 1;
+        return !training && darkSouls() > 0 && chapterMode() === "double" ? 2 : 1;
       }
 
       function soloMode() {
-        return !training && darkSouls() > 0 && shopData.mode === "solo";
+        return !training && darkSouls() > 0 && chapterMode() === "solo";
       }
 
       // Picks who chooses first. In 1PT only one friend gets a turn each round.
@@ -1328,16 +1381,113 @@
           .map(words => twistyWords(words, lang));
       }
 
-      // The extras have two views: the game modes (with a button to the playarounds) and the playarounds.
+      // ---- Equipment shop (in the Extras) ----
+      // Souls make equipment: they are needed, not spent. One piece at a time, and it works for every friend in the team.
+      // "souls" is chapter number: how many of that chapter's soul. "heal" is the extra HP a healing item gives, "ms" the extra MS every time you gain some.
+      // "names" are in English, Dutch and Arabic.
+      const gear = [
+        { id: "tastefulHerbs", heal: 10, souls: { 3: 1, 4: 2 }, names: { en: "tasteful herbs", nl: "smakelijke kruiden", ar: "أعشاب لذيذة" }, about: { en: "Tasteful, lovely herbs that make any meal better!", nl: "Smakelijke, heerlijke kruiden die elke maaltijd beter maken!", ar: "أعشاب لذيذة ورائعة تجعل أي وجبة أفضل!" } },
+        { id: "magicToken", ms: 5, souls: { 2: 1, 5: 2, 6: 2 }, names: { en: "magic token", nl: "magische munt", ar: "العملة السحرية" }, about: { en: "A token of success, filled with magical energy.", nl: "Een teken van succes, vol magische energie.", ar: "رمز النجاح، مملوء بالطاقة السحرية." } }
+      ];
+      const gearTexts = {
+        en: { title: "EQUIPMENT", info: "Make equipment with your souls, then equip it.", heal: "Items heal {n} more HP", ms: "Gain {n} more MS every time", note: "Souls will not be used up!", buy: "BUY", close: "CLOSE", kept: "Your souls are not used up.", missing: "Not enough souls", got: "You made: {name}!" },
+        nl: { title: "UITRUSTING", info: "Maak uitrusting met je zielen en rust je team uit.", heal: "Items genezen {n} HP extra", ms: "Krijg telkens {n} MS extra", note: "Je zielen raak je niet kwijt!", buy: "KOPEN", close: "SLUITEN", kept: "Je zielen raak je niet kwijt.", missing: "Niet genoeg zielen", got: "Gemaakt: {name}!" },
+        ar: { title: "المعدات", info: "اصنع المعدات بأرواحك ثم جهّز فريقك.", heal: "الأغراض تشفي {n} HP إضافية", ms: "تحصل على {n} MS إضافية في كل مرة", note: "لن تُستهلك الأرواح!", buy: "شراء", close: "إغلاق", kept: "لن تخسر أرواحك.", missing: "الأرواح غير كافية", got: "صنعت: {name}!" }
+      };
+
+      // How many of each chapter's soul the player has.
+      function soulsOfChapter(number) {
+        return [darkSouls, graveSouls, bankSouls, pastrySouls, darkerSouls, junkSouls][number - 1]();
+      }
+
+      const gearMade = item => !!shopData.crafted?.[item.id];
+      const gearAffordable = item => Object.entries(item.souls).every(([number, count]) => soulsOfChapter(Number(number)) >= count);
+
+      // The equipment the team is using, if any.
+      const equippedGear = () => gear.find(item => item.id === shopData.equipped?.armor && gearMade(item));
+
+      const gearEffect = (item, lang) => item.heal ? gearTexts[lang].heal.replace("{n}", item.heal) : gearTexts[lang].ms.replace("{n}", item.ms);
+
+      // The souls an item takes, as colored hearts with how many you have out of how many you need.
+      function gearCost(item, tag) {
+        const cost = document.createElement(tag);
+        Object.entries(item.souls).forEach(([number, count]) => {
+          const heart = document.createElement("span");
+          heart.className = "soul-heart";
+          heart.dataset.soul = number;
+          heart.textContent = "\u2665";
+          cost.append(heart, ` ${Math.min(soulsOfChapter(Number(number)), count)}/${count}\u2003`);
+        });
+        return cost;
+      }
+
+      // The equipment whose box is open on top of the shop (null while it is closed).
+      let gearPopupItem = null;
+      const gearPopup = document.getElementById("gear-popup");
+      const gearBuyButton = document.getElementById("gear-buy");
+
+      function renderGearPopup() {
+        gearPopup.hidden = !gearPopupItem;
+        // The menu under the box cannot be pressed or focused.
+        shopScreen.querySelector(".title-card").inert = !!gearPopupItem;
+        document.getElementById("shop-gear").inert = !!gearPopupItem;
+        if (!gearPopupItem) return;
+        const lang = shopData.language;
+        const words = gearTexts[lang];
+        const item = gearPopupItem;
+        document.getElementById("gear-name").textContent = item.names[lang].toUpperCase();
+        document.getElementById("gear-about").textContent = item.about[lang];
+        document.getElementById("gear-effect").textContent = `${gearEffect(item, lang)}. ${words.kept}`;
+        document.getElementById("gear-cost").replaceChildren(...gearCost(item, "p").childNodes);
+        gearBuyButton.textContent = words.buy;
+        gearBuyButton.setAttribute("aria-disabled", String(!gearAffordable(item)));
+        document.getElementById("gear-close").textContent = words.close;
+      }
+
+      // Closes the box and goes back to the item's button.
+      function closeGearPopup() {
+        const id = gearPopupItem.id;
+        gearPopupItem = null;
+        renderShop();
+        shopScreen.querySelector(`[data-id="${id}"]`)?.focus();
+      }
+
+      function buyGear() {
+        const item = gearPopupItem;
+        if (!gearAffordable(item)) {
+          showNotice(gearTexts[shopData.language].missing);
+          return;
+        }
+        shopData.crafted = { ...shopData.crafted, [item.id]: true };
+        saveShop();
+        showNotice(gearTexts[shopData.language].got.replace("{name}", item.names[shopData.language]));
+        closeGearPopup();
+      }
+
+      // An item you do not own opens its box. One you own is equipped or taken off.
+      function pressGear(item) {
+        if (!gearMade(item)) {
+          gearPopupItem = item;
+          return;
+        }
+        const wearing = shopData.equipped?.armor === item.id;
+        shopData.equipped = { ...shopData.equipped, armor: wearing ? "" : item.id };
+      }
+
+      // The extras have three views: the game modes (with buttons to the other two), the playarounds and the equipment shop.
       let shopView = "main";
 
       function renderShop() {
+        renderGearPopup();
         const lang = shopData.language;
         const text = shopTexts[lang];
         const sections = shopSections[lang];
         shopScreen.dir = lang === "ar" ? "rtl" : "ltr";
         document.getElementById("shop-title").textContent = sections.title;
         document.getElementById("shop-back").textContent = text.back;
+        const gearButton = document.getElementById("shop-gear");
+        // In the equipment menu it is the way back to the challenges instead.
+        gearButton.textContent = shopView === "gear" ? sections.challenges : gearTexts[lang].title;
         const heading = words => {
           const title = document.createElement("h2");
           title.textContent = words;
@@ -1358,7 +1508,8 @@
             saveShop();
             renderShop();
             // Redrawing removes the pressed button, so focus its replacement.
-            (shopScreen.querySelector(`[data-id="${focusId}"]`) || shopScreen.querySelector("button"))?.focus();
+            if (gearPopupItem) gearBuyButton.focus();
+            else (shopScreen.querySelector(`[data-id="${focusId}"]`) || shopScreen.querySelector("button"))?.focus();
           });
           return button;
         };
@@ -1367,17 +1518,30 @@
         if (shopView === "main") {
           modes.replaceChildren(heading(sections.modes), ...gameModes.map(mode => {
             const [name, description] = modeText(lang, mode);
-            return option(name, description, shopData.mode === mode, () => { shopData.mode = mode; }, mode);
+            return option(name, description, chapterMode() === mode, () => { setChapterMode(mode); }, mode);
           }));
           // This button opens the playarounds.
           arounds.replaceChildren(option(sections.playarounds, sections.playaroundsInfo, null, () => { shopView = "playarounds"; }, "playarounds"));
           return;
         }
         modes.replaceChildren();
+        if (shopView === "gear") {
+          const words = gearTexts[lang];
+          // Each button only has the item's name; the rest is in the box that opens.
+          const rows = gear.map(item => {
+            const button = option(item.names[lang].toUpperCase(), "", gearMade(item) ? equippedGear() === item : null, () => pressGear(item), item.id);
+            button.querySelector("small").remove();
+            return button;
+          });
+          const note = document.createElement("p");
+          note.textContent = words.note;
+          arounds.replaceChildren(heading(words.title), ...rows, note);
+          return;
+        }
         // A playaround switches on and off. While one is on, winning gives no soul.
         const [rhpName, rhpDescription] = sections.rhp;
         arounds.replaceChildren(option(sections.challenges, sections.challengesInfo, null, () => { shopView = "main"; }, "challenges"), heading(sections.playarounds),
-          option(rhpName, rhpDescription, shopData.playaround === "rhp", () => { shopData.playaround = shopData.playaround === "rhp" ? "" : "rhp"; }, "rhp"));
+          option(rhpName, rhpDescription, chapterPlayaround() === "rhp", () => { setChapterPlayaround(chapterPlayaround() === "rhp" ? "" : "rhp"); }, "rhp"));
       }
 
       function shopIsLocked() {
@@ -1512,6 +1676,7 @@
       function closeShop() {
         // Back always goes to the chapter's main menu, from either view.
         shopView = "main";
+        gearPopupItem = null;
         phase = "title";
         shopScreen.hidden = true;
         titleScreen.hidden = false;
@@ -1519,7 +1684,7 @@
       }
 
       function moveShopFocus(step) {
-        const buttons = Array.from(shopScreen.querySelectorAll("button"));
+        const buttons = Array.from((gearPopupItem ? gearPopup : shopScreen).querySelectorAll("button"));
         const index = buttons.indexOf(document.activeElement);
         const next = buttons[(Math.max(0, index) + step + buttons.length) % buttons.length];
         next.focus();
@@ -1562,7 +1727,8 @@
       function openChapter(number) {
         closeChapters();
         testMatch = number === 6;
-        chapter = testMatch ? 2 : number;
+        chapterSeven = number === 7;
+        chapter = testMatch ? 2 : chapterSeven ? 5 : number;
         // Each chapter's tutorial starts switched off.
         tutorialEnabled = false;
         showLanguageChoice(false);
@@ -1741,6 +1907,11 @@
         void button.offsetWidth;
         button.classList.add("denied");
         showNotice(menuTexts[language].chapterSixLocked);
+      }
+
+      // Chapter 7 (not used for now, no button opens it): a rematch with its own boss and story, on chapter 5's fight.
+      function pressChapterSeven() {
+        openChapter(7);
       }
 
       function pressChapterThree() {
@@ -2303,6 +2474,16 @@
       electroItemImage.src = "electro-item.png";
       electroItemImage.onerror = () => console.error("Could not load electro-item.png");
       // Chapter 6's boss, Discuss, the ghost of filth.
+      // Chapter 7's boss (40 by 40) and the flame that falls into his open hand (20 by 20).
+      const adamBossImage = new Image();
+      adamBossImage.onerror = () => console.error("Could not load chapter7-boss.png");
+      adamBossImage.src = "chapter7-boss.png";
+      const forcastImage = new Image();
+      forcastImage.onerror = () => console.error("Could not load forcast-talk.png");
+      forcastImage.src = "forcast-talk.png";
+      // null until the cutscene ends: then { start } while Forcast falls, and he stays in the hand after.
+      let forcastFall = null;
+      const forcastFallTime = 4000;
       const filthImage = new Image();
       filthImage.onerror = () => console.error("Could not load discuss.png");
       filthImage.src = "discuss.png";
@@ -2516,9 +2697,9 @@
 
       // Chapter 2's bag: Pompai's snack, Wolly's snack, two pistache and a cave gem.
       const chapterTwoItemTexts = {
-        en: { share: "Oh, you got some stuff! I'll share too!", pompai: "Healing depends on friendship.", wollyName: "WOLLY SNACK", wolly: "Healing depends on friendship.", gemName: "CAVE GEM", gem: "Gives 15 MS.", gained: "{item}: +{gain} MS.", full: "MS is already full." },
-        nl: { share: "O, jullie hebben spullen! Ik deel ook!", pompai: "Hoeveel het geneest, hangt af van vriendschap.", wollyName: "WOLLY-SNACK", wolly: "Hoeveel het geneest, hangt af van vriendschap.", gemName: "GROTEDELSTEEN", gem: "Geeft 15 MS.", gained: "{item}: +{gain} MS.", full: "MS is al vol." },
-        ar: { share: "أوه، لديكم أشياء! سأشارك أنا أيضاً!", pompai: "مقدار الشفاء يعتمد على الصداقة.", wollyName: "وجبة وولي", wolly: "مقدار الشفاء يعتمد على الصداقة.", gemName: "جوهرة الكهف", gem: "تمنح 15 MS.", gained: "{item}: +{gain} MS.", full: "شريط MS ممتلئ." }
+        en: { share: "Oh, you got some stuff! I'll share too!", pompai: "Healing depends on friendship.", wollyName: "WOLLY SNACK", wolly: "Healing depends on friendship.", gemName: "CAVE GEM", gem: "Gives 20 MS.", gained: "{item}: +{gain} MS.", full: "MS is already full." },
+        nl: { share: "O, jullie hebben spullen! Ik deel ook!", pompai: "Hoeveel het geneest, hangt af van vriendschap.", wollyName: "WOLLY-SNACK", wolly: "Hoeveel het geneest, hangt af van vriendschap.", gemName: "GROTEDELSTEEN", gem: "Geeft 20 MS.", gained: "{item}: +{gain} MS.", full: "MS is al vol." },
+        ar: { share: "أوه، لديكم أشياء! سأشارك أنا أيضاً!", pompai: "مقدار الشفاء يعتمد على الصداقة.", wollyName: "وجبة وولي", wolly: "مقدار الشفاء يعتمد على الصداقة.", gemName: "جوهرة الكهف", gem: "تمنح 20 MS.", gained: "{item}: +{gain} MS.", full: "شريط MS ممتلئ." }
       };
 
       function packChapterTwoBag() {
@@ -2530,7 +2711,7 @@
         Object.assign(inventory.pompaiSnack, { quantity: 1, effect: text.pompai, heals: [10, 30] });
         inventory.wollySnack = { name: text.wollyName, quantity: 1, effect: text.wolly, type: "snack", heals: [30, 10] };
         inventory.pistache = pistache;
-        inventory.caveGem = { name: text.gemName, quantity: 1, effect: text.gem, type: "ms", amount: 15 };
+        inventory.caveGem = { name: text.gemName, quantity: 1, effect: text.gem, type: "ms", amount: 20 };
       }
 
       // Chapter 6's bag: Pompai's snack, Twisty's snack, three cactus juices and a lantern that works like a cave gem.
@@ -2649,13 +2830,17 @@
       // Mitch's super shrinks the soul to 60%, and its hitbox with it.
       const soulScale = () => msBuffRounds > 0 ? .6 : 1;
 
+      // Extra MS from the equipment, every time some is gained.
+      const msBonus = () => equippedGear()?.ms || 0;
+
       function gainMs(amount) {
-        tp = Math.min(superCost, tp + amount);
+        tp = Math.min(superCost, tp + amount + msBonus());
       }
 
       // What one hit does to this friend.
       function incomingDamage(target) {
-        return (target.defending ? 30 : 60) * attackBoost() / (defenseBuffRounds > 0 ? 2 : 1);
+        // Chapter 7's boss hits four times as hard: 240 a hit, 120 while defending.
+        return (target.defending ? 30 : 60) * (chapterSeven ? 4 : 1) * attackBoost() / (defenseBuffRounds > 0 ? 2 : 1);
       }
       let superHit = 0;
       let superBars = [];
@@ -4707,11 +4892,12 @@
       function showChapterLook() {
         document.querySelector("#title-screen h1").textContent = chapter === 5 ? chapterFiveTitles[language] : chapter === 4 ? chapterFourTitles[language] : chapter === 2 ? chapterTwoTexts[language].title : chapter === 3 ? chapterThreeTitles[language] : translations[language].title;
         const titlePicture = document.querySelector("#title-screen .title-card img");
-        titlePicture.src = testMatch ? "discuss.png" : chapter === 4 ? "hanak.png" : chapter === 2 ? "chapter2-boss.png" : chapter === 3 ? "taxar.png" : "nix.png";
+        titlePicture.src = testMatch ? "discuss.png" : chapter === 4 ? "hanak.png" : chapter === 2 ? "chapter2-boss.png" : chapter === 3 ? "taxar.png" : chapterSeven ? "chapter7-boss.png" : "nix.png";
         titlePicture.classList.toggle("thread", chapter === 2 && !testMatch);
         document.getElementById("title-friends").src = testMatch ? "chapter6-friends.png" : chapter === 2 ? "chapter2-friends.png" : chapter === 3 ? "chapter3-friends.png" : chapter === 4 ? "chapter4-friends.png" : "friends.png";
         document.getElementById("soul-label").textContent = testMatch ? junkSoulTexts[language].label : chapter === 5 ? darkerSoulTexts[language].label : menuTexts[language][chapter === 4 ? "pastrySouls" : chapter === 3 ? "bankSouls" : chapter === 2 ? "graveSouls" : "souls"];
         document.getElementById("soul-count").textContent = shopSoulCount();
+        document.body.dataset.soul = testMatch ? 6 : chapter;
         showShopForChapter();
         if (testMatch) document.querySelector("#title-screen h1").textContent = discussTexts[language].title;
         titleScreen.classList.toggle("chapter-two", chapter === 2);
@@ -5615,21 +5801,37 @@
 
       function discussPosition(time) {
         // Discuss floats lower, so the health bar does not cover its face.
+        // Chapter 7's boss only goes up and down.
+        if (chapterSeven) {
+          // When the team attacks he steps out of the way, left or right, just before the hit, and steps back after it.
+          let step = 0;
+          if (impact) {
+            impact.dodgeDir ??= Math.random() < .5 ? -1 : 1;
+            const t = impact.time;
+            const end = impactDelay + impact.duration;
+            const ease = value => value * value * (3 - 2 * value);
+            step = Math.min(ease(Math.min(1, Math.max(0, (t - 250) / 400))), ease(Math.min(1, Math.max(0, (end - t) / 400))));
+          }
+          return { x: 485 + (impact?.dodgeDir || 0) * step * 140, y: 40 + Math.sin(time / 500) * 14 };
+        }
         return { x: 485 + Math.sin(time / 650) * 30, y: (testMatch ? 116 : 52) + Math.sin(time / 325) * 10 };
       }
 
       function drawDiscuss(time) {
         const { x, y } = discussPosition(time);
-        const bossImage = testMatch ? filthImage : chapter === 4 ? hanakImage : chapter === 2 ? chapterTwoBossImage : chapter === 3 ? taxarImage : discussImage;
+        const bossImage = testMatch ? filthImage : chapter === 4 ? hanakImage : chapter === 2 ? chapterTwoBossImage : chapter === 3 ? taxarImage : chapterSeven ? adamBossImage : discussImage;
         if (bossImage.complete && bossImage.naturalWidth) {
-          const drawBoss = testMatch ?
+          const drawBoss = chapterSeven ?
+            // 40 by 40, drawn 4 wide a pixel.
+            () => ctx.drawImage(bossImage, Math.round(x - 80), Math.round(y), 160, 160) :
+            testMatch ?
             // Its body (17 by 12 of the 21 by 21 picture) is drawn 6 wide a pixel: 102 by 72, about as big as Nix's 77 by 77.
             () => ctx.drawImage(bossImage, Math.round(x - 63), Math.round(y), 126, 126) :
             () => ctx.drawImage(bossImage, Math.round(x - (chapter === 3 ? 75 : 73)), Math.round(y), chapter === 3 ? 150 : 147, chapter === 3 ? 150 : chapter === 4 ? 154 : 147);
           ctx.imageSmoothingEnabled = false;
           // Only Nix's body, without the weapons floating around it. In nix.png (21 by 21) the body
           // is the 11 by 11 square from (5, 6), and each of its pixels is drawn 7 wide.
-          const drawNixBody = () => ctx.drawImage(bossImage, 5, 6, 11, 11, Math.round(x - 73) + 35, Math.round(y) + 42, 77, 77);
+          const drawNixBody = chapterSeven ? drawBoss : () => ctx.drawImage(bossImage, 5, 6, 11, 11, Math.round(x - 73) + 35, Math.round(y) + 42, 77, 77);
           const progress = impactProgress();
           ctx.save();
           if (progress !== null) {
@@ -5666,6 +5868,15 @@
           }
           drawBoss();
           ctx.restore();
+          if (chapterSeven && forcastFall && forcastImage.complete && forcastImage.naturalWidth) {
+            // His open hand is on the left of the picture. Forcast drifts down from above and sways a little, slowing as he lands.
+            const handX = x - 80 + 12 * 4;
+            const handY = y + 19 * 4;
+            const fallen = Math.min(1, (performance.now() - forcastFall.start) / forcastFallTime);
+            const ease = 1 - Math.pow(1 - fallen, 2);
+            const sway = Math.sin(fallen * 9) * 14 * (1 - fallen);
+            ctx.drawImage(forcastImage, Math.round(handX - 10 + sway), Math.round(handY - 19 - 14 - Math.sin(performance.now() / 400) * 2 * ease - 260 * (1 - ease)), 20, 20);
+          }
           if (progress !== null) {
             ctx.save();
             ctx.direction = "ltr";
@@ -6253,8 +6464,34 @@
         }
       }
 
+      // The story that opens chapter 7 (placeholder, English only), as [speaker, text].
+      const chapterSevenStory = [
+        ["story", "After that last adventure, the team wanted answers to all these holes incidents."],
+        ["electro", "Something's off here. How is it that we only fall in holes?"],
+        ["skely", "Maybe it's tied to a story of some sorts."],
+        ["unknown", "Ahh, sorry, ay?!"],
+        ["electro", "W-who's there?!"],
+        ["unknown", "Calm down, fella, it's just me!"],
+        ["electro", "Well, who are you?"],
+        ["forcast", "I'm Forcast! I heard a story, I got a story of the future for ya!"],
+        ["skely", "A story of the... future?"],
+        ["forcast", "Yeah! Three heroes on a quest of light. Should I spill the beans?"],
+        ["skely", "Pompai, Electro, that sounds like us..."],
+        ["electro", "Show us, souly!"],
+        ["forcast", "Well, it all began with-"],
+        ["story", "Forcast's flaming soul was divided by 2."],
+        ["skely", "F-Forcast?! Who may you be?"],
+        ["fall"]
+      ];
+
       function startIntroTalk() {
         if (skipCutscene) return;
+        if (chapter === 5 && chapterSeven) {
+          introLinesLeft = [...chapterSevenStory];
+          introTalking = true;
+          showIntroLine();
+          return;
+        }
         if (chapter === 5) {
           startOpening();
           return;
@@ -6390,6 +6627,8 @@
           lite: [allyNames[language].lite, "lite-talk.png"],
           mitch: [chapterFourTexts[language].friend, "mitch-talk.png"],
           twisty: [twistyTexts[language].friend, "twisty-talk.png"],
+          unknown: ["???", "question-talk.svg"],
+          forcast: ["FORCAST", "forcast-talk.png"],
           story: [storyTitles[language], ""]
         }[speakerId];
         openPopup(name, text, introTalk[language].next);
@@ -6401,6 +6640,19 @@
 
       function showIntroLine() {
         const [speakerIndex, text] = introLinesLeft.shift();
+        if (speakerIndex === "fall") {
+          // No box: the talk stays open, so the game waits, while Forcast slowly falls into the boss's hand.
+          tutorialPopup.hidden = true;
+          document.getElementById("tutorial-portrait").hidden = true;
+          tutorialOpen = true;
+          tutorialOpenedAt = performance.now() + forcastFallTime + 1000;
+          forcastFall = { start: performance.now() };
+          setTimeout(() => {
+            tutorialOpenedAt = 0;
+            closeTutorial();
+          }, forcastFallTime + 600);
+          return;
+        }
         if (typeof speakerIndex === "string") {
           showStoryLine(speakerIndex, text);
           return;
@@ -6519,8 +6771,8 @@
         yellowTurnCount = 0;
         chapter2GreenOnly = false;
         tutorialEnabled = false;
-        shopData.mode = "normal";
-        shopData.playaround = "";
+        setChapterMode("normal");
+        setChapterPlayaround("");
         saveShop();
         round = 1;
         tp = 0;
@@ -7167,7 +7419,12 @@
 
       // Friends who join later are not in the snack lists, so they get an even heal.
       function snackHeal(item, index) {
-        return item.heals[index] ?? 40;
+        return (item.heals[index] ?? 40) + healBonus();
+      }
+
+      // Extra HP from the equipment, for every healing item.
+      function healBonus() {
+        return equippedGear()?.heal || 0;
       }
 
       function openSnackTargetMenu(itemId) {
@@ -7831,13 +8088,13 @@
           const target = party.filter(member => member.hp < member.max).sort((a, b) => a.hp / a.max - b.hp / b.max)[0];
           if (target) {
             const before = target.hp;
-            target.hp = Math.min(target.max, target.hp + item.amount);
+            target.hp = Math.min(target.max, target.hp + item.amount + healBonus());
             result = t("recover", { name: target.name, hp: target.hp - before });
           }
         } else if (item.type === "partyHeal") {
           const healed = [];
           party.forEach(member => {
-            const restored = Math.min(item.amount, member.max - member.hp);
+            const restored = Math.min(item.amount + healBonus(), member.max - member.hp);
             if (restored > 0) {
               member.hp += restored;
               healed.push(`${member.name} ${restored} HP`);
@@ -7852,7 +8109,7 @@
             result = t("snackEaten", { name: target.name, item: item.name, hp: target.hp - before });
           }
         } else if (item.type === "ms") {
-          const gain = Math.min(item.amount, superCost - tp);
+          const gain = Math.min(item.amount + msBonus(), superCost - tp);
           if (gain > 0) {
             tp += gain;
             result = chapterTwoItemTexts[language].gained.replace("{item}", item.name).replace("{gain}", gain);
@@ -8695,7 +8952,7 @@
         } else if (phase === "shop") {
           if (newlyPressed("up") || newlyPressed("left")) moveShopFocus(-1);
           else if (newlyPressed("down") || newlyPressed("right")) moveShopFocus(1);
-          else if (newlyPressed("back")) closeShop();
+          else if (newlyPressed("back")) gearPopupItem ? closeGearPopup() : closeShop();
           else if (newlyPressed("confirm") && shopScreen.contains(document.activeElement)) document.activeElement.click();
         } else if (phase === "menu") {
           if (menuMode === "main" || menuMode === "item-target") {
@@ -9494,7 +9751,7 @@
           return;
         }
         if (phase === "shop") {
-          if (key === "escape") closeShop();
+          if (key === "escape") gearPopupItem ? closeGearPopup() : closeShop();
           else if (key === "arrowup" || key === "arrowleft" || key === "arrowdown" || key === "arrowright") {
             event.preventDefault();
             moveShopFocus(key === "arrowup" || key === "arrowleft" ? -1 : 1);
@@ -9629,6 +9886,7 @@
       document.getElementById("chapter-four").addEventListener("click", pressChapterFour);
       document.getElementById("chapter-five").addEventListener("click", pressChapterFive);
       document.getElementById("chapter-six").addEventListener("click", pressChapterSix);
+      // Chapter 7 is switched off: it has no button, so pressChapterSeven is never called. Its code, sprites and story stay for later.
       document.getElementById("chapters-back").addEventListener("click", closeChapters);
       document.getElementById("pause-button").addEventListener("click", event => { event.currentTarget.blur(); openPause(); });
       document.getElementById("pause-resume").addEventListener("click", resumeGame);
@@ -9651,6 +9909,12 @@
       });
       document.getElementById("skip-continue").addEventListener("click", () => skipChapter(chapter));
       document.getElementById("shop-back").addEventListener("click", closeShop);
+      document.getElementById("shop-gear").addEventListener("click", () => {
+        shopView = shopView === "gear" ? "main" : "gear";
+        renderShop();
+      });
+      gearBuyButton.addEventListener("click", buyGear);
+      document.getElementById("gear-close").addEventListener("click", closeGearPopup);
       loadShop();
       loadControls();
       loadVolumes();
