@@ -368,7 +368,7 @@
   </div>
   <div class="notice" id="notice" role="alert" hidden></div>
   <main class="title-screen" id="title-screen">
-    <p class="version" lang="en" dir="ltr">VERSION <span id="version-number">51</span></p>
+    <p class="version" lang="en" dir="ltr">VERSION <span id="version-number">52</span></p>
     <img id="title-friends" src="friends.png" alt="">
     <div class="title-card">
       <p class="soul-counter"><span class="soul-heart" aria-hidden="true">&#9829;</span>&#32;<span id="soul-label">DARK SOULS</span>: <strong id="soul-count">0</strong></p>
@@ -1383,16 +1383,17 @@
 
       // ---- Equipment shop (in the Extras) ----
       // Souls make equipment: they are needed, not spent. Up to three pieces at once, and they work for every friend in the team.
-      // "souls" is chapter number: how many of that chapter's soul. "heal" is the extra HP a healing item gives, "ms" the extra MS every time you gain some.
+      // "souls" is chapter number: how many of that chapter's soul. "heal" is the extra HP a healing item gives, "ms" the extra MS every time you gain some, "speed" how much faster the soul moves (.15 is 15%).
       // "names" are in English, Dutch and Arabic.
       const gear = [
         { id: "tastefulHerbs", heal: 10, souls: { 3: 1, 4: 2 }, names: { en: "tasteful herbs", nl: "smakelijke kruiden", ar: "أعشاب لذيذة" }, about: { en: "Tasteful, lovely herbs that make any meal better!", nl: "Smakelijke, heerlijke kruiden die elke maaltijd beter maken!", ar: "أعشاب لذيذة ورائعة تجعل أي وجبة أفضل!" } },
-        { id: "magicToken", ms: 5, souls: { 2: 1, 5: 2, 6: 2 }, names: { en: "magic token", nl: "magische munt", ar: "العملة السحرية" }, about: { en: "A token of success, filled with magical energy.", nl: "Een teken van succes, vol magische energie.", ar: "رمز النجاح، مملوء بالطاقة السحرية." } }
+        { id: "magicToken", ms: 5, souls: { 2: 1, 5: 2, 6: 2 }, names: { en: "magic token", nl: "magische munt", ar: "العملة السحرية" }, about: { en: "A token of success, filled with magical energy.", nl: "Een teken van succes, vol magische energie.", ar: "رمز النجاح، مملوء بالطاقة السحرية." } },
+        { id: "swiftLens", speed: .15, souls: { 1: 1, 3: 1, 6: 1 }, names: { en: "swift lens", nl: "snelle lens", ar: "العدسة السريعة" }, about: { en: "A lens of speed in mind, gives fast reactions at fast speed.", nl: "Een lens vol snelheid, geeft snelle reacties bij hoge snelheid.", ar: "عدسة السرعة في الذهن، تمنح ردود فعل سريعة بسرعة عالية." } }
       ];
       const gearTexts = {
-        en: { title: "EQUIPMENT", info: "Make equipment with your souls, then equip it.", heal: "Items heal {n} more HP", ms: "Gain {n} more MS every time", note: "Souls will not be used up!", tooMany: "You can only equip {n} at once", buy: "BUY", close: "CLOSE", kept: "Your souls are not used up.", missing: "Not enough souls", got: "You made: {name}!" },
-        nl: { title: "UITRUSTING", info: "Maak uitrusting met je zielen en rust je team uit.", heal: "Items genezen {n} HP extra", ms: "Krijg telkens {n} MS extra", note: "Je zielen raak je niet kwijt!", tooMany: "Je kunt er maar {n} tegelijk uitrusten", buy: "KOPEN", close: "SLUITEN", kept: "Je zielen raak je niet kwijt.", missing: "Niet genoeg zielen", got: "Gemaakt: {name}!" },
-        ar: { title: "المعدات", info: "اصنع المعدات بأرواحك ثم جهّز فريقك.", heal: "الأغراض تشفي {n} HP إضافية", ms: "تحصل على {n} MS إضافية في كل مرة", note: "لن تُستهلك الأرواح!", tooMany: "يمكنك تجهيز {n} فقط في الوقت نفسه", buy: "شراء", close: "إغلاق", kept: "لن تخسر أرواحك.", missing: "الأرواح غير كافية", got: "صنعت: {name}!" }
+        en: { title: "EQUIPMENT", info: "Make equipment with your souls, then equip it.", heal: "Items heal {n} more HP", ms: "Gain {n} more MS every time", speed: "The soul moves {n}% faster", note: "Souls will not be used up!", tooMany: "You can only equip {n} at once", buy: "BUY", close: "CLOSE", kept: "Your souls are not used up.", missing: "Not enough souls", got: "You made: {name}!" },
+        nl: { title: "UITRUSTING", info: "Maak uitrusting met je zielen en rust je team uit.", heal: "Items genezen {n} HP extra", ms: "Krijg telkens {n} MS extra", speed: "De ziel beweegt {n}% sneller", note: "Je zielen raak je niet kwijt!", tooMany: "Je kunt er maar {n} tegelijk uitrusten", buy: "KOPEN", close: "SLUITEN", kept: "Je zielen raak je niet kwijt.", missing: "Niet genoeg zielen", got: "Gemaakt: {name}!" },
+        ar: { title: "المعدات", info: "اصنع المعدات بأرواحك ثم جهّز فريقك.", heal: "الأغراض تشفي {n} HP إضافية", ms: "تحصل على {n} MS إضافية في كل مرة", speed: "تتحرك الروح أسرع بنسبة {n}%", note: "لن تُستهلك الأرواح!", tooMany: "يمكنك تجهيز {n} فقط في الوقت نفسه", buy: "شراء", close: "إغلاق", kept: "لن تخسر أرواحك.", missing: "الأرواح غير كافية", got: "صنعت: {name}!" }
       };
 
       // How many of each chapter's soul the player has.
@@ -1420,7 +1421,8 @@
       // What all the equipped pieces add together.
       const gearTotal = stat => equippedGear().reduce((sum, item) => sum + (item[stat] || 0), 0);
 
-      const gearEffect = (item, lang) => item.heal ? gearTexts[lang].heal.replace("{n}", item.heal) : gearTexts[lang].ms.replace("{n}", item.ms);
+      const gearEffect = (item, lang) => item.heal ? gearTexts[lang].heal.replace("{n}", item.heal) :
+        item.ms ? gearTexts[lang].ms.replace("{n}", item.ms) : gearTexts[lang].speed.replace("{n}", Math.round(item.speed * 100));
 
       // The souls an item takes, as colored hearts with how many you have out of how many you need.
       function gearCost(item, tag) {
@@ -9185,17 +9187,19 @@
         if (keys.has("arrowright") || keys.has("d")) dx++;
         dx += gamepadX + stickX;
         if (dx) heartFacing = Math.sign(dx);
+        // Equipment can make the soul faster.
+        const swift = 1 + gearTotal("speed");
         // A dash flies straight sideways: no falling and no steering until it ends.
         if (dashLeft > 0) {
           const steps = Math.min(dashLeft, delta / 16);
           dashLeft -= steps;
           heart.vy = 0;
-          heart.x = Math.max(arena.x + 14, Math.min(arena.x + arena.w - 14, heart.x + dashDirection * dashSpeed * steps));
+          heart.x = Math.max(arena.x + 14, Math.min(arena.x + arena.w - 14, heart.x + dashDirection * dashSpeed * swift * steps));
           return;
         }
         moveGroundedHeart(delta, yellowSoul);
         if (heartGrounded()) dashUsed = false;
-        heart.x = Math.max(arena.x + 14, Math.min(arena.x + arena.w - 14, heart.x + Math.max(-1, Math.min(1, dx)) * heart.speed * delta / 16));
+        heart.x = Math.max(arena.x + 14, Math.min(arena.x + arena.w - 14, heart.x + Math.max(-1, Math.min(1, dx)) * heart.speed * swift * delta / 16));
       }
 
       function updateDodge(delta) {
