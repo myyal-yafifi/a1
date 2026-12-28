@@ -49,6 +49,9 @@
     .language-options button:hover, .language-options button:focus-visible, .language-options button.selected { border-color: #ffe66d; color: #ffe66d; outline: none; }
     #title-screen .title-card { overflow-y: auto; }
     .tutorial-popup { position: fixed; z-index: 50; inset: 0; display: grid; place-items: center; padding: 16px; background: #0006; }
+    /* The black that sweeps round the screen before the overworld's fight, then fades off it. */
+    #overworld-wipe { position: fixed; z-index: 100; inset: 0; pointer-events: none; }
+    #overworld-wipe[hidden] { display: none; }
     /* Once the overworld can be seen, the talk sits at the top, so the team below stays in sight. */
     .tutorial-popup.overworld-talk { align-items: start; background: none; }
     .tutorial-box { width: min(440px, 100%); max-height: 100%; overflow-y: auto; padding: 18px 20px; border: 3px solid #ffe66d; background: #10101cf5; color: #fffaf0; }
@@ -376,9 +379,10 @@
       <button type="button" id="tutorial-ok"></button>
     </div>
   </div>
+  <div id="overworld-wipe" aria-hidden="true" hidden></div>
   <div class="notice" id="notice" role="alert" hidden></div>
   <main class="title-screen" id="title-screen">
-    <p class="version" lang="en" dir="ltr">VERSION <span id="version-number">55</span></p>
+    <p class="version" lang="en" dir="ltr">VERSION <span id="version-number">56</span></p>
     <img id="title-friends" src="friends.png" alt="">
     <div class="title-card">
       <p class="soul-counter"><span class="soul-heart" aria-hidden="true">&#9829;</span>&#32;<span id="soul-label">DARK SOULS</span>: <strong id="soul-count">0</strong></p>
@@ -1761,20 +1765,20 @@
       // The map, seen from the side, one letter a tile: # rock, = a ledge you can jump up through, space air.
       // A jump goes a little over two tiles high and three tiles far. Every row must be as long as the first one.
       const overworldMap = [
-        "#                                                                      #",
-        "#                                                                      #",
-        "#                                                                      #",
-        "#                                                                      #",
-        "#                                                                      #",
-        "#                                                                      #",
-        "#                                                                      #",
-        "#                                  ===                                 #",
-        "#                                                                      #",
-        "#                       #######  ########                              #",
-        "#                    ##########  ########       ==  =                  #",
-        "##############  ###############  ##############       ##################",
-        "##############  ###############  ##############       ##################",
-        "##############  ###############  ##############       ##################"
+        "#                                                                                                                                #",
+        "#                                                                                                                                #",
+        "#                                                                                                                                #",
+        "#                                                                                                                                #",
+        "#                                                                                                                                #",
+        "#                                                                                                                                #",
+        "#                                                                                                                                #",
+        "#                                                                                                                                #",
+        "#                                                                                                                                #",
+        "#                                                                                ##                  ==      ##                  #",
+        "#                                                                              ####      =   ##  ==         ###                  #",
+        "########################  ######################  #########################  ######  ###   #####         #######  ################",
+        "########################  ######################  #########################  ######  ###   #####         #######  ################",
+        "########################  ######################  #########################  ######  ###   #####         #######  ################"
       ];
       const tileSize = 24;
       const overworldTexts = {
@@ -1895,8 +1899,136 @@
       let walkerTrail = [];
       // Nix as seen on the map: 25 by 28, shown one game pixel a pixel, 26 pixels from top to bottom.
       const nixWalkImage = loadImage("nix_overworld.png");
-      // Where Nix waits. Walking up to them starts chapter 1's fight.
+      // Where Nix waits. Walking up to them starts a cutscene, then a chase that ends in chapter 1's fight.
       const overworldNix = { x: 66 * tileSize, y: 11 * tileSize };
+      // Where the chase ends and the fight begins.
+      const chaseEndX = 124 * tileSize;
+      const chaseTexts = {
+        en: { ask: "Ay you, do you maybe know what this place i-", fight: "Wanna fight, ay? Want one, you got one!", scared: "Scared? Expected from you!", slow: "Electro, slow down, these areas are unknown!", who: "I don't know who you are, or what you are, but I know one thing for sure.", rules: "Creatures like you think they're safe if they hurt others and run... Well, I don't play by those rules, so me and my team will show creatures like you your place.", stand: "We shall get you out of the way, and we'll see what to do after showing you!" },
+        nl: { ask: "Hé jij, weet jij misschien wat dit voor plek i-", fight: "Wil je vechten, hè? Wil je er een, dan krijg je er een!", scared: "Bang? Dat had ik wel van jou verwacht!", slow: "Electro, rustig aan, deze gebieden zijn onbekend!", who: "Ik weet niet wie je bent, of wat je bent, maar één ding weet ik zeker.", rules: "Wezens zoals jij denken dat ze veilig zijn als ze anderen pijn doen en wegrennen... Nou, zo speel ik niet, dus mijn team en ik zullen wezens zoals jij hun plaats wijzen.", stand: "We zullen je uit de weg ruimen, en daarna zien we wel wat we doen!" },
+        ar: { ask: "هيه أنت، هل تعرف ربما ما هذا المك-", fight: "تريد القتال، هاه؟ تريده، ستحصل عليه!", scared: "خائف؟ هذا متوقع منك!", slow: "إلكترو، تمهّل، هذه المناطق مجهولة!", who: "لا أعرف من أنت، ولا ما أنت، لكنني أعرف شيئاً واحداً بالتأكيد.", rules: "المخلوقات مثلك تظن أنها في أمان إن آذت غيرها وهربت... حسناً، أنا لا ألعب بهذه القواعد، لذا سأُري أنا وفريقي المخلوقات مثلك مكانها.", stand: "سنزيحك من الطريق، وبعد أن نريك سنرى ماذا نفعل!" }
+      };
+      // Null until Nix is met. Then: the step of the scene, its clock (ms), and where Nix and the two friends are.
+      let chase = null;
+
+      // The height of someone running along the path at x: they hop over each gap.
+      function runnerY(x) {
+        const floor = overworldStart.y, under = Math.floor(floor / tileSize);
+        for (let dx = -18; dx <= 18; dx += 6) {
+          let first = Math.floor((x + dx) / tileSize);
+          if (overworldTile(first, under) === "#") continue;
+          let last = first;
+          while (overworldTile(first - 1, under) !== "#") first--;
+          while (overworldTile(last + 1, under) !== "#") last++;
+          const from = first * tileSize - 18, to = (last + 1) * tileSize + 18;
+          if (x > from && x < to) return floor - 30 * Math.sin(Math.PI * (x - from) / (to - from));
+        }
+        return floor;
+      }
+
+      // Runs a friend toward a spot further on, no faster than the speed given. Nobody stops halfway over a gap.
+      function runToward(friend, targetX, step, delta, speed = 2.4) {
+        const before = friend.x;
+        const inAir = friend.y < overworldStart.y;
+        friend.x = inAir ? friend.x + speed * step : Math.max(friend.x, Math.min(targetX, friend.x + speed * step));
+        friend.y = runnerY(friend.x);
+        friend.time = friend.x !== before ? friend.time + delta : 0;
+      }
+
+      function startChase() {
+        keys.clear();
+        walkTarget = null;
+        walkTime = 0;
+        const actor = spot => ({ x: spot.x, y: overworldStart.y, time: 0 });
+        chase = { step: "approach", clock: 0, pan: 0, look: 0, nix: overworldNix.x, electro: actor(walkerTrail[19] || walker), skely: actor(walkerTrail[39] || walker) };
+      }
+
+      // Everything that happens from meeting Nix on. Returns true while Pompai has to stand and watch.
+      function updateChase(delta) {
+        const step = delta / 16;
+        const { electro, skely } = chase;
+        chase.clock += delta;
+        const go = name => { chase.step = name; chase.clock = 0; };
+        if (chase.step === "approach") {
+          const spot = overworldNix.x - 62;
+          runToward(electro, spot, step, delta, 2);
+          if (electro.x >= spot) {
+            electro.time = 0;
+            go("asked");
+            showStoryLine("electro", chaseTexts[language].ask);
+          }
+        } else if (chase.step === "asked") go("shot");
+        else if (chase.step === "shot") {
+          // Nix's fire drops out of the air, and C.Electro slides back from under it at the last moment.
+          const back = Math.max(0, Math.min(1, (chase.clock - 750) / 260));
+          chase.shotX ??= electro.x;
+          // Feet on the ground and no walking: a quick slide that slows to a stop.
+          electro.x = chase.shotX - 30 * (1 - (1 - back) ** 2);
+          electro.time = 0;
+          if (chase.clock > 1600) {
+            go("angry");
+            showStoryLine("electro", chaseTexts[language].fight);
+          }
+        } else if (chase.step === "angry") go("flee");
+        else if (chase.step === "flee") {
+          // Nix shoots off to the right.
+          chase.nix += 5.46 * step;
+          if (chase.nix > overworldCamera().x + overworldView.width + 30) {
+            go("scared");
+            showStoryLine("electro", chaseTexts[language].scared);
+          }
+        } else if (chase.step === "scared") go("electroGo");
+        else if (chase.step === "electroGo") {
+          runToward(electro, Infinity, step, delta, 4.5);
+          if (electro.x > overworldCamera().x + overworldView.width + 30) {
+            go("warned");
+            showStoryLine("skely", chaseTexts[language].slow);
+          }
+        } else if (chase.step === "warned") go("skelyGo");
+        else if (chase.step === "skelyGo") {
+          runToward(skely, Infinity, step, delta, 4.5);
+          if (skely.x > overworldCamera().x + overworldView.width + 30) {
+            // All three wait at the far end of the path, and Pompai is on their own.
+            chase.nix = chaseEndX;
+            Object.assign(electro, { x: chaseEndX - 40, y: overworldStart.y, time: 0 });
+            Object.assign(skely, { x: chaseEndX - 74, y: overworldStart.y, time: 0 });
+            go("run");
+          }
+        } else if (chase.step === "run") {
+          // A little way from the team, Pompai is taken the rest of the way by itself.
+          if (walker.x < chaseEndX - 200 || !walker.grounded) return false;
+          keys.clear();
+          walkTarget = null;
+          walkerFacing = 1;
+          go("gather");
+        } else if (chase.step === "gather") {
+          // Up to just behind C.Electro and Skely.
+          const spot = skely.x - 34;
+          walker.x = Math.min(spot, walker.x + 1.5 * step);
+          walkTime += delta;
+          if (walker.x >= spot) {
+            walkTime = 0;
+            go("who");
+            showStoryLine("electro", chaseTexts[language].who);
+          }
+        } else if (chase.step === "who") {
+          go("rules");
+          showStoryLine("electro", chaseTexts[language].rules);
+        } else if (chase.step === "rules") {
+          go("stand");
+          showStoryLine("skely", chaseTexts[language].stand);
+        } else if (chase.step === "stand") go("wipe");
+        else {
+          drawWipe(Math.min(1, chase.clock / wipeTime));
+          // A short hold on the full black before the fight.
+          if (chase.clock > wipeTime + 250) {
+            startNixFight();
+            fadeWipe();
+          }
+        }
+        return true;
+      }
+
       // The point being held on the map, in canvas pixels (null while nothing is held).
       let walkTarget = null;
 
@@ -1921,6 +2053,7 @@
         overworldDark = true;
         overworldLitAt = 0;
         skelyScene = null;
+        chase = null;
         drawOverworld();
         overworldCanvas.focus();
         introLinesLeft = [...overworldStory[language]];
@@ -1941,6 +2074,8 @@
 
       function closeOverworld() {
         endOverworldTalk();
+        clearTimeout(wipeTimer);
+        overworldWipe.hidden = true;
         keys.clear();
         walkTarget = null;
         overworldScreen.hidden = true;
@@ -1964,6 +2099,27 @@
         return "#=".includes(overworldTile(Math.floor((x + dx) / tileSize), Math.floor(y / tileSize)));
       }
 
+      const overworldWipe = document.getElementById("overworld-wipe");
+      const wipeTime = 1200, wipeFadeTime = 1400;
+      let wipeTimer = 0;
+
+      // Black from twelve o'clock round to the hand: turned is how much of the clock is covered, from 0 to 1.
+      function drawWipe(turned) {
+        overworldWipe.hidden = false;
+        overworldWipe.style.transition = "none";
+        overworldWipe.style.opacity = "1";
+        overworldWipe.style.background = `conic-gradient(#000 ${turned * 360}deg, transparent 0)`;
+      }
+
+      // Once the fight is set up underneath, the black fades off it.
+      function fadeWipe() {
+        // Reading a size makes the browser take in the full black first, so there is something to fade from.
+        void overworldWipe.offsetWidth;
+        overworldWipe.style.transition = `opacity ${wipeFadeTime}ms linear`;
+        overworldWipe.style.opacity = "0";
+        wipeTimer = setTimeout(() => { overworldWipe.hidden = true; }, wipeFadeTime);
+      }
+
       // Leaves the map for the real fight against Nix.
       function startNixFight() {
         keys.clear();
@@ -1977,7 +2133,7 @@
       function overworldCamera() {
         const clamp = (value, most) => Math.round(Math.max(0, Math.min(most, value)));
         return {
-          x: clamp(walker.x - overworldView.width / 2, overworldMap[0].length * tileSize - overworldView.width),
+          x: clamp(walker.x + (chase?.pan || 0) - overworldView.width / 2, overworldMap[0].length * tileSize - overworldView.width),
           y: clamp(walker.y - overworldView.height * .65, overworldMap.length * tileSize - overworldView.height)
         };
       }
@@ -1986,6 +2142,10 @@
         // Nobody walks while someone is talking.
         if (tutorialOpen) {
           drawOverworld();
+          return;
+        }
+        if (chase && updateChase(delta)) {
+          if (phase === "overworld") drawOverworld();
           return;
         }
         const held = (...names) => names.some(name => keys.has(name));
@@ -2040,15 +2200,17 @@
           walkerTrail.unshift(before);
           walkerTrail.length = Math.min(walkerTrail.length, 40);
         }
-        if (Math.abs(walker.x - overworldNix.x) < 36 && Math.abs(walker.y - overworldNix.y) < 40) {
-          startNixFight();
-          return;
-        }
+        if (!chase && walker.grounded && walker.x > overworldNix.x - 140) startChase();
         drawOverworld();
       }
 
       function drawOverworld() {
         const g = overworldContext;
+        if (chase) {
+          if (["approach", "asked", "shot", "angry"].includes(chase.step)) chase.look = (chase.electro.x + chase.nix) / 2 - walker.x;
+          if (["gather", "who", "rules", "stand", "wipe"].includes(chase.step)) chase.look = (chase.nix - walker.x) / 2;
+          chase.pan += ((chase.step === "run" ? 0 : chase.look) - chase.pan) * .07;
+        }
         const camera = overworldCamera();
         const box = (color, x, y, w, h) => { g.fillStyle = color; g.fillRect(x, y, w, h); };
         const round = (color, x, y, w, h) => { g.fillStyle = color; g.beginPath(); g.ellipse(x, y, w, h, 0, 0, Math.PI * 2); g.fill(); };
@@ -2108,8 +2270,26 @@
             }
           }
         }
-        // Nix hangs in the air, bobbing slowly.
-        if (nixWalkImage.complete && nixWalkImage.naturalWidth) g.drawImage(nixWalkImage, Math.round(overworldNix.x - camera.x - 12), Math.round(overworldNix.y - camera.y - 56 + Math.sin(performance.now() / 400) * 4));
+        // Nix hangs in the air, bobbing slowly. They flee without turning round.
+        if (nixWalkImage.complete && nixWalkImage.naturalWidth) {
+          g.save();
+          g.translate(Math.round((chase ? chase.nix : overworldNix.x) - camera.x), Math.round(overworldNix.y - camera.y - 56 + Math.sin(performance.now() / 400) * 4));
+          g.drawImage(nixWalkImage, -12, 0);
+          g.restore();
+        }
+        // Nix's black fire falls from the air onto where C.Electro stood.
+        if (chase?.step === "shot" && chase.shotX !== undefined) {
+          const fallen = (chase.clock - 300) / 800;
+          const x = Math.round(chase.shotX - camera.x), ground = overworldStart.y - camera.y;
+          if (fallen > 0 && fallen < 1) {
+            g.save();
+            // The head leads, so the flame trails up behind it.
+            g.translate(x, Math.round(-20 + (ground + 10) * fallen));
+            g.rotate(Math.PI);
+            drawBlackFire(nixRim(), Math.floor(chase.clock / 90) % 2 ? 2 : -2, (dx, dy, w, h, color) => box(color, dx, dy, w, h));
+            g.restore();
+          } else if (fallen >= 1 && fallen < 1.4) for (let i = 0; i < 5; i++) box(i % 2 ? "#000000" : nixRim(), x - 14 + i * 6, ground - 5 - (i % 2) * 6, 4, 4);
+        }
         // Skely and C.Electro go where Pompai went.
         let skelySpot = walkerTrail[39] || walker;
         let skelyClock = teamTime;
@@ -2130,6 +2310,11 @@
           skelyClock = walked < 1 ? walked * skelyWalkTime : 0;
           skelyFacing = 1;
         } else skelyFacing = Math.sign((walkerTrail[38]?.x ?? skelySpot.x) - skelySpot.x) || skelyFacing;
+        if (chase) {
+          skelySpot = { x: chase.skely.x, y: chase.skely.y, grounded: chase.skely.y >= overworldStart.y };
+          skelyClock = chase.skely.time;
+          skelyFacing = 1;
+        }
         const skelyPose = skelyWalkImages[skelySpot.grounded === false ? 1 : pompaiWalkCycle[Math.floor(skelyClock / 380) % pompaiWalkCycle.length]];
         if (skelyPose.complete && skelyPose.naturalWidth) {
           g.save();
@@ -2145,6 +2330,11 @@
           electroClock = strollClock;
           electroFacing = lined < 1 ? -1 : 1;
         } else electroFacing = Math.sign((walkerTrail[18]?.x ?? electroSpot.x) - electroSpot.x) || electroFacing;
+        if (chase) {
+          electroSpot = { x: chase.electro.x, y: chase.electro.y, grounded: chase.electro.y >= overworldStart.y };
+          electroClock = chase.electro.time;
+          electroFacing = 1;
+        }
         const electroPose = electroWalkImages[electroSpot.grounded === false ? 1 : pompaiWalkCycle[Math.floor(electroClock / 380) % pompaiWalkCycle.length]];
         if (electroPose.complete && electroPose.naturalWidth) {
           g.save();
@@ -6770,17 +6960,17 @@
       // The outline of Nix's attacks: dim grey, and red in the dark phases.
       const nixRim = () => darkness ? "#ff2030" : "#8d849c";
 
-      function drawBlackFire(rim, flicker) {
+      function drawBlackFire(rim, flicker, paint = rect) {
         // Dim rim first, so the black flame stands out against the dark box.
-        rect(-5, -8, 10, 2, rim);
-        rect(-7, -6, 14, 10, rim);
-        rect(-5, 4, 10, 4, rim);
-        rect(-3 + flicker, 8, 6, 4, rim);
-        rect(-1 - flicker, 12, 3, 4, rim);
-        rect(-5, -6, 10, 10, "#000000");
-        rect(-3, 4, 6, 4, "#000000");
-        rect(-1 + flicker, 8, 3, 3, "#000000");
-        rect(-3, -3, 6, 5, "#1b1022");
+        paint(-5, -8, 10, 2, rim);
+        paint(-7, -6, 14, 10, rim);
+        paint(-5, 4, 10, 4, rim);
+        paint(-3 + flicker, 8, 6, 4, rim);
+        paint(-1 - flicker, 12, 3, 4, rim);
+        paint(-5, -6, 10, 10, "#000000");
+        paint(-3, 4, 6, 4, "#000000");
+        paint(-1 + flicker, 8, 3, 3, "#000000");
+        paint(-3, -3, 6, 5, "#1b1022");
       }
 
       function gunPosition() {
