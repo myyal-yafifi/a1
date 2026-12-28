@@ -49,6 +49,8 @@
     .language-options button:hover, .language-options button:focus-visible, .language-options button.selected { border-color: #ffe66d; color: #ffe66d; outline: none; }
     #title-screen .title-card { overflow-y: auto; }
     .tutorial-popup { position: fixed; z-index: 50; inset: 0; display: grid; place-items: center; padding: 16px; background: #0006; }
+    /* Once the overworld can be seen, the talk sits at the top, so the team below stays in sight. */
+    .tutorial-popup.overworld-talk { align-items: start; background: none; }
     .tutorial-box { width: min(440px, 100%); max-height: 100%; overflow-y: auto; padding: 18px 20px; border: 3px solid #ffe66d; background: #10101cf5; color: #fffaf0; }
     .tutorial-box h2 { margin: 0 0 8px; color: #f7de77; font-size: 1.1rem; }
     .tutorial-box p { margin: 0 0 14px; line-height: 1.5; }
@@ -115,7 +117,7 @@
     /* The overworld test: the map, a line of help and the way back. */
     #overworld { align-content: center; justify-items: center; gap: 10px; padding: 12px; }
     #overworld[hidden] { display: none; }
-    /* The view is 320 by 240, the same as Deltarune's camera. */
+    /* The view is 240 by 180, a little closer than Deltarune's 320 by 240. */
     #overworld-canvas { width: min(960px, 100%, (100dvh - 130px) * 4 / 3); aspect-ratio: 4 / 3; border: 3px solid #e6decb; image-rendering: pixelated; touch-action: none; outline: none; }
     #overworld-help { margin: 0; color: #d3c9df; }
     #overworld-back { min-width: 160px; min-height: 40px; border: 3px solid #e6decb; background: #10101cf0; color: #fffaf0; font-weight: 900; cursor: pointer; }
@@ -376,7 +378,7 @@
   </div>
   <div class="notice" id="notice" role="alert" hidden></div>
   <main class="title-screen" id="title-screen">
-    <p class="version" lang="en" dir="ltr">VERSION <span id="version-number">54</span></p>
+    <p class="version" lang="en" dir="ltr">VERSION <span id="version-number">55</span></p>
     <img id="title-friends" src="friends.png" alt="">
     <div class="title-card">
       <p class="soul-counter"><span class="soul-heart" aria-hidden="true">&#9829;</span>&#32;<span id="soul-label">DARK SOULS</span>: <strong id="soul-count">0</strong></p>
@@ -401,7 +403,7 @@
     <button type="button" id="settings-button">SETTINGS/MUSIC</button>
   </main>
   <main class="title-screen" id="overworld" hidden>
-    <canvas id="overworld-canvas" width="320" height="240" tabindex="0" aria-label="Overworld"></canvas>
+    <canvas id="overworld-canvas" width="960" height="720" tabindex="0" aria-label="Overworld"></canvas>
     <p id="overworld-help"></p>
     <button type="button" id="overworld-back">BACK</button>
   </main>
@@ -1756,7 +1758,7 @@
       }
 
       // ---- Overworld (a test, opened from the chapters menu) ----
-      // The map, seen from the side, one letter a tile: # rock, = a ledge you can jump up through, * a crystal, space air.
+      // The map, seen from the side, one letter a tile: # rock, = a ledge you can jump up through, space air.
       // A jump goes a little over two tiles high and three tiles far. Every row must be as long as the first one.
       const overworldMap = [
         "#                                                                      #",
@@ -1765,11 +1767,11 @@
         "#                                                                      #",
         "#                                                                      #",
         "#                                                                      #",
-        "#                                   *                                  #",
+        "#                                                                      #",
         "#                                  ===                                 #",
-        "#                           *                                          #",
+        "#                                                                      #",
         "#                       #######  ########                              #",
-        "#     *              ##########  ########   *   ==  =                  #",
+        "#                    ##########  ########       ==  =                  #",
         "##############  ###############  ##############       ##################",
         "##############  ###############  ##############       ##################",
         "##############  ###############  ##############       ##################"
@@ -1780,9 +1782,94 @@
         nl: { button: "BOVENWERELD TESTEN", back: "TERUG", help: "Zoek Nix. Loop met links en rechts, spring met omhoog, W of spatie. Op een aanraakscherm: houd opzij om te lopen en erboven om te springen." },
         ar: { button: "تجربة العالم المفتوح", back: "رجوع", help: "ابحث عن نيكس. امش يميناً ويساراً، واقفز بالسهم العلوي أو W أو المسافة. على شاشة اللمس: اضغط على الجانب للمشي وفوق للقفز." }
       };
+      // The talk that opens the overworld, as [speaker, text]. The screen stays black until the "lights" mark, "skelyBack" brings Skely into view and "lineUp" sends both friends behind Pompai.
+      const overworldStory = {
+        en: [
+          ["story", "The team was minding their own business, hanging out outside."],
+          ["electro", "Ay Skely, heard of the \"I knew it\" joke?"],
+          ["skely", "No, I have not heard of this joke."],
+          ["electro", "I knew it... Get the joke?"],
+          ["skely", "Smart joke, Electro. I understand where it's coming from-"],
+          ["story", "And then the team fell into a hole."],
+          ["electro", "Pompai... Pompai... Man, come on, get up!"],
+          ["lights"],
+          ["electro", "Oh, thank god you're ok. Skely was seeing what this place is and why there was a hole this big."],
+          ["skelyBack"],
+          ["skely", "Electro and Pompai, I have no information on why we are here. We must continue further."],
+          ["electro", "Well, we'll go together and see what this place is."],
+          ["skely", "I'll keep my blade out, just in case."],
+          ["electro", "Ahh, you worry too much! We'll be fine, right Pompai?"],
+          ["lineUp"],
+          ["nod", "Pompai nodded with a determined look."]
+        ],
+        nl: [
+          ["story", "Het team was gewoon lekker buiten aan het chillen."],
+          ["electro", "Hé Skely, ken je de \"ik wist het\"-grap?"],
+          ["skely", "Nee, die grap heb ik nog niet gehoord."],
+          ["electro", "Ik wist het... Snap je hem?"],
+          ["skely", "Slimme grap, Electro. Ik begrijp waar die vandaan komt-"],
+          ["story", "En toen viel het team in een gat."],
+          ["electro", "Pompai... Pompai... Kom op man, sta op!"],
+          ["lights"],
+          ["electro", "Oh, gelukkig, je bent oké. Skely was aan het kijken wat dit voor plek is en waarom er zo'n groot gat was."],
+          ["skelyBack"],
+          ["skely", "Electro en Pompai, ik weet niet waarom we hier zijn. We moeten verder gaan."],
+          ["electro", "Nou, dan gaan we samen kijken wat dit voor plek is."],
+          ["skely", "Ik houd mijn zwaard klaar, voor de zekerheid."],
+          ["electro", "Ahh, je maakt je te veel zorgen! Het komt wel goed, toch Pompai?"],
+          ["lineUp"],
+          ["nod", "Pompai knikte met een vastberaden blik."]
+        ],
+        ar: [
+          ["story", "كان الفريق يقضي وقته في الخارج دون أن يزعج أحداً."],
+          ["electro", "يا سكيلي، هل سمعت بنكتة \"كنت أعرف\"؟"],
+          ["skely", "لا، لم أسمع بهذه النكتة."],
+          ["electro", "كنت أعرف... هل فهمت النكتة؟"],
+          ["skely", "نكتة ذكية يا إلكترو. أنا أفهم من أين أتت-"],
+          ["story", "وعندها سقط الفريق في حفرة."],
+          ["electro", "بومباي... بومباي... هيا يا رجل، انهض!"],
+          ["lights"],
+          ["electro", "الحمد لله أنك بخير. كان سكيلي يستكشف هذا المكان ولماذا توجد حفرة بهذا الحجم."],
+          ["skelyBack"],
+          ["skely", "يا إلكترو ويا بومباي، ليست لدي أي معلومات عن سبب وجودنا هنا. علينا أن نتقدم أكثر."],
+          ["electro", "حسناً، سنذهب معاً ونرى ما هذا المكان."],
+          ["skely", "سأبقي سيفي جاهزاً، تحسباً لأي شيء."],
+          ["electro", "آه، أنت تقلق كثيراً! سنكون بخير، أليس كذلك يا بومباي؟"],
+          ["lineUp"],
+          ["nod", "أومأ بومباي برأسه بنظرة عازمة."]
+        ]
+      };
+      // Left of this is where Skely came from. Trying to go there gets this from Skely instead.
+      const skelyResearchedX = 3 * tileSize;
+      const skelyResearchedTexts = { en: "I have already researched that area, Pompai.", nl: "Dat gebied heb ik al onderzocht, Pompai.", ar: "لقد استكشفت تلك المنطقة من قبل يا بومباي." };
+      // True while the screen is black because Pompai has not woken up yet.
+      let overworldDark = false;
+      // When the screen began to come out of the black, and how long (in ms) that takes.
+      let overworldLitAt = 0;
+      const overworldFadeTime = 2500;
+      // While Skely is away or walking back during the talk: when the walk began (0 before it does) and its timer.
+      let skelyScene = null;
+      const skelyWalkTime = 1500;
+      // Where the two friends stand for the talk, measured from Pompai.
+      const electroAhead = 44, skelyBehind = 44;
+
+      // As the lights come on, C.Electro stands facing Pompai and Skely is still off the screen.
+      // The trail is laid through where the two stand, so they walk on from there afterwards without jumping.
+      function setOverworldScene() {
+        const electroX = walker.x + electroAhead, skelyX = walker.x - skelyBehind;
+        walkerTrail = Array.from({ length: 40 }, (_, i) => ({
+          x: i <= 19 ? walker.x + electroAhead * i / 19 : electroX + (skelyX - electroX) * (i - 19) / 20,
+          y: walker.y
+        }));
+        electroFacing = -1;
+        skelyFacing = 1;
+        skelyScene = { start: 0, lineUp: 0 };
+      }
       const overworldScreen = document.getElementById("overworld");
       const overworldCanvas = document.getElementById("overworld-canvas");
       const overworldContext = overworldCanvas.getContext("2d");
+      // The part of the map on screen, in game pixels. The canvas has 4 of its own to each, so a drawing can be resized without stretching it unevenly.
+      const overworldView = { width: 240, height: 180, detail: 4 };
       // Pompai's overworld walk frames (25 by 32), facing right, The first is also the standing one.
       const pompaiWalkImages = [loadImage("pompai_walk1.png"), loadImage("pompai_walk2.png"), loadImage("pompai_walk3.png")];
       // They play 1, 2, 1, 3 and round again.
@@ -1798,12 +1885,16 @@
       // Skely's overworld frames (25 by 25), facing right. They play 1, 2, 1, 3 and round again, like the others.
       const skelyWalkImages = [loadImage("skely_walk1.png"), loadImage("skely_walk2.png"), loadImage("skely_walk3.png")];
       let skelyFacing = 1;
+      // The drawing is 22 pixels tall and Skely stands 28, one more than C.Electro, so all of it is shown that much bigger.
+      const skelySize = 28 / 22;
       const overworldStart = { x: 5 * tileSize, y: 11 * tileSize };
       // Where Pompai stands (the middle of the feet), how fast Pompai is falling, and where Pompai has been, which the friends follow.
       const walker = { ...overworldStart, vy: 0, grounded: true };
       // The last solid ground stood on, to come back to after falling down a hole.
       let safeSpot = { ...overworldStart };
       let walkerTrail = [];
+      // Nix as seen on the map: 25 by 28, shown one game pixel a pixel, 26 pixels from top to bottom.
+      const nixWalkImage = loadImage("nix_overworld.png");
       // Where Nix waits. Walking up to them starts chapter 1's fight.
       const overworldNix = { x: 66 * tileSize, y: 11 * tileSize };
       // The point being held on the map, in canvas pixels (null while nothing is held).
@@ -1819,13 +1910,37 @@
         document.getElementById("overworld-back").textContent = words.back;
         keys.clear();
         walkTarget = null;
+        // The story begins where the team landed, every time.
+        Object.assign(walker, overworldStart, { vy: 0, grounded: true });
+        safeSpot = { ...overworldStart };
+        walkerFacing = electroFacing = skelyFacing = 1;
+        walkTime = teamTime = 0;
+        walkerTrail = [];
         // Before the first step the friends already stand in a line behind Pompai.
         if (!walkerTrail.length) walkerTrail = Array.from({ length: 40 }, (_, i) => ({ x: walker.x - walkerFacing * 2 * (i + 1), y: walker.y }));
+        overworldDark = true;
+        overworldLitAt = 0;
+        skelyScene = null;
         drawOverworld();
         overworldCanvas.focus();
+        introLinesLeft = [...overworldStory[language]];
+        introTalking = true;
+        showIntroLine();
+      }
+
+      // Puts the talk away, for leaving in the middle of it.
+      function endOverworldTalk() {
+        clearTimeout(skelyScene?.timer);
+        skelyScene = null;
+        introLinesLeft = [];
+        introTalking = false;
+        tutorialOpen = false;
+        tutorialPopup.hidden = true;
+        document.getElementById("tutorial-portrait").hidden = true;
       }
 
       function closeOverworld() {
+        endOverworldTalk();
         keys.clear();
         walkTarget = null;
         overworldScreen.hidden = true;
@@ -1862,12 +1977,17 @@
       function overworldCamera() {
         const clamp = (value, most) => Math.round(Math.max(0, Math.min(most, value)));
         return {
-          x: clamp(walker.x - overworldCanvas.width / 2, overworldMap[0].length * tileSize - overworldCanvas.width),
-          y: clamp(walker.y - overworldCanvas.height * .65, overworldMap.length * tileSize - overworldCanvas.height)
+          x: clamp(walker.x - overworldView.width / 2, overworldMap[0].length * tileSize - overworldView.width),
+          y: clamp(walker.y - overworldView.height * .65, overworldMap.length * tileSize - overworldView.height)
         };
       }
 
       function updateOverworld(delta) {
+        // Nobody walks while someone is talking.
+        if (tutorialOpen) {
+          drawOverworld();
+          return;
+        }
         const held = (...names) => names.some(name => keys.has(name));
         const pad = (...names) => gamepadIndex !== -1 && names.some(name => gamepadInputs.has(name));
         let dx = (held("arrowright", "d") || pad("right") ? 1 : 0) - (held("arrowleft", "a") || pad("left") ? 1 : 0) + gamepadX;
@@ -1882,8 +2002,17 @@
         dx = Math.abs(dx) > .25 ? Math.max(-1, Math.min(1, dx)) : 0;
         if (dx) walkerFacing = Math.sign(dx);
         const step = delta / 16;
-        const before = { x: walker.x, y: walker.y };
+        const before = { x: walker.x, y: walker.y, grounded: walker.grounded };
         if (dx && !hitsRock(walker.x + dx * 2 * step, walker.y)) walker.x += dx * 2 * step;
+        if (dx < 0 && walker.x < skelyResearchedX) {
+          walker.x = skelyResearchedX;
+          walkTime = teamTime = 0;
+          keys.clear();
+          walkTarget = null;
+          showStoryLine("skely", skelyResearchedTexts[language]);
+          drawOverworld();
+          return;
+        }
         if (jumping && walker.grounded) walker.vy = -6.4;
         // Letting go early makes a smaller jump.
         else if (!jumping && walker.vy < -3) walker.vy = -3;
@@ -1906,7 +2035,8 @@
         if (walker.y > overworldMap.length * tileSize + 40) {
           Object.assign(walker, safeSpot, { vy: 0 });
           walkerTrail = [];
-        } else if (walker.x !== before.x || walker.y !== before.y) {
+        // While a friend is still in the air the trail keeps going, so they come down instead of hanging there.
+        } else if (walker.x !== before.x || walker.y !== before.y || [19, 39].some(i => walkerTrail[i]?.grounded === false)) {
           walkerTrail.unshift(before);
           walkerTrail.length = Math.min(walkerTrail.length, 40);
         }
@@ -1922,29 +2052,36 @@
         const camera = overworldCamera();
         const box = (color, x, y, w, h) => { g.fillStyle = color; g.fillRect(x, y, w, h); };
         const round = (color, x, y, w, h) => { g.fillStyle = color; g.beginPath(); g.ellipse(x, y, w, h, 0, 0, Math.PI * 2); g.fill(); };
-        const { width: viewWidth, height: viewHeight } = overworldCanvas;
+        const { width: viewWidth, height: viewHeight, detail } = overworldView;
+        g.setTransform(detail, 0, 0, detail, 0, 0);
         g.imageSmoothingEnabled = false;
-        const depth = g.createLinearGradient(0, 0, 0, viewHeight);
-        depth.addColorStop(0, "#14121f");
-        depth.addColorStop(1, "#2c2142");
-        box(depth, 0, 0, viewWidth, viewHeight);
-        // Far rocks move slower than the ground, so the cave looks deep.
-        for (let i = 0; i < 24; i++) {
-          const x = i * 64 - camera.x * .4;
-          const tall = 30 + (i * 37) % 50;
-          box("#241b36", x, 0, 22, tall);
-          box("#241b36", x + 7, tall, 8, 14);
-          box("#2f2346", x + 28, viewHeight - tall - 20, 26, tall + 20);
+        if (overworldDark) {
+          box("#000000", 0, 0, viewWidth, viewHeight);
+          return;
         }
-        // Behind Nix, the stepped walls of the pit they are fought in.
-        const chamber = 56 * tileSize - camera.x;
-        if (chamber < viewWidth) {
-          box("#413449", chamber, 0, viewWidth - chamber, viewHeight);
-          for (let i = 0; i < 7; i++) {
-            box("#24202f", chamber, 0, (7 - i) * 14, 28 + i * 32);
-            box("#705d70", chamber + (7 - i) * 14 - 3, 0, 3, 28 + i * 32);
+        // A black void, with red power welling up out of it.
+        box("#000000", 0, 0, viewWidth, viewHeight);
+        const time = performance.now();
+        const swell = Math.sin(time / 900) * 12;
+        const power = g.createLinearGradient(0, viewHeight * .65 - swell, 0, viewHeight);
+        power.addColorStop(0, "#ff1c2b00");
+        power.addColorStop(.6, "#ff1c2b0a");
+        power.addColorStop(1, "#ff4f5a1a");
+        box(power, 0, 0, viewWidth, viewHeight);
+        // Wisps and sparks rise out of it. Each has its own place and pace, and starts again at the bottom when it fades.
+        const wrap = (n, size) => ((n % size) + size) % size;
+        for (let i = 0; i < 18; i++) {
+          const rise = wrap(time / (26 + i % 7 * 6) + i * 53, 190) / 190;
+          const x = Math.round(wrap(i * 79 - camera.x * (.5 + i % 3 * .2), viewWidth + 40) - 20 + Math.sin(time / 500 + i) * 4);
+          const y = Math.round(viewHeight - rise * 190);
+          g.globalAlpha = (1 - rise) * .18;
+          if (i % 4) box("#ff8f8f", x, y, 2, 2 + i % 3 * 2);
+          else {
+            round("#ff2f3f66", x, y, 5, 16);
+            round("#ffa0a0", x, y + 4, 2, 7);
           }
         }
+        g.globalAlpha = 1;
         for (let row = Math.floor(camera.y / tileSize); row <= (camera.y + viewHeight) / tileSize; row++) {
           for (let column = Math.floor(camera.x / tileSize); column <= (camera.x + viewWidth) / tileSize; column++) {
             const tile = overworldTile(column, row);
@@ -1952,11 +2089,13 @@
             const y = row * tileSize - camera.y;
             // Pebbles stay in place: they depend on the tile, not on chance.
             const spot = (column * 7 + row * 13) % 17;
-            if (tile === "#") {
+            // No walls are shown: only the ground itself, standing in the void. The edges of the map still stop you.
+            const unseen = row < 11 && (column <= 0 || column >= overworldMap[0].length - 1);
+            if (tile === "#" && !unseen) {
               box("#4a3560", x, y, tileSize, tileSize);
               if (spot % 4 === 1) round("#6a5680", x + 5 + spot % 11, y + 14, 4, 3);
               // A blue-grey path along the top, with jagged rock under it.
-              if (row > 0 && overworldTile(column, row - 1) !== "#") {
+              if (row > 0 && (overworldTile(column, row - 1) !== "#" || (row === 11 && (column === 0 || column === overworldMap[0].length - 1)))) {
                 box("#62668c", x, y, tileSize, 6);
                 for (let i = 0; i < 3; i++) box("#2b1b38", x + i * 8 + 1, y + 6, 6, 3 + (spot + i * 3) % 6);
               }
@@ -1966,33 +2105,47 @@
               box("#62668c", x, y, tileSize, 6);
               box("#2b1b38", x, y + 6, tileSize, 3);
               box("#2b1b38", x + 4 + spot % 9, y + 9, 5, 5);
-            } else if (tile === "*") {
-              round("#9fe8ff33", x + 12, y + 14, 12, 12);
-              box("#9fe8ff", x + 9, y + 10, 6, 14);
-              box("#e8fbff", x + 10, y + 11, 2, 10);
-              box("#5fb4d8", x + 4, y + 16, 5, 8);
             }
           }
         }
-        const sprite = (image, spot, size, lift) => {
-          if (image.complete && image.naturalWidth) g.drawImage(image, Math.round(spot.x - camera.x - size / 2), Math.round(spot.y - camera.y - size + lift), size, size);
-        };
-        // Nix floats a little above the ground.
-        sprite(discussImage, overworldNix, 84, Math.round(Math.sin(performance.now() / 400) * 4) - 2);
+        // Nix hangs in the air, bobbing slowly.
+        if (nixWalkImage.complete && nixWalkImage.naturalWidth) g.drawImage(nixWalkImage, Math.round(overworldNix.x - camera.x - 12), Math.round(overworldNix.y - camera.y - 56 + Math.sin(performance.now() / 400) * 4));
         // Skely and C.Electro go where Pompai went.
-        const skelySpot = walkerTrail[39] || walker;
-        skelyFacing = Math.sign((walkerTrail[38]?.x ?? skelySpot.x) - skelySpot.x) || skelyFacing;
-        const skelyPose = skelyWalkImages[pompaiWalkCycle[Math.floor(teamTime / 380) % pompaiWalkCycle.length]];
+        let skelySpot = walkerTrail[39] || walker;
+        let skelyClock = teamTime;
+        // How far the friends are through walking behind Pompai, from 0 to 1, once that has begun.
+        const lined = skelyScene?.lineUp ? Math.min(1, (performance.now() - skelyScene.lineUp) / skelyWalkTime) : null;
+        // A friend walking left from one place beside Pompai to another, turning forward again on arriving.
+        const stroll = (from, to) => ({ x: walker.x + from + (to - from) * lined, y: walker.y });
+        const strollClock = lined < 1 ? lined * skelyWalkTime : 0;
+        if (lined !== null) {
+          skelySpot = stroll(-skelyBehind, -80);
+          skelyClock = strollClock;
+          skelyFacing = lined < 1 ? -1 : 1;
+        } else if (skelyScene) {
+          // Walking in from past the left edge of the screen.
+          const walked = skelyScene.start ? Math.min(1, (performance.now() - skelyScene.start) / skelyWalkTime) : 0;
+          const from = camera.x - 30;
+          skelySpot = { x: from + (walker.x - skelyBehind - from) * walked, y: walker.y };
+          skelyClock = walked < 1 ? walked * skelyWalkTime : 0;
+          skelyFacing = 1;
+        } else skelyFacing = Math.sign((walkerTrail[38]?.x ?? skelySpot.x) - skelySpot.x) || skelyFacing;
+        const skelyPose = skelyWalkImages[skelySpot.grounded === false ? 1 : pompaiWalkCycle[Math.floor(skelyClock / 380) % pompaiWalkCycle.length]];
         if (skelyPose.complete && skelyPose.naturalWidth) {
           g.save();
           g.translate(Math.round(skelySpot.x - camera.x), Math.round(skelySpot.y - camera.y));
           g.scale(skelyFacing, 1);
-          g.drawImage(skelyPose, -12, -25);
+          g.drawImage(skelyPose, -12 * skelySize, -25 * skelySize, 25 * skelySize, 25 * skelySize);
           g.restore();
         }
-        const electroSpot = walkerTrail[19] || walker;
-        electroFacing = Math.sign((walkerTrail[18]?.x ?? electroSpot.x) - electroSpot.x) || electroFacing;
-        const electroPose = electroWalkImages[pompaiWalkCycle[Math.floor(teamTime / 380) % pompaiWalkCycle.length]];
+        let electroSpot = walkerTrail[19] || walker;
+        let electroClock = teamTime;
+        if (lined !== null) {
+          electroSpot = stroll(electroAhead, -40);
+          electroClock = strollClock;
+          electroFacing = lined < 1 ? -1 : 1;
+        } else electroFacing = Math.sign((walkerTrail[18]?.x ?? electroSpot.x) - electroSpot.x) || electroFacing;
+        const electroPose = electroWalkImages[electroSpot.grounded === false ? 1 : pompaiWalkCycle[Math.floor(electroClock / 380) % pompaiWalkCycle.length]];
         if (electroPose.complete && electroPose.naturalWidth) {
           g.save();
           g.translate(Math.round(electroSpot.x - camera.x), Math.round(electroSpot.y - camera.y));
@@ -2001,13 +2154,21 @@
           g.restore();
         }
         // Pompai's drawing is shown exactly as drawn, one game pixel a pixel (uneven scaling would stretch the eye), mirrored when walking left.
-        const pose = pompaiWalkImages[pompaiWalkCycle[Math.floor(walkTime / 380) % pompaiWalkCycle.length]];
+        // In the air everyone holds their second frame.
+        const pose = pompaiWalkImages[walker.grounded ? pompaiWalkCycle[Math.floor(walkTime / 380) % pompaiWalkCycle.length] : 1];
         if (pose.complete && pose.naturalWidth) {
           g.save();
           g.translate(Math.round(walker.x - camera.x), Math.round(walker.y - camera.y));
           g.scale(walkerFacing, 1);
           g.drawImage(pose, -12, -32);
           g.restore();
+        }
+        // Fading in from the black.
+        const dim = overworldLitAt ? 1 - (performance.now() - overworldLitAt) / overworldFadeTime : 0;
+        if (dim > 0) {
+          g.globalAlpha = Math.min(1, dim);
+          box("#000000", 0, 0, viewWidth, viewHeight);
+          g.globalAlpha = 1;
         }
       }
 
@@ -6919,7 +7080,9 @@
           twisty: [twistyTexts[language].friend, "twisty-talk.png"],
           unknown: ["???", "question-talk.svg"],
           forcast: ["FORCAST", "forcast-talk.png"],
-          story: [storyTitles[language], ""]
+          story: [storyTitles[language], ""],
+          // Told by the story, with Pompai's face beside it.
+          nod: [storyTitles[language], "pompai-talk.png"]
         }[speakerId];
         openPopup(name, text, introTalk[language].next);
         if (!picture) return;
@@ -6930,6 +7093,30 @@
 
       function showIntroLine() {
         const [speakerIndex, text] = introLinesLeft.shift();
+        if (speakerIndex === "lights") {
+          overworldDark = false;
+          overworldLitAt = performance.now();
+          setOverworldScene();
+          showIntroLine();
+          return;
+        }
+        if (speakerIndex === "skelyBack" || speakerIndex === "lineUp") {
+          // No box while the friends walk: the talk stays open, so nobody else moves.
+          tutorialPopup.hidden = true;
+          document.getElementById("tutorial-portrait").hidden = true;
+          tutorialOpen = true;
+          tutorialOpenedAt = performance.now() + skelyWalkTime + 1000;
+          if (speakerIndex === "lineUp") {
+            skelyScene.lineUp = performance.now();
+            // From here on the trail has them standing in a line behind, as when the map opens.
+            walkerTrail = Array.from({ length: 40 }, (_, i) => ({ x: walker.x - 2 * (i + 1), y: walker.y }));
+          } else skelyScene.start = performance.now();
+          skelyScene.timer = setTimeout(() => {
+            tutorialOpenedAt = 0;
+            closeTutorial();
+          }, skelyWalkTime + 200);
+          return;
+        }
         if (speakerIndex === "fall") {
           // No box: the talk stays open, so the game waits, while Forcast slowly falls into the boss's hand.
           tutorialPopup.hidden = true;
@@ -6959,6 +7146,7 @@
         tutorialOpen = true;
         tutorialOpenedAt = performance.now();
         tutorialPopup.dir = language === "ar" ? "rtl" : "ltr";
+        tutorialPopup.classList.toggle("overworld-talk", phase === "overworld" && !overworldDark);
         document.getElementById("tutorial-title").textContent = twistyWords(title, language);
         document.getElementById("tutorial-text").textContent = twistyWords(text, language);
         tutorialOk.textContent = okLabel;
@@ -7010,6 +7198,11 @@
         tutorialPopup.hidden = true;
         tutorialOk.blur();
         keys.clear();
+        if (phase === "overworld") {
+          skelyScene = null;
+          overworldCanvas.focus();
+          return;
+        }
         if (phase === "won" && (chapter === 2 || chapter === 3) && !introLinesLeft.length) {
           // The ending is over: show the reward (chapter 2 only) for a moment, then go back to the chapter's menu.
           // A playaround on means no soul, so there is no reward to show.
@@ -9195,6 +9388,7 @@
         if (tutorialOpen) {
           // Cross (button 0) always moves a dialog on, as its button says, even if confirm was moved in the settings.
           if (newlyPressed("confirm") || newlyPressed("button0")) closeTutorial();
+          else if (phase === "overworld" && newlyPressed("back")) closeOverworld();
           gamepadInputs = inputs;
           return;
         }
@@ -10000,6 +10194,7 @@
         }
         if (tutorialOpen) {
           event.preventDefault();
+          if (phase === "overworld" && key === "escape") closeOverworld();
           if (!event.repeat && (key === " " || key === "enter")) closeTutorial();
           return;
         }
@@ -10196,7 +10391,7 @@
       // Holding a finger or the mouse on the map walks that way, and jumps when held above Pompai.
       const holdMap = event => {
         const box = overworldCanvas.getBoundingClientRect();
-        walkTarget = { x: (event.clientX - box.left) / box.width * overworldCanvas.width, y: (event.clientY - box.top) / box.height * overworldCanvas.height };
+        walkTarget = { x: (event.clientX - box.left) / box.width * overworldView.width, y: (event.clientY - box.top) / box.height * overworldView.height };
       };
       overworldCanvas.addEventListener("pointerdown", event => { overworldCanvas.setPointerCapture(event.pointerId); holdMap(event); });
       overworldCanvas.addEventListener("pointermove", event => { if (walkTarget) holdMap(event); });
