@@ -2047,7 +2047,12 @@
       // The point being held on the map, in canvas pixels (null while nothing is held).
       let walkTarget = null;
 
+      // Whether the map was opened with START, so BACK returns to the title screen and not to the chapters.
+      let overworldFromTitle = false;
+
       function openOverworld() {
+        overworldFromTitle = !titleScreen.hidden;
+        titleScreen.hidden = true;
         const words = overworldTexts[language];
         phase = "overworld";
         chaptersScreen.hidden = true;
@@ -2099,6 +2104,12 @@
         keys.clear();
         walkTarget = null;
         overworldScreen.hidden = true;
+        if (overworldFromTitle) {
+          titleScreen.hidden = false;
+          phase = "title";
+          startButton.focus();
+          return;
+        }
         chaptersScreen.hidden = false;
         phase = "chapters";
         document.getElementById("chapter-one").focus();
@@ -2274,7 +2285,10 @@
         keys.clear();
         walkTarget = null;
         overworldScreen.hidden = true;
+        // Opening the chapter switches the tutorial off, so a choice made on the title screen is put back.
+        const practice = overworldFromTitle && tutorialEnabled;
         openChapter(1);
+        tutorialEnabled = practice;
         // Set first, so starting the fight already knows where it came from.
         overworldFight = true;
         startGame(language);
@@ -10977,7 +10991,11 @@
       document.getElementById("soul-count").textContent = darkSouls();
       if (darkSouls() || chapterSkipped(1)) showChaptersUnlocked();
       showShopForChapter();
-      startButton.addEventListener("click", () => startGame(language));
+      // Chapter 1 begins on the map; every other chapter goes straight to its fight.
+      startButton.addEventListener("click", () => {
+        if (chapter === 1 && !testMatch && !chapterSeven) openOverworld();
+        else startGame(language);
+      });
       newFileButton.addEventListener("click", pressNewFile);
       newFileButton.addEventListener("blur", cancelNewFile);
       // A finger "leaves" after every tap, which would cancel the second, confirming tap.
