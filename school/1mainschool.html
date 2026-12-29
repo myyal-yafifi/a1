@@ -117,7 +117,7 @@
     #chapters-button.denied .shop-lock { animation: lock-shake .4s linear; }
     #chapter-list { display: grid; gap: 8px; }
     #chapter-list button { width: 100%; }
-    /* The overworld test: the map, a line of help and the way back. */
+    /* The overworld: the map, a line of help and the way back. */
     #overworld { align-content: center; justify-items: center; gap: 10px; padding: 12px; }
     #overworld[hidden] { display: none; }
     /* The view is 240 by 180, a little closer than Deltarune's 320 by 240. */
@@ -382,7 +382,7 @@
   <div id="overworld-wipe" aria-hidden="true" hidden></div>
   <div class="notice" id="notice" role="alert" hidden></div>
   <main class="title-screen" id="title-screen">
-    <p class="version" lang="en" dir="ltr">VERSION <span id="version-number">57</span></p>
+    <p class="version" lang="en" dir="ltr">VERSION <span id="version-number">58</span></p>
     <img id="title-friends" src="friends.png" alt="">
     <div class="title-card">
       <p class="soul-counter"><span class="soul-heart" aria-hidden="true">&#9829;</span>&#32;<span id="soul-label">DARK SOULS</span>: <strong id="soul-count">0</strong></p>
@@ -441,7 +441,6 @@
         <button type="button" id="chapter-four" class="locked" aria-disabled="true">CHAPTER 4</button>
         <button type="button" id="chapter-five" class="locked" aria-disabled="true">CHAPTER 5</button>
         <button type="button" id="chapter-six" class="locked" aria-disabled="true">CHAPTER 6</button>
-        <button type="button" id="overworld-button">OVERWORLD TESTING</button>
       </div>
       <button type="button" id="chapters-back">BACK</button>
     </div>
@@ -1782,9 +1781,9 @@
       ];
       const tileSize = 24;
       const overworldTexts = {
-        en: { button: "OVERWORLD TESTING", back: "BACK", help: "Find Nix. Walk with left and right, jump with up, W or Space. On a touch screen, hold to the side to walk and above to jump." },
-        nl: { button: "BOVENWERELD TESTEN", back: "TERUG", help: "Zoek Nix. Loop met links en rechts, spring met omhoog, W of spatie. Op een aanraakscherm: houd opzij om te lopen en erboven om te springen." },
-        ar: { button: "تجربة العالم المفتوح", back: "رجوع", help: "ابحث عن نيكس. امش يميناً ويساراً، واقفز بالسهم العلوي أو W أو المسافة. على شاشة اللمس: اضغط على الجانب للمشي وفوق للقفز." }
+        en: { back: "BACK", help: "Find Nix. Walk with left and right, jump with up, W or Space. On a touch screen, hold to the side to walk and above to jump." },
+        nl: { back: "TERUG", help: "Zoek Nix. Loop met links en rechts, spring met omhoog, W of spatie. Op een aanraakscherm: houd opzij om te lopen en erboven om te springen." },
+        ar: { back: "رجوع", help: "ابحث عن نيكس. امش يميناً ويساراً، واقفز بالسهم العلوي أو W أو المسافة. على شاشة اللمس: اضغط على الجانب للمشي وفوق للقفز." }
       };
       // The talk that opens the overworld, as [speaker, text]. The screen stays black until the "lights" mark, "skelyBack" brings Skely into view and "lineUp" sends both friends behind Pompai.
       const overworldStory = {
@@ -1794,7 +1793,7 @@
           ["skely", "No, I have not heard of this joke."],
           ["electro", "I knew it... Get the joke?"],
           ["skely", "Smart joke, Electro. I understand where it's coming from-"],
-          ["story", "And then the team fell into a hole."],
+          ["story", "As they were chatting, they felt the ground shaking under them. A hole burst from the ground and you and the team fall in..."],
           ["electro", "Pompai... Pompai... Man, come on, get up!"],
           ["lights"],
           ["electro", "Oh, thank god you're ok. Skely was seeing what this place is and why there was a hole this big."],
@@ -1812,7 +1811,7 @@
           ["skely", "Nee, die grap heb ik nog niet gehoord."],
           ["electro", "Ik wist het... Snap je hem?"],
           ["skely", "Slimme grap, Electro. Ik begrijp waar die vandaan komt-"],
-          ["story", "En toen viel het team in een gat."],
+          ["story", "Terwijl ze aan het kletsen waren, voelden ze de grond onder zich trillen. Er barstte een gat open in de grond en jij en het team vallen erin..."],
           ["electro", "Pompai... Pompai... Kom op man, sta op!"],
           ["lights"],
           ["electro", "Oh, gelukkig, je bent oké. Skely was aan het kijken wat dit voor plek is en waarom er zo'n groot gat was."],
@@ -1830,7 +1829,7 @@
           ["skely", "لا، لم أسمع بهذه النكتة."],
           ["electro", "كنت أعرف... هل فهمت النكتة؟"],
           ["skely", "نكتة ذكية يا إلكترو. أنا أفهم من أين أتت-"],
-          ["story", "وعندها سقط الفريق في حفرة."],
+          ["story", "وبينما كانوا يتحدثون، شعروا بالأرض تهتز تحتهم. انفجرت حفرة من الأرض، وها أنت والفريق تسقطون فيها..."],
           ["electro", "بومباي... بومباي... هيا يا رجل، انهض!"],
           ["lights"],
           ["electro", "الحمد لله أنك بخير. كان سكيلي يستكشف هذا المكان ولماذا توجد حفرة بهذا الحجم."],
@@ -1946,9 +1945,18 @@
       // Everything that happens from meeting Nix on. Returns true while Pompai has to stand and watch.
       function updateChase(delta) {
         const step = delta / 16;
+        if (chase.finale) return updateFinale(delta);
         const { electro, skely } = chase;
         chase.clock += delta;
         const go = name => { chase.step = name; chase.clock = 0; };
+        // A jump can land Pompai right where C.Electro slides back to, so Pompai steps back to leave room
+        // (and Skely with them, to stay behind).
+        if (["approach", "asked", "shot"].includes(chase.step)) {
+          const room = overworldNix.x - 140;
+          walkTime = walker.x > room ? walkTime + delta : 0;
+          if (walker.x > room) walker.x = Math.max(room, walker.x - 2 * step);
+          skely.x = Math.max(Math.min(skely.x, room - 34), skely.x - 2 * step);
+        }
         if (chase.step === "approach") {
           const spot = overworldNix.x - 62;
           runToward(electro, spot, step, delta, 2);
@@ -2063,7 +2071,8 @@
         chase = null;
         drawOverworld();
         overworldCanvas.focus();
-        introLinesLeft = [...overworldStory[language]];
+        // With cutscenes skipped, only the parts that move are left: the fade in and the friends' walks.
+        introLinesLeft = overworldStory[language].filter(([part]) => !skipCutscene || ["lights", "skelyBack", "lineUp"].includes(part));
         introTalking = true;
         showIntroLine();
       }
@@ -2080,6 +2089,10 @@
       }
 
       function closeOverworld() {
+        if (chase?.finale) {
+          leaveBattle();
+          return;
+        }
         endOverworldTalk();
         clearTimeout(wipeTimer);
         overworldWipe.hidden = true;
@@ -2088,7 +2101,7 @@
         overworldScreen.hidden = true;
         chaptersScreen.hidden = false;
         phase = "chapters";
-        document.getElementById("overworld-button").focus();
+        document.getElementById("chapter-one").focus();
       }
 
       function overworldTile(column, row) {
@@ -2127,12 +2140,143 @@
         wipeTimer = setTimeout(() => { overworldWipe.hidden = true; }, wipeFadeTime);
       }
 
+      // After that fight is won, a last scene plays back on the map, where the team met Nix for the last time.
+      const pompaiCastImage = loadImage("pompai_cast.png");
+      const finaleTexts = {
+        en: {
+          exit: "Now that that has been vanquished, let's exit.",
+          found: "Hey, I think I found the exit!",
+          magic: "Pompai, you can cast magic, right?",
+          nod: "Pompai nods.",
+          honours: "Pompai, do the honours!"
+        },
+        nl: {
+          exit: "Nu dat verslagen is, laten we naar buiten gaan.",
+          found: "Hé, ik denk dat ik de uitgang heb gevonden!",
+          magic: "Pompai, jij kunt toch toveren?",
+          nod: "Pompai knikt.",
+          honours: "Pompai, aan jou de eer!"
+        },
+        ar: {
+          exit: "الآن وقد هُزم ذلك الشيء، لنخرج من هنا.",
+          found: "مهلاً، أظن أنني وجدت المخرج!",
+          magic: "بومباي، أنت تستطيع إلقاء السحر، صحيح؟",
+          nod: "يومئ بومباي برأسه.",
+          honours: "بومباي، تفضل بالشرف!"
+        }
+      };
+      // The crack in the roof that leads out.
+      const exitX = chaseEndX + 16;
+      // How long (in ms) the screen takes to turn white at the very end.
+      const whiteTime = 3500;
+
+      // The fight fades to black, and the map comes up out of it.
+      function startFinale() {
+        overworldWipe.hidden = false;
+        overworldWipe.style.transition = "none";
+        overworldWipe.style.background = "#000";
+        overworldWipe.style.opacity = "0";
+        void overworldWipe.offsetWidth;
+        overworldWipe.style.transition = "opacity 1000ms linear";
+        overworldWipe.style.opacity = "1";
+        wipeTimer = setTimeout(() => {
+          keys.clear();
+          walkTarget = null;
+          game.hidden = true;
+          overworldScreen.hidden = false;
+          phase = "overworld";
+          overworldDark = false;
+          overworldLitAt = 0;
+          Object.assign(walker, { x: chaseEndX - 80, y: overworldStart.y, vy: 0, grounded: true });
+          walkerFacing = 1;
+          walkTime = 0;
+          const actor = x => ({ x, y: overworldStart.y, time: 0 });
+          // Nix is gone for good, so they are put far off the map.
+          chase = { finale: true, step: "rest", clock: 0, pan: 0, look: 0, rise: 0, nix: -9999, electro: actor(chaseEndX - 114), skely: actor(chaseEndX - 148) };
+          drawOverworld();
+          overworldCanvas.focus();
+          fadeWipe();
+        }, 1000);
+      }
+
+      function updateFinale(delta) {
+        const step = delta / 16;
+        const { electro, skely } = chase;
+        const lines = finaleTexts[language];
+        chase.clock += delta;
+        const go = name => { chase.step = name; chase.clock = 0; };
+        const ease = part => part * part * (3 - 2 * part);
+        if (chase.step === "rest" && chase.clock > wipeFadeTime + 500) {
+          go("stroll");
+          showStoryLine("skely", lines.exit);
+        } else if (chase.step === "stroll") {
+          // Everyone walks on by themselves.
+          const more = Math.min(1.2 * step, chaseEndX - 32 - walker.x);
+          walker.x += more;
+          walkTime += delta;
+          for (const friend of [electro, skely]) {
+            friend.x += more;
+            friend.time += delta;
+          }
+          if (walker.x >= chaseEndX - 32) {
+            walkTime = electro.time = skely.time = 0;
+            go("lookUp");
+            showStoryLine("electro", lines.found);
+          }
+        } else if (chase.step === "lookUp") {
+          // The camera climbs to the roof, and holds there a moment.
+          chase.rise = ease(Math.min(1, chase.clock / 1800));
+          if (chase.clock > 2800) {
+            go("magic");
+            showStoryLine("skely", lines.magic);
+          }
+        } else if (chase.step === "magic") {
+          go("nod");
+          showStoryLine("nod", lines.nod);
+        } else if (chase.step === "nod") {
+          go("honours");
+          showStoryLine("electro", lines.honours);
+        } else if (chase.step === "honours") go("down");
+        else if (chase.step === "down") {
+          chase.rise = 1 - ease(Math.min(1, chase.clock / 1200));
+          if (chase.clock > 1400) go("enter");
+        } else if (chase.step === "enter") {
+          // Pompai steps into the light before casting.
+          if (walker.x < exitX) {
+            walker.x = Math.min(exitX, walker.x + step);
+            walkTime += delta;
+            chase.clock = 0;
+          } else {
+            walkTime = 0;
+            if (chase.clock > 500) {
+              go("cast");
+              playEffect(spellSound, volumes.sound);
+            }
+          }
+        } else if (chase.step === "cast" && chase.clock > 900) {
+          // Slowly to white, a moment of it, and back to the menu.
+          overworldWipe.hidden = false;
+          overworldWipe.style.transition = "none";
+          overworldWipe.style.background = "#fff";
+          overworldWipe.style.opacity = String(Math.min(1, (chase.clock - 900) / whiteTime));
+          if (chase.clock > 900 + whiteTime + 1000 && !chase.left) {
+            chase.left = true;
+            leaveBattle();
+          }
+        }
+        // Once Pompai goes on ahead, the camera hangs back so the other two stay in view.
+        chase.look = chase.rise ? exitX - walker.x : ["enter", "cast"].includes(chase.step) ? -45 : 30;
+        return true;
+      }
+
       // Leaves the map for the real fight against Nix.
       function startNixFight() {
         keys.clear();
         walkTarget = null;
         overworldScreen.hidden = true;
         openChapter(1);
+        // Set first, so starting the fight already knows where it came from.
+        overworldFight = true;
         startGame(language);
       }
 
@@ -2141,7 +2285,8 @@
         const clamp = (value, most) => Math.round(Math.max(0, Math.min(most, value)));
         return {
           x: clamp(walker.x + (chase?.pan || 0) - overworldView.width / 2, overworldMap[0].length * tileSize - overworldView.width),
-          y: clamp(walker.y - overworldView.height * .65, overworldMap.length * tileSize - overworldView.height)
+          // In the last scene it can also climb, up to the roof.
+          y: Math.round(clamp(walker.y - overworldView.height * .65, overworldMap.length * tileSize - overworldView.height) * (1 - (chase?.rise || 0)))
         };
       }
 
@@ -2277,6 +2422,35 @@
             }
           }
         }
+        if (chase?.finale) {
+          const top = -camera.y, hole = Math.round(exitX - camera.x);
+          // Rock all the way across, with a jagged underside.
+          for (let x = -8; x < viewWidth; x += 8) {
+            const world = x + camera.x - camera.x % 8;
+            const at = world - camera.x;
+            const hang = 46 + (world * 13 % 17 + 17) % 17;
+            box("#4a3560", at, top, 8, hang);
+            box("#2b1b38", at, top + hang, 8, 4);
+          }
+          // A cone-shaped hole through it, full of daylight.
+          const floor = overworldStart.y - camera.y;
+          const cone = (fill, fromY, fromHalf, toY, toHalf) => {
+            g.fillStyle = fill;
+            g.beginPath();
+            g.moveTo(hole - fromHalf, fromY);
+            g.lineTo(hole + fromHalf, fromY);
+            g.lineTo(hole + toHalf, toY);
+            g.lineTo(hole - toHalf, toY);
+            g.fill();
+          };
+          cone("#2b1b38", top + 8, 4, top + 66, 23);
+          cone("#fff6c8", top + 10, 2, top + 66, 20);
+          // The beam widens on down to the floor.
+          const beam = g.createLinearGradient(0, top + 66, 0, floor);
+          beam.addColorStop(0, "#fff6c880");
+          beam.addColorStop(1, "#fff6c814");
+          cone(beam, top + 66, 20, floor, 38);
+        }
         // Nix hangs in the air, bobbing slowly. They flee without turning round.
         if (nixWalkImage.complete && nixWalkImage.naturalWidth) {
           g.save();
@@ -2352,7 +2526,7 @@
         }
         // Pompai's drawing is shown exactly as drawn, one game pixel a pixel (uneven scaling would stretch the eye), mirrored when walking left.
         // In the air everyone holds their second frame.
-        const pose = pompaiWalkImages[walker.grounded ? pompaiWalkCycle[Math.floor(walkTime / 380) % pompaiWalkCycle.length] : 1];
+        const pose = chase?.step === "cast" ? pompaiCastImage : pompaiWalkImages[walker.grounded ? pompaiWalkCycle[Math.floor(walkTime / 380) % pompaiWalkCycle.length] : 1];
         if (pose.complete && pose.naturalWidth) {
           g.save();
           g.translate(Math.round(walker.x - camera.x), Math.round(walker.y - camera.y));
@@ -2373,6 +2547,7 @@
       function openChapter(number) {
         closeChapters();
         testMatch = number === 6;
+        overworldFight = false;
         chapterSeven = number === 7;
         chapter = testMatch ? 2 : chapterSeven ? 5 : number;
         resetGearForChapter();
@@ -3888,6 +4063,114 @@
       const pinkIntroTime = () => pinkSwordTurn ? yellowIntro : 0;
       const soulIsPink = () => pinkSoulActive() && (!pinkSwordTurn || elapsed >= swordStrikeTime);
 
+      // In the fight that follows the overworld, every red soul turn uses the team's soul instead:
+      // one soul comes out of each friend, they join into one, and then the box appears around it.
+      let overworldFight = false;
+      const teamSoulTime = 1800;
+      // When the three souls meet and become one. The box grows in from this moment.
+      const teamFusionTime = 1450;
+      // Pompai's green, C.Electro's navy and Skely's white, as they are in the joined soul.
+      const teamSoulColors = ["#0c573c", "#09083d", "#ffffff"];
+      const teamSoulActive = () => overworldFight && !yellowSoulActive();
+      const teamIntroTime = () => teamSoulActive() ? teamSoulTime : 0;
+      const teamJoining = () => teamSoulActive() && elapsed < teamSoulTime;
+
+      // The joined soul, as drawn: G green, W white, R red, B navy. Each letter is 2 wide and 2 tall.
+      const teamHeartRows = [
+        ".GG.....WW.",
+        "GGGG...WWWW",
+        "GGGRR.RRWWW",
+        "GGRRRRRRRWW",
+        "GGRRRRRRRWW",
+        "GGGRRRRRWWW",
+        ".GGBRRRBWW.",
+        "..BBBRBBB..",
+        "...BBBBB...",
+        "....BBB...."
+      ];
+      const teamHeartColors = { G: "#0c573c", W: "#ffffff", R: "#ed1c24", B: "#09083d" };
+
+      // The first time that soul turns yellow, a cutscene takes the place of the yellow sword: everything goes
+      // black but the glowing red core, the core turns yellow, and then the fight comes back.
+      const coreSceneTime = 3600;
+      // When the core has finished turning yellow. The soul underneath is yellow from then on, while the black fades.
+      const coreTurnedTime = 2500;
+      const coreScene = () => overworldFight && yellowSwordTurn;
+      // When the soul counts as yellow, and when the yellow turn's intro is over.
+      const yellowReadyTime = () => coreScene() ? coreSceneTime : swordStrikeTime;
+      const yellowIntroTime = () => coreScene() ? coreSceneTime : yellowIntro;
+      const coreSceneTexts = {
+        en: "The core of your soul turns yellow until Nix's bar is empty! Shoot upward at projectiles or Nix. Hold and release for a bigger shot!",
+        nl: "De kern van je ziel wordt geel tot Nix' balk leeg is! Schiet omhoog op projectielen of op Nix. Houd vast en laat los voor een groter schot!",
+        ar: "يتحول لب روحك إلى الأصفر حتى يفرغ شريط نيكس! أطلق النار للأعلى على المقذوفات أو على نيكس. اضغط مطولاً ثم أفلت لطلقة أكبر!"
+      };
+
+      function drawCoreScene() {
+        const part = (from, to) => Math.max(0, Math.min(1, (elapsed - from) / (to - from)));
+        const darkness = part(0, 600) - part(3000, coreSceneTime);
+        const turned = part(1800, coreTurnedTime);
+        const shade = `${Math.round(237 + 18 * turned)}, ${Math.round(28 + 199 * turned)}, ${Math.round(36 + 49 * turned)}`;
+        const color = `rgb(${shade})`;
+        ctx.save();
+        ctx.globalAlpha = darkness;
+        rect(0, 0, width, height, "#000000");
+        // The glow breathes, and swells while the color changes.
+        ctx.shadowColor = color;
+        ctx.shadowBlur = 8 + 3 * Math.sin(elapsed / 130) + 8 * Math.sin(Math.PI * turned);
+        const x = Math.round(heart.x);
+        const y = Math.round(heart.y);
+        // A soft light around it.
+        const reach = 22 + 2 * Math.sin(elapsed / 130) + 10 * Math.sin(Math.PI * turned);
+        const light = ctx.createRadialGradient(x, y, 2, x, y, reach);
+        light.addColorStop(0, `rgba(${shade}, .35)`);
+        light.addColorStop(1, `rgba(${shade}, 0)`);
+        ctx.fillStyle = light;
+        ctx.fillRect(x - reach, y - reach, reach * 2, reach * 2);
+        for (let pass = 0; pass < 2; pass++) teamHeartRows.forEach((row, line) => [...row].forEach((letter, column) => {
+          if (letter === "R") rect(x - 11 + column * 2, y - 10 + line * 2, 2, 2, color);
+        }));
+        ctx.restore();
+      }
+
+      // tint paints the whole shape one color, and grow makes every pixel that much bigger on each side.
+      function drawTeamHeart(x, y, tint, grow = 0, core = null) {
+        teamHeartRows.forEach((row, line) => [...row].forEach((letter, column) => {
+          if (letter !== ".") rect(x - 11 + column * 2 - grow, y - 10 + line * 2 - grow, 2 + grow * 2, 2 + grow * 2, tint || letter === "R" && core || teamHeartColors[letter]);
+        }));
+      }
+
+      // The souls leave their friends, fly to the middle of the box and become one.
+      function drawTeamSoulIntro() {
+        // Where Pompai, C.Electro and Skely are standing.
+        const from = [160 + friendPlace(0) * 320 + 80, 480, 800];
+        const appear = Math.min(1, elapsed / 450);
+        const flight = Math.max(0, Math.min(1, (elapsed - 550) / (teamFusionTime - 550)));
+        const eased = flight * flight * (3 - 2 * flight);
+        if (elapsed >= teamFusionTime) drawHeart();
+        else teamSoulColors.forEach((color, index) => {
+          ctx.save();
+          // Whole pixels only, or thin lines show between the squares.
+          ctx.translate(Math.round(from[index] + (heart.x - from[index]) * eased), Math.round(350 + (heart.y - 350) * eased));
+          ctx.globalAlpha = appear;
+          // The same shape and white glow as the joined soul, all in the friend's color.
+          ctx.shadowColor = "#ffffff";
+          ctx.shadowBlur = 6;
+          drawTeamHeart(0, 0, "#ffffff", 1);
+          ctx.shadowBlur = 0;
+          drawTeamHeart(0, 0, color);
+          ctx.restore();
+        });
+        // A flash as they join.
+        const flash = (elapsed - teamFusionTime) / (teamSoulTime - teamFusionTime);
+        if (flash >= 0) {
+          ctx.save();
+          ctx.globalAlpha = (1 - flash) * .9;
+          const size = 24 + flash * 40;
+          rect(heart.x - size / 2, heart.y - size / 2, size, size, "#ffffff");
+          ctx.restore();
+        }
+      }
+
       function turnDuration() {
         return blueSoulActive() ? 9000 : pinkSoulActive() ? pinkAttackTimes[pinkPick()] : 6000;
       }
@@ -4151,7 +4434,7 @@
 
       function yellowSoulVisible() {
         return phase === "dodge" && yellowSoulActive() &&
-          (!yellowSwordTurn || elapsed >= swordStrikeTime);
+          (!yellowSwordTurn || elapsed >= yellowReadyTime());
       }
 
       // Every entry in enemyAttacks except the last one, the yellow soul.
@@ -4197,7 +4480,7 @@
         if (slowShotTurn) {
           return {
             name: yellowSwordTurn ? enemyAttacks[enemyAttacks.length - 1].name : t("slowShotName"),
-            description: yellowSwordTurn ? enemyAttacks[enemyAttacks.length - 1].description : t("slowShotDescription"),
+            description: coreScene() ? coreSceneTexts[language] : yellowSwordTurn ? enemyAttacks[enemyAttacks.length - 1].description : t("slowShotDescription"),
             interval: 450,
             color: "#000000"
           };
@@ -5482,7 +5765,6 @@
         showChapterFive();
         showChapterSix();
         document.getElementById("chapters-back").textContent = text.back;
-        document.getElementById("overworld-button").textContent = overworldTexts[language].button;
         document.getElementById("settings-title").textContent = text.settings;
         document.getElementById("settings-help").textContent = text.help;
         document.getElementById("settings-reset").textContent = text.reset;
@@ -6758,6 +7040,20 @@
         // The heart's blocks: [left, top, width, height] from its middle.
         const blocks = [[-8, -10, 7, 7], [1, -10, 7, 7], [-11, -6, 22, 8], [-8, 2, 16, 5], [-4, 7, 8, 4]];
         // While a shield is up (sand coloured for Twisty, pink for Mitch), an outline: the same blocks, 3 bigger on every side, underneath.
+        if (overworldFight) {
+          if (hitShield || msBuffRounds > 0) drawTeamHeart(x, y, msBuffRounds > 0 ? "#ff9ade" : "#d9b46a", 3);
+          const core = yellow || coreScene() && yellowSoulActive() && elapsed >= coreTurnedTime ? "#ffe355" : teamHeartColors.R;
+          // A thin glowing outline in the color of the core, so the dark parts show during attacks.
+          ctx.save();
+          ctx.shadowColor = core;
+          ctx.shadowBlur = 4.8;
+          drawTeamHeart(x, y, core, 1);
+          ctx.restore();
+          // The whole soul flashes when hurt or fully charged; on yellow turns only the core is yellow.
+          drawTeamHeart(x, y, color === "#ffe0e4" || color === "#ffffff" ? color : null, 0, core);
+          ctx.restore();
+          return;
+        }
         if (hitShield || msBuffRounds > 0) blocks.forEach(([left, top, w, h]) => rect(x + left - 3, y + top - 3, w + 6, h + 6, msBuffRounds > 0 ? "#ff9ade" : "#d9b46a"));
         blocks.forEach(([left, top, w, h]) => rect(x + left, y + top, w, h, color));
         rect(x - 1, y - 7, 3, 3, chargeFlash ? "#ffffff" : "#ffdce3");
@@ -6807,7 +7103,8 @@
           const gap = t < soulBreakCrack ? 0.3 + 2.2 * t / soulBreakCrack : 0;
           ctx.rect(-11 + piece * slice + gap / 2, -12, slice - gap, 26);
           ctx.clip();
-          blocks.forEach(([left, top, w, h]) => rect(left, top, w, h, lostSoul.color));
+          if (lostSoul.team) drawTeamHeart(0, 0, null, 0, lostSoul.core);
+          else blocks.forEach(([left, top, w, h]) => rect(left, top, w, h, lostSoul.color));
           ctx.restore();
         }
         ctx.restore();
@@ -7040,7 +7337,7 @@
           ["defend", main && round === 1 && requiredAction() === "defend"],
           ["learnYellow", main && round === yellowStartRound()],
           ["learnSuper", main && requiredAction() === "super"],
-          ["yellow", yellow && (!yellowSwordTurn || elapsed >= swordStrikeTime)],
+          ["yellow", yellow && (!yellowSwordTurn || elapsed >= yellowReadyTime())],
           ["dodge", dodging && !yellow]
         ];
         // The chapter 1 lessons talk about its friends, so chapter 2 has only the green soul.
@@ -7133,7 +7430,8 @@
       ];
 
       function startIntroTalk() {
-        if (skipCutscene) return;
+        // The overworld's fight starts straight away: the team already had their say on the map.
+        if (skipCutscene || overworldFight) return;
         if (chapter === 5 && chapterSeven) {
           introLinesLeft = [...chapterSevenStory];
           introTalking = true;
@@ -7258,6 +7556,11 @@
       }
 
       function startWinTalk() {
+        // The overworld's fight ends with its own scene on the map, even when the talking is skipped.
+        if (overworldFight) {
+          startFinale();
+          return;
+        }
         if (skipCutscene) return;
         introLinesLeft = [...(testMatch ? chapterSixEnding : chapter === 5 ? chapterFiveEnding : chapter === 4 ? chapterFourEnding : chapter === 3 ? chapterThreeEnding : chapter === 2 ? chapterTwoEnding : winTalk)[language]];
         introTalking = true;
@@ -7266,6 +7569,8 @@
 
       // Chapter 2's story has speakers who are not in its battle, and a narrator.
       function showStoryLine(speakerId, text) {
+        // With cutscenes skipped nobody speaks on the map; whatever the talk was about still happens.
+        if (skipCutscene && phase === "overworld") return;
         const names = translations[language].names;
         const [name, picture] = {
           pompai: [names[0], "pompai-talk.png"],
@@ -7294,7 +7599,18 @@
           overworldDark = false;
           overworldLitAt = performance.now();
           setOverworldScene();
-          showIntroLine();
+          if (!skipCutscene) {
+            showIntroLine();
+            return;
+          }
+          // No talking to fill the time, so the fade finishes before Skely starts walking.
+          tutorialPopup.hidden = true;
+          tutorialOpen = true;
+          tutorialOpenedAt = performance.now() + overworldFadeTime + 1000;
+          skelyScene.timer = setTimeout(() => {
+            tutorialOpenedAt = 0;
+            closeTutorial();
+          }, overworldFadeTime);
           return;
         }
         if (speakerIndex === "skelyBack" || speakerIndex === "lineUp") {
@@ -7545,7 +7861,7 @@
         }
         // Lesson done: Nix's attack starts from the beginning.
         soulLesson = null;
-        elapsed = yellowSwordTurn ? yellowIntro : pinkIntroTime() || blueIntroTime();
+        elapsed = yellowSwordTurn ? yellowIntroTime() : teamIntroTime() || pinkIntroTime() || blueIntroTime();
         spawnClock = 0;
         cancelCharge();
       }
@@ -7722,6 +8038,19 @@
           drawGreenArena();
           return;
         }
+        if (teamJoining()) {
+          const grown = (elapsed - teamFusionTime) / (teamSoulTime - teamFusionTime);
+          if (grown > 0) {
+            const w = arena.w * grown;
+            const h = arena.h * grown;
+            const x = arena.x + (arena.w - w) / 2;
+            const y = arena.y + (arena.h - h) / 2;
+            rect(x - 3, y - 3, w + 6, h + 6, "#f3eee6");
+            rect(x, y, w, h, "#0b0b13");
+          }
+          drawTeamSoulIntro();
+          return;
+        }
         if (chapter !== 2 && !hasOwnAttacks() && attackPick === 6 && !scytheTurn && !slowShotTurn && !pinkSoulActive()) drawGun();
         rect(arena.x - 3, arena.y - 3, arena.w + 6, arena.h + 6, "#f3eee6");
         rect(arena.x, arena.y, arena.w, arena.h, "#0b0b13");
@@ -7744,7 +8073,7 @@
           rect(heart.x - 20, heart.y - 22, 40 * shotCharge(), 5, "#ff9ade");
         }
         if (yellowSoulActive()) {
-          if (yellowSwordTurn && elapsed < yellowIntro) drawSoulSword("#ffe355", "#fffbe1", "#bd941d");
+          if (yellowSwordTurn && !overworldFight && elapsed < yellowIntro) drawSoulSword("#ffe355", "#fffbe1", "#bd941d");
           if (chargeStart !== null && elapsed >= chargeStart) {
             const charge = shotCharge();
             rect(heart.x - 20, heart.y + 18, 40, 4, "#3d5275");
@@ -7758,7 +8087,7 @@
         }
         ctx.fillStyle = "#fff5df";
         ctx.font = "bold 13px 'Trebuchet MS', sans-serif";
-        const duration = turnDuration() + (yellowSwordTurn ? yellowIntro : pinkIntroTime() || blueIntroTime());
+        const duration = turnDuration() + (yellowSwordTurn ? yellowIntroTime() : teamIntroTime() || pinkIntroTime() || blueIntroTime());
         if (!soulLesson) ctx.fillText(`${Math.max(0, Math.ceil((duration - elapsed) / 1000))}`, arena.x + arena.w - 24, arena.y + 17);
         drawSoulLesson();
       }
@@ -7782,6 +8111,7 @@
           else drawArena();
         }
         drawHud();
+        if (coreScene() && (phase === "dodge" || phase === "paused" && pausedPhase === "dodge") && elapsed < coreSceneTime) drawCoreScene();
         if (phase === "lost") {
           // Game over: the whole scene fades to black, then the title and the chapter's own losing line appear.
           const now = time ?? performance.now();
@@ -8238,7 +8568,8 @@
         arena.y = yellowSoul ? 242 : 140;
         arena.h = yellowSoul ? 183 : 260;
         heart.x = arena.x + arena.w / 2;
-        heart.y = arena.y + arena.h - 14;
+        // The team's soul comes together in the middle of the box, then drops to the floor.
+        heart.y = teamSoulActive() ? arena.y + arena.h / 2 : arena.y + arena.h - 14;
         heart.vy = 0;
         heart.invulnerable = 0;
         yellowSwordTurn = chapter === 1 ? yellowSoul && !yellowSwordSeen : round === yellowStartRound() && yellowSoul;
@@ -9718,7 +10049,7 @@
           return;
         }
         if (!(yellowSoulActive() || pinkSoulActive())) return;
-        if (!fireSources.size) chargeStart = yellowSwordTurn || pinkSwordTurn ? Math.max(elapsed, swordStrikeTime) : elapsed;
+        if (!fireSources.size) chargeStart = yellowSwordTurn || pinkSwordTurn ? Math.max(elapsed, yellowSwordTurn ? yellowReadyTime() : swordStrikeTime) : elapsed;
         fireSources.add(source);
       }
 
@@ -9874,7 +10205,7 @@
         }
         let yellowSoul = yellowSoulActive();
         const yellowSword = yellowSwordTurn;
-        const intro = yellowSword ? yellowIntro : pinkIntroTime() || blueIntroTime();
+        const intro = yellowSword ? yellowIntroTime() : teamIntroTime() || pinkIntroTime() || blueIntroTime();
         if (!soulLesson) spawnClock += intro ? Math.max(0, Math.min(delta, elapsed - intro)) : delta;
         const attack = currentAttack();
         const hardMode = isHardRound();
@@ -9888,8 +10219,8 @@
           if (!scytheTurn && !forkTurn) spawnAttackWave();
         }
         const previousX = heart.x;
-        // The heart holds still until the sword has hit it.
-        if (!intro || elapsed >= swordStrikeTime) moveHeart(delta, yellowSoul);
+        // The heart holds still until the sword has hit it, or until the team's souls have joined.
+        if (!intro || elapsed >= (teamIntroTime() || (yellowSword ? yellowReadyTime() : swordStrikeTime))) moveHeart(delta, yellowSoul);
         updateSoulLesson(previousX, delta);
         heart.invulnerable = Math.max(0, heart.invulnerable - delta);
 
@@ -10182,6 +10513,8 @@
           x: heart.x,
           y: heart.y,
           pieces: Math.max(2, party.length),
+          team: overworldFight,
+          core: yellowSoulActive() ? "#ffe355" : null,
           color: green ? "#3ddc65" : soulIsPink() ? "#ff1fb4" : soulIsBlue() ? "#3d8bff" : yellowSoulVisible() ? "#ffe355" : "#f04462"
         };
         // The game over text and buttons wait until the soul has broken apart.
@@ -10575,7 +10908,8 @@
       });
       shopButton.addEventListener("click", openShop);
       chaptersButton.addEventListener("click", openChapters);
-      document.getElementById("chapter-one").addEventListener("click", () => openChapter(1));
+      // Chapter 1 begins on the map and leads into its fight from there.
+      document.getElementById("chapter-one").addEventListener("click", openOverworld);
       document.getElementById("chapter-two").addEventListener("click", () => openChapter(2));
       document.getElementById("chapter-three").addEventListener("click", pressChapterThree);
       document.getElementById("chapter-four").addEventListener("click", pressChapterFour);
@@ -10583,7 +10917,6 @@
       document.getElementById("chapter-six").addEventListener("click", pressChapterSix);
       // Chapter 7 is switched off: it has no button, so pressChapterSeven is never called. Its code, sprites and story stay for later.
       document.getElementById("chapters-back").addEventListener("click", closeChapters);
-      document.getElementById("overworld-button").addEventListener("click", openOverworld);
       document.getElementById("overworld-back").addEventListener("click", closeOverworld);
       // Holding a finger or the mouse on the map walks that way, and jumps when held above Pompai.
       const holdMap = event => {
