@@ -399,7 +399,7 @@
   <div id="overworld-wipe" aria-hidden="true" hidden></div>
   <div class="notice" id="notice" role="alert" hidden></div>
   <main class="title-screen" id="title-screen">
-    <p class="version" lang="en" dir="ltr">VERSION <span id="version-number">60</span></p>
+    <p class="version" lang="en" dir="ltr">VERSION <span id="version-number">61</span></p>
     <img id="title-friends" src="friends.png" alt="">
     <div class="title-card">
       <p class="soul-counter"><span class="soul-heart" aria-hidden="true">&#9829;</span>&#32;<span id="soul-label">DARK SOULS</span>: <strong id="soul-count">0</strong></p>
@@ -5142,12 +5142,10 @@
         // Two faint echoes, as in a big empty cave.
         pianoNote(context, output, note, time + .55, 2, .032);
         pianoNote(context, output, note, time + 1.1, 1.6, .012);
-        // Rain drips all around: scattered, each a different size. The same numbers come back with the tune.
+        // One faint rain drip per step, scattered somewhere in the wait. The same numbers come back with the tune.
         const random = n => { const value = Math.sin(n * 127.1) * 43758.5; return value - Math.floor(value); };
-        for (let i = 0; i < 3; i++) {
-          const n = (step % eerieNotes.length) * 3 + i + 1;
-          rainDrop(context, output, time + (i + random(n)) * eerieTick / 3, 700 + random(n + 100) * 1300, .012 + random(n + 200) * .045);
-        }
+        const n = (step % eerieNotes.length) + 1;
+        rainDrop(context, output, time + random(n) * eerieTick, 700 + random(n + 100) * 1300, .012 + random(n + 200) * .045);
       }
 
       function songStepLength(step) {
