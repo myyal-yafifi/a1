@@ -399,7 +399,7 @@
   <div id="overworld-wipe" aria-hidden="true" hidden></div>
   <div class="notice" id="notice" role="alert" hidden></div>
   <main class="title-screen" id="title-screen">
-    <p class="version" lang="en" dir="ltr">VERSION <span id="version-number">63</span></p>
+    <p class="version" lang="en" dir="ltr">VERSION <span id="version-number">64</span></p>
     <img id="title-friends" src="friends.png" alt="">
     <div class="title-card">
       <p class="soul-counter"><span class="soul-heart" aria-hidden="true">&#9829;</span>&#32;<span id="soul-label">DARK SOULS</span>: <strong id="soul-count">0</strong></p>
@@ -6908,10 +6908,10 @@
           // Only Nix's body, without the weapons floating around it. In nix.png (21 by 21) the body
           // is the 11 by 11 square from (5, 6), and each of its pixels is drawn 7 wide.
           const drawNixBody = chapterSeven ? drawBoss : () => ctx.drawImage(bossImage, 5, 6, 11, 11, Math.round(x - 73) + 35, Math.round(y) + 42, 77, 77);
-          // Boss effect: background copies of the boss drift to the right and fade away, then come back.
-          // Chapters 1 to 6 all get it; chapter 7's boss keeps its own drawing.
-          const bossEffect = !chapterSeven;
-          const drawBossEffect = () => {
+          // Nix's effect: background copies of Nix drift to the right and fade away, then come back.
+          // Nix is the boss in chapters 1 and 5; the other chapters use other bosses.
+          const nixFight = !testMatch && !chapterSeven && chapter !== 2 && chapter !== 3 && chapter !== 4;
+          const drawNixEffect = () => {
             // In the dark, in chapter 5, each copy's body glows red, like Nix itself.
             // Only the body crop glows: the weapons are drawn plain, with no glow.
             const glowBody = () => {
@@ -6922,11 +6922,12 @@
               ctx.shadowColor = "transparent";
             };
             const cycle = 900;
-            for (let i = 0; i < 4; i++) {
-              const age = ((time + i * cycle / 4) % cycle) / cycle;
+            // Farthest first, so the newest copy and then Nix itself sit on top.
+            const ages = [0, 1, 2, 3].map(i => ((time + i * cycle / 4) % cycle) / cycle).sort((a, b) => b - a);
+            for (const age of ages) {
               ctx.save();
-              ctx.globalAlpha = .4 * (1 - age) * Math.min(1, age * 12);
-              ctx.translate(age * 70, -age * 6);
+              ctx.globalAlpha = .35 * Math.sin(Math.PI * age);
+              ctx.translate(Math.round(age * 64), 0);
               glowBody();
               drawBoss();
               ctx.restore();
@@ -6953,7 +6954,7 @@
             // Switched off, so a hit's flash does not carry over to the weapons.
             ctx.shadowColor = "transparent";
           }
-          if (bossEffect) drawBossEffect(); else drawBoss();
+          if (nixFight) drawNixEffect(); else drawBoss();
           ctx.restore();
           if (chapterSeven && forcastFall && forcastImage.complete && forcastImage.naturalWidth) {
             // His open hand is on the left of the picture. Forcast drifts down from above and sways a little, slowing as he lands.
