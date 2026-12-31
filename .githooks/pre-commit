@@ -1,9 +1,11 @@
 #!/bin/sh
-# Puts the number of the new commit on the title screen, so you can tell which version is deployed.
+# Adds 1 to the version number on the title screen at each commit, so you can tell which version is deployed.
 # Turn on once per computer with: git config core.hooksPath .githooks
 set -e
 file=school/1mainschool.html
-number=$(($(git rev-list --count HEAD 2>/dev/null || echo 0) + 1))
+# One more than the number in the last commit.
+last=$(git cat-file blob "HEAD:$file" 2>/dev/null | sed -n 's/.*<span id="version-number">\([0-9]*\).*/\1/p')
+number=$((${last:-0} + 1))
 edit="s/\(<span id=\"version-number\">\)[0-9]*/\1$number/"
 
 # Change the staged copy and the working copy separately, so unstaged edits stay out of the commit.
