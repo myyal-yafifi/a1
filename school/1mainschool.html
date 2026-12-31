@@ -248,6 +248,23 @@
     .item-option.selected { border-color: #ffe66d; color: #ffe66d; }
     .item-description { min-height: 2.6em; margin: 0; padding: 6px 8px; border-left: 3px solid #9ce8ff; background: #141724; color: #e6e9f2; font-size: .82rem; line-height: 1.35; }
     button { font: inherit; }
+    /* The grey soul's game over: a black screen with no battle UI, only the two choices along the bottom. */
+    .game.grey-over, .game.grey-over .frame { background: #000; border-color: transparent; }
+    .game.grey-over header, .game.grey-over #battle-background, .game.grey-over .boss-health, .game.grey-over .below,
+    .game.grey-over .touch-controls, .game.grey-over .text-box, .game.grey-over .tp-bar { display: none; }
+    /* The picture takes the whole window, so the soul is in the middle of it. */
+    @media (min-width: 681px) {
+      .game.grey-over .frame { inset: 0; place-items: center; }
+      .game.grey-over #battle { width: min(100%, calc(100dvh * 16 / 9)); }
+    }
+    .game.grey-over .battle-ui { justify-content: center; }
+    .game.grey-over .command[dir="rtl"] { font-family: 'Trebuchet MS', sans-serif; letter-spacing: 0; }
+    .game.grey-over .commands { display: flex; flex-wrap: wrap; justify-content: space-evenly; align-items: center; border: 0; background: none; box-shadow: none; }
+    .game.grey-over .command { position: relative; z-index: 0; border: 0; background: none; color: #fff; font-family: "Courier New", monospace; font-size: clamp(1.4rem, 3.4vw, 2.4rem); letter-spacing: .06em; text-align: center; padding: 14px 24px; }
+    .game.grey-over .command:hover, .game.grey-over .command:focus-visible { color: #fff; }
+    .game.grey-over .command.gamepad-selected { color: #ffee00; }
+    /* A dim red heart behind the chosen one. */
+    .game.grey-over .command.gamepad-selected::before { content: ""; position: absolute; z-index: -1; top: 50%; left: 50%; width: 66px; height: 60px; transform: translate(-50%, -50%); background: #7d0c12; clip-path: polygon(9% 10%, 27% 0, 45% 10%, 50% 20%, 55% 10%, 73% 0, 91% 10%, 100% 30%, 100% 50%, 82% 70%, 64% 90%, 50% 100%, 36% 90%, 18% 70%, 0 50%, 0 30%); }
     .tp-bar { position: relative; grid-column: 1 / -1; height: 24px; overflow: hidden; border: 2px solid #f5f2e7; background: #261723; box-shadow: 0 4px 0 #06070b; }
     .tp-fill { position: absolute; inset: 0 auto 0 0; width: 0; background: #b85c14; }
     .tp-bar.full .tp-fill { background: #8a6d00; }
@@ -382,7 +399,7 @@
   <div id="overworld-wipe" aria-hidden="true" hidden></div>
   <div class="notice" id="notice" role="alert" hidden></div>
   <main class="title-screen" id="title-screen">
-    <p class="version" lang="en" dir="ltr">VERSION <span id="version-number">58</span></p>
+    <p class="version" lang="en" dir="ltr">VERSION <span id="version-number">60</span></p>
     <img id="title-friends" src="friends.png" alt="">
     <div class="title-card">
       <p class="soul-counter"><span class="soul-heart" aria-hidden="true">&#9829;</span>&#32;<span id="soul-label">DARK SOULS</span>: <strong id="soul-count">0</strong></p>
@@ -2080,6 +2097,9 @@
         introLinesLeft = overworldStory[language].filter(([part]) => !skipCutscene || ["lights", "skelyBack", "lineUp"].includes(part));
         introTalking = true;
         showIntroLine();
+        // Starting here, while the button press still counts, lets the browser play sound.
+        updateSong();
+        wakeAudio();
       }
 
       // Puts the talk away, for leaving in the middle of it.
@@ -4104,6 +4124,20 @@
       ];
       const teamHeartColors = { G: "#0c573c", W: "#ffffff", R: "#ed1c24", B: "#09083d" };
 
+      // A friend's part of the soul (Pompai's G, C.Electro's B, Skely's W) turns 75% grey while that friend is down.
+      const teamPartMembers = { G: 0, B: 1, W: 2 };
+      // Mixes two "#rrggbb" colors: 0 gives the first one, 1 the second.
+      const mixColors = (from, to, amount) => "#" + [1, 3, 5].map(at => {
+        const [a, b] = [from, to].map(color => parseInt(color.slice(at, at + 2), 16));
+        return Math.round(a + (b - a) * amount).toString(16).padStart(2, "0");
+      }).join("");
+      // How grey a downed friend's part is. Only the game over screen changes it, to bring the colors back.
+      let partGrey = .75;
+      const teamPartColor = (color, member) => party[member].hp > 0 ? color : mixColors(color, "#808080", partGrey);
+      // When everyone is down, the core slowly loses its color and glow on the black game over screen.
+      const coreFadeTime = 3000;
+      const deadCoreColor = "#5c5c5c";
+
       // The first time that soul turns yellow, a cutscene takes the place of the yellow sword: everything goes
       // black but the glowing red core, the core turns yellow, and then the fight comes back.
       const coreSceneTime = 3600;
@@ -4149,7 +4183,9 @@
       // tint paints the whole shape one color, and grow makes every pixel that much bigger on each side.
       function drawTeamHeart(x, y, tint, grow = 0, core = null) {
         teamHeartRows.forEach((row, line) => [...row].forEach((letter, column) => {
-          if (letter !== ".") rect(x - 11 + column * 2 - grow, y - 10 + line * 2 - grow, 2 + grow * 2, 2 + grow * 2, tint || letter === "R" && core || teamHeartColors[letter]);
+          if (letter === ".") return;
+          const own = letter === "R" ? core || teamHeartColors.R : teamPartColor(teamHeartColors[letter], teamPartMembers[letter]);
+          rect(x - 11 + column * 2 - grow, y - 10 + line * 2 - grow, 2 + grow * 2, 2 + grow * 2, tint || own);
         }));
       }
 
@@ -4171,7 +4207,7 @@
           ctx.shadowBlur = 6;
           drawTeamHeart(0, 0, "#ffffff", 1);
           ctx.shadowBlur = 0;
-          drawTeamHeart(0, 0, color);
+          drawTeamHeart(0, 0, teamPartColor(color, index));
           ctx.restore();
         });
         // A flash as they join.
@@ -5025,7 +5061,98 @@
       const chapterTwoTick = 60 / 176 / 2;
 
       // How long a step lasts: the deep song (chapter 3) speeds up once the laugh is over.
+      // Our own song for chasing Nix across the map: dark and restless, with something always moving.
+      // Eight bars round and round in E minor, leaning on the F next to it so that it never feels safe.
+      const chaseTick = .2;
+      const chaseSongRoots = [28, 28, 29, 28, 28, 31, 29, 27];
+      // The chord that runs underneath each bar.
+      const chaseSongChords = [[52, 55, 59], [52, 55, 59], [53, 57, 60], [52, 55, 59], [52, 55, 59], [55, 58, 62], [53, 56, 60], [51, 54, 57]];
+      // One entry per eighth note. 0 is a rest.
+      const chaseSongMelody = [
+        [64, 0, 67, 66, 64, 0, 71, 67],
+        [66, 64, 0, 63, 64, 0, 59, 0],
+        [65, 0, 69, 67, 65, 0, 72, 69],
+        [67, 66, 64, 63, 64, 0, 66, 67],
+        [71, 0, 72, 71, 67, 0, 76, 72],
+        [70, 67, 0, 74, 70, 0, 67, 70],
+        [72, 71, 69, 0, 65, 68, 69, 65],
+        // The last bar climbs and falls back to D sharp, which pulls straight into the first note again.
+        [63, 0, 66, 69, 71, 69, 66, 63]
+      ];
+
+      function playChaseStep(context, output, step, time) {
+        const beat = step % stepsPerBar;
+        const index = Math.floor(step / stepsPerBar) % chaseSongRoots.length;
+        const root = chaseSongRoots[index];
+        const chord = chaseSongChords[index];
+        const half = chaseTick / 2;
+        // A deep drone under each bar, two voices slightly out of tune with each other.
+        if (beat === 0) {
+          sawNote(context, output, root + 12, time, chaseTick * 8, .085, 320, .3, -9);
+          sawNote(context, output, root + 12, time, chaseTick * 8, .085, 320, .3, 9);
+          pianoNote(context, output, root + 12, time, 1.5, .24);
+        }
+        // The bass runs without stopping, two notes to every step, creeping up a half step at the end of the bar.
+        sawNote(context, output, root + (beat === 6 ? 13 : 12), time, half * .85, .15, 500, .006);
+        sawNote(context, output, root + (beat === 7 ? 13 : beat % 2 ? 24 : 12), time + half, half * .85, .08, 500, .006);
+        // A nervous figure circling the chord, also two notes to a step.
+        const run = [chord[0], chord[1], chord[2], chord[1]];
+        pianoNote(context, output, run[step * 2 % 4] + 12, time, .2, .065);
+        pianoNote(context, output, run[(step * 2 + 1) % 4] + 12, time + half, .2, .05);
+        // A heartbeat drum, a hit on the backbeat and a ticking clock.
+        if (beat === 0 || beat === 3 || beat === 4) kickDrum(context, output, time, beat === 3 ? .28 : .46);
+        if (beat === 2 || beat === 6) noiseHit(context, output, time, .14, .13, 1300);
+        noiseHit(context, output, time, .025, .035, 6500);
+        noiseHit(context, output, time + half, .02, .018, 8000);
+        // A drum roll at the very end, getting louder, so that going round again sounds meant.
+        if (index === chaseSongRoots.length - 1 && beat >= 4) {
+          noiseHit(context, output, time, .09, .03 + (beat - 4) * .025, 1500);
+          noiseHit(context, output, time + half, .09, .045 + (beat - 4) * .025, 1500);
+        }
+        // The tune, with a faint echo an octave up.
+        const note = chaseSongMelody[index][beat];
+        if (note) {
+          pianoNote(context, output, note, time, .8, .16);
+          pianoNote(context, output, note + 12, time + chaseTick * 1.5, .6, .04);
+        }
+      }
+
+      // Our own song for the walk before the chase: eerie, a single note and then a long wait.
+      // Each step holds one note. The list goes round, and its last note leads back to the first.
+      const eerieTick = 3.2;
+      const eerieNotes = [76, 71, 72, 64, 75, 71, 65, 63];
+
+      // One drop landing in water: a tiny "plip" that rises in pitch as it dies.
+      function rainDrop(context, output, time, pitch, volume) {
+        const tone = context.createOscillator();
+        const gain = context.createGain();
+        tone.frequency.setValueAtTime(pitch, time);
+        tone.frequency.exponentialRampToValueAtTime(pitch * 1.9, time + .05);
+        gain.gain.setValueAtTime(0, time);
+        gain.gain.linearRampToValueAtTime(volume, time + .004);
+        gain.gain.exponentialRampToValueAtTime(.001, time + .09);
+        tone.connect(gain).connect(output);
+        tone.start(time);
+        tone.stop(time + .1);
+      }
+
+      function playEerieStep(context, output, step, time) {
+        const note = eerieNotes[step % eerieNotes.length];
+        pianoNote(context, output, note, time, 3, .13);
+        // Two faint echoes, as in a big empty cave.
+        pianoNote(context, output, note, time + .55, 2, .032);
+        pianoNote(context, output, note, time + 1.1, 1.6, .012);
+        // Rain drips all around: scattered, each a different size. The same numbers come back with the tune.
+        const random = n => { const value = Math.sin(n * 127.1) * 43758.5; return value - Math.floor(value); };
+        for (let i = 0; i < 3; i++) {
+          const n = (step % eerieNotes.length) * 3 + i + 1;
+          rainDrop(context, output, time + (i + random(n)) * eerieTick / 3, 700 + random(n + 100) * 1300, .012 + random(n + 200) * .045);
+        }
+      }
+
       function songStepLength(step) {
+        if (song && song.kind === "eerie") return eerieTick;
+        if (song && song.kind === "chase") return chaseTick;
         if (testMatch) return chapterSixTick;
         if (song && song.kind === "rushdown") return rushdownTick;
         if (song && song.kind === "sacred") return step >= sacredFastStart ? sacredFastTick : sacredTick;
@@ -5655,7 +5782,12 @@
         // so it also waits until the soul guide has finished and the real fight begins.
         // Chapter 5's opening (the talk and the three misses) has no music: the song starts after its last line.
         if (chapterFiveOpening === 2 && !introTalking) chapterFiveOpening = 0;
-        const wanted = musicEnabled && !introTalking && chapterFiveOpening === 0 && !(chapter === 2 && training) && ["menu", "timing", "impact", "dodge", "flash"].includes(phase);
+        // On the map, only the chase has music: from Nix fleeing until Pompai catches up with the others.
+        // The friends' lines along the way do not stop it.
+        const chasing = phase === "overworld" && !!chase && ["flee", "scared", "electroGo", "warned", "skelyGo", "run"].includes(chase.step);
+        // Before that, from the start of the walk until Nix runs off, the eerie single notes play.
+        const eerie = phase === "overworld" && (!chase || !chase.finale && ["approach", "asked", "shot", "angry"].includes(chase.step));
+        const wanted = musicEnabled && (chasing || eerie || !introTalking && chapterFiveOpening === 0 && !(chapter === 2 && training) && ["menu", "timing", "impact", "dodge", "flash"].includes(phase));
         // The song waits while the friends are talking after the cage breaks, then the rushdown song replaces the first one.
         // In chapter 5 the music dies out while the three lights flash, and the dark phases have the sacred piano song.
         const lightsFlashing = chapter === 5 && !training && phase === "flash";
@@ -5664,7 +5796,7 @@
           // Nothing was playing when the flashes began, so there is nothing to fade and nothing to start.
           if (!song) return;
         }
-        const kind = lightsFlashing ? song.kind : rushdownWanted() ? "rushdown" : chapter === 5 && !training && darkness ? "sacred" : "normal";
+        const kind = chasing ? "chase" : eerie ? "eerie" : lightsFlashing ? song.kind : rushdownWanted() ? "rushdown" : chapter === 5 && !training && darkness ? "sacred" : "normal";
         if (!wanted || (chapter === 3 && freedTalkPending) || (song && song.kind !== kind)) {
           stopSong();
           if (!wanted || (chapter === 3 && freedTalkPending)) return;
@@ -5681,7 +5813,9 @@
         // After a pause, carry on from now instead of playing the missed notes all at once.
         if (song.time < audio.currentTime) song.time = audio.currentTime + .05;
         while (song.time < audio.currentTime + .3) {
-          if (song.kind === "sacred") playSacredStep(audio, song.output, guitarDrive, song.step, song.time);
+          if (song.kind === "chase") playChaseStep(audio, song.output, song.step, song.time);
+          else if (song.kind === "eerie") playEerieStep(audio, song.output, song.step, song.time);
+          else if (song.kind === "sacred") playSacredStep(audio, song.output, guitarDrive, song.step, song.time);
           else if (song.kind === "rushdown") playRushdownStep(audio, song.output, guitarDrive, song.step, song.time);
           else if (testMatch) playChapterSixStep(audio, song.output, song.step, song.time);
           else if (chapter === 2) playChapterThreeStep(audio, song.output, song.step, song.time);
@@ -7080,9 +7214,154 @@
       const gameOverDelay = soulBreakCrack + soulBreakFly + 200;
       let lostSoul = null;
 
+      // The overworld fight's game over: the screen turns black and the soul grows big in the middle, then its
+      // core turns grey. Try again gives it its colors back; Skip chapter turns the core red and it runs off.
+      // First the screen goes black, then the soul grows. C.Electro stands in the middle, so the soul waits for
+      // the black, or it would seem to come out of them.
+      const greyBlackTime = 600;
+      const greyGrowTime = 1500;
+      const reviveTime = 1800;
+      const runAwayTime = 2200;
+      const bigSoul = { x: 480, y: 270, scale: 6 };
+
+      // One big soul, with the fight's glowing outline. life is how much of that glow there is, from 0 to 1.
+      function drawBigSoul(x, y, scale, core, life) {
+        // Every square starts on the whole pixel where the one before it ends, so no lines show between them
+        // at any size.
+        const squares = (tint, grow) => teamHeartRows.forEach((row, line) => [...row].forEach((letter, column) => {
+          if (letter === ".") return;
+          const left = Math.round(x + (column * 2 - 11 - grow) * scale);
+          const top = Math.round(y + (line * 2 - 10 - grow) * scale);
+          const right = Math.round(x + (column * 2 - 9 + grow) * scale);
+          const bottom = Math.round(y + (line * 2 - 8 + grow) * scale);
+          const own = letter === "R" ? core : teamPartColor(teamHeartColors[letter], teamPartMembers[letter]);
+          rect(left, top, right - left, bottom - top, tint || own);
+        }));
+        ctx.save();
+        if (life > 0) {
+          ctx.save();
+          // Fading into the black rather than see-through, which would show where the squares overlap.
+          const edge = mixColors("#000000", core, life);
+          ctx.shadowColor = edge;
+          ctx.shadowBlur = 4.8 * scale * life;
+          squares(edge, 1);
+          ctx.restore();
+        }
+        squares(null, 0);
+        ctx.restore();
+      }
+
+      function drawGreyGameOver(now) {
+        const t = now - lostAt;
+        const share = (from, to, at) => Math.max(0, Math.min(1, (at - from) / (to - from)));
+        const grown = share(greyBlackTime, greyGrowTime, t);
+        const eased = grown * grown * (3 - 2 * grown);
+        ctx.save();
+        ctx.globalAlpha = share(0, greyBlackTime, t);
+        rect(0, 0, width, height, "#000000");
+        ctx.restore();
+        // It comes out of the middle of the screen, growing from nothing, wherever it was in the fight.
+        if (t < greyBlackTime) return;
+        let x = bigSoul.x;
+        const y = bigSoul.y;
+        const scale = bigSoul.scale * eased;
+        // The game over screen draws with the see-through setting at 0, so it is put back for the soul.
+        ctx.globalAlpha = 1;
+        const since = lostSoul.action ? now - lostSoul.actionAt : 0;
+        // Once the screen is black, the core slowly loses its color and glow.
+        const gone = share(greyGrowTime, greyGrowTime + coreFadeTime, t);
+        let core = mixColors(lostSoul.core || teamHeartColors.R, deadCoreColor, gone);
+        let life = 1 - gone;
+        // With a button chosen, the core turns red again first.
+        if (lostSoul.action) {
+          life = share(0, 600, since);
+          core = mixColors(deadCoreColor, teamHeartColors.R, life);
+        }
+        if (lostSoul.action === "retry") {
+          // Then the friends' parts get their colors back.
+          partGrey = .75 * (1 - share(600, 1300, since));
+        } else if (lostSoul.action === "run") {
+          // It leans back, then shoots off to the right, leaving white specks behind.
+          const runFrom = 900;
+          const runFor = 700;
+          const place = at => bigSoul.x - 40 * Math.sin(Math.PI * share(600, runFrom, at)) + 760 * share(runFrom, runFrom + runFor, at) ** 2;
+          x = place(since);
+          const random = n => { const value = Math.sin(n * 91.7) * 43758.5; return value - Math.floor(value); };
+          for (let i = 0; i < 90; i++) {
+            const born = runFrom + i * runFor / 90;
+            const age = since - born;
+            if (age < 0 || age > 500) continue;
+            ctx.save();
+            ctx.globalAlpha = 1 - age / 500;
+            const long = 8 + random(i + 200) * 26;
+            rect(place(born) - 60 - long - age * .12, y + (random(i) - .5) * 130, long, 3 + Math.round(random(i + 100) * 3), "#ffffff");
+            ctx.restore();
+          }
+        }
+        drawBigSoul(x, y, scale, core, life);
+      }
+
+      // The big GAME OVER above the grey soul, in tall pixel letters. # is one white square.
+      const overLetters = {
+        G: ["..#####.", ".##...##", "##.....#", "##......", "##......", "##......", "##...###", "##....##", "##....##", ".##..###", "..####.#"],
+        A: ["...##...", "...##...", "..####..", "..#..#..", ".##..##.", ".##..##.", ".######.", "##....##", "##....##", "##....##", "###..###"],
+        M: ["##....##", "###..###", "###..###", "########", "##.##.##", "##.##.##", "##....##", "##....##", "##....##", "##....##", "###..###"],
+        E: ["########", ".##...##", ".##....#", ".##.....", ".##..#..", ".#####..", ".##..#..", ".##.....", ".##....#", ".##...##", "########"],
+        O: ["..####..", ".##..##.", "##....##", "##....##", "##....##", "##....##", "##....##", "##....##", "##....##", ".##..##.", "..####.."],
+        V: ["###..###", "##....##", "##....##", "##....##", ".##..##.", ".##..##.", ".##..##.", "..####..", "..####..", "...##...", "...##..."],
+        R: ["######..", ".##..##.", ".##...##", ".##...##", ".##..##.", ".#####..", ".##.##..", ".##..##.", ".##..##.", ".##...##", "###...##"]
+      };
+
+      function drawOverTitle() {
+        if (language === "ar") {
+          ctx.textAlign = "center";
+          ctx.fillStyle = "#ffffff";
+          ctx.font = "bold 96px 'Trebuchet MS', sans-serif";
+          ctx.fillText(gameOverTitles.ar, 480, 140, 800);
+          ctx.textAlign = "start";
+        } else {
+          const size = 10;
+          // Each letter is 8 squares wide with 2 between them, and the two words are 4 further apart.
+          let x = (width - (8 * 8 + 7 * 2 + 4) * size) / 2;
+          [..."GAME OVER"].forEach(letter => {
+            if (letter === " ") {
+              x += 4 * size;
+              return;
+            }
+            overLetters[letter].forEach((row, line) => [...row].forEach((square, column) => {
+              // The tops and feet are grey, like old stone.
+              if (square === "#") rect(x + column * size, 50 + line * size, size, size, line < 2 || line === 9 ? "#8a8a8a" : "#ffffff");
+            }));
+            x += 10 * size;
+          });
+        }
+        // Cracks reaching in from both sides, mirrored. Each is a run of [x, y] points.
+        const cracks = [
+          [[0, 196], [34, 190], [52, 208], [88, 202], [104, 222], [146, 216], [170, 228], [206, 226]],
+          [[52, 208], [60, 236], [84, 244], [90, 262]],
+          [[104, 222], [118, 196], [142, 190]],
+          [[0, 34], [28, 40], [40, 22], [70, 26]]
+        ];
+        cracks.forEach(points => points.slice(1).forEach(([toX, toY], index) => {
+          const [fromX, fromY] = points[index];
+          const steps = Math.ceil(Math.hypot(toX - fromX, toY - fromY) / 6);
+          for (let step = 0; step < steps; step++) {
+            const at = step / steps;
+            const x = Math.round((fromX + (toX - fromX) * at) / 6) * 6;
+            const y = Math.round((fromY + (toY - fromY) * at) / 6) * 6;
+            rect(x, y, 6, 6, "#ffffff");
+            rect(width - 6 - x, y, 6, 6, "#ffffff");
+          }
+        }));
+      }
+
       function drawSoulBreak(now) {
         if (!lostSoul) return;
         const t = now - lostAt;
+        if (lostSoul.faded) {
+          drawGreyGameOver(now);
+          return;
+        }
         if (t >= soulBreakCrack + soulBreakFly) return;
         const blocks = [[-8, -10, 7, 7], [1, -10, 7, 7], [-11, -6, 22, 8], [-8, 2, 16, 5], [-4, 7, 8, 4]];
         const count = lostSoul.pieces;
@@ -8130,20 +8409,24 @@
           // Game over: the whole scene fades to black, then the title and the chapter's own losing line appear.
           const now = time ?? performance.now();
           // First the soul breaks, then the screen goes dark.
-          const fade = Math.max(0, Math.min(1, (now - lostAt - gameOverDelay + 600) / 900));
+          const faded = lostSoul?.faded;
+          const fade = Math.max(0, Math.min(1, faded ? (now - lostAt - greyGrowTime - coreFadeTime + 600) / 900 : (now - lostAt - gameOverDelay + 600) / 900));
           // The moment the soul splits, everything but the pieces goes completely black.
-          ctx.globalAlpha = now - lostAt >= soulBreakCrack ? 1 : 0;
+          ctx.globalAlpha = !faded && now - lostAt >= soulBreakCrack ? 1 : 0;
           rect(0, 0, width, height, "#000000");
           drawSoulBreak(now);
           ctx.globalAlpha = Math.max(0, Math.min(1, (fade - 0.4) / 0.6));
-          ctx.textAlign = "center";
-          ctx.fillStyle = "#d8283c";
-          ctx.font = "bold 72px 'Trebuchet MS', sans-serif";
-          ctx.fillText(gameOverTitles[language] || gameOverTitles.en, 480, 220, 800);
-          ctx.fillStyle = "#fff8de";
-          ctx.font = "bold 24px 'Trebuchet MS', sans-serif";
-          ctx.fillText(ending, 480, 290, 800);
-          ctx.textAlign = "start";
+          if (faded) drawOverTitle();
+          else {
+            ctx.textAlign = "center";
+            ctx.fillStyle = "#d8283c";
+            ctx.font = "bold 72px 'Trebuchet MS', sans-serif";
+            ctx.fillText(gameOverTitles[language] || gameOverTitles.en, 480, 220, 800);
+            ctx.fillStyle = "#fff8de";
+            ctx.font = "bold 24px 'Trebuchet MS', sans-serif";
+            ctx.fillText(ending, 480, 290, 800);
+            ctx.textAlign = "start";
+          }
           ctx.globalAlpha = 1;
         } else if (ending) {
           rect(245, 180, 470, 72, "#080910");
@@ -8201,7 +8484,7 @@
       function updateGamepadMenuSelection() {
         const buttons = commandBox.querySelectorAll(":scope > .command");
         buttons.forEach((button, index) => {
-          button.classList.toggle("gamepad-selected", gamepadIndex !== -1 &&
+          button.classList.toggle("gamepad-selected", (gamepadIndex !== -1 || game.classList.contains("grey-over")) &&
             (phase === "menu" || phase === "won" || phase === "lost") && index === gamepadMenuIndex);
         });
       }
@@ -10521,6 +10804,8 @@
         shootTouch.hidden = true;
         cancelCharge();
         phase = "lost";
+        // In the overworld fight the soul does not break: it goes grey on a black screen instead.
+        const faded = overworldFight && party.every(member => member.hp === 0);
         lostAt = performance.now();
         const green = soulIsGreen();
         lostSoul = {
@@ -10529,8 +10814,11 @@
           pieces: Math.max(2, party.length),
           team: overworldFight,
           core: yellowSoulActive() ? "#ffe355" : null,
+          faded,
           color: green ? "#3ddc65" : soulIsPink() ? "#ff1fb4" : soulIsBlue() ? "#3d8bff" : yellowSoulVisible() ? "#ffe355" : "#f04462"
         };
+        // The grey screen has none of the battle UI around it.
+        game.classList.toggle("grey-over", faded);
         // The game over text and buttons wait until the soul has broken apart.
         ending = "";
         commandBox.replaceChildren();
@@ -10539,14 +10827,14 @@
           ending = t("lostEnding");
           say(t("discuss"), hitlessMode() ? shopTexts[language].hitlessLost : t("lostMessage"));
           showLostButtons();
-        }, gameOverDelay);
+        }, faded ? greyGrowTime + coreFadeTime : gameOverDelay);
         return true;
       }
 
       // Game over: Try again, and next to it Skip chapter (which asks first, in the same box).
       function showLostButtons() {
         const text = pauseTexts[language];
-        const items = [{ label: t("tryAgain"), action: leaveBattle }];
+        const items = [{ label: t("tryAgain"), action: lostSoul?.faded ? () => leaveGreyGameOver("retry") : leaveBattle }];
         if (!testMatch) {
           items.push({
             label: text.skip,
@@ -10554,6 +10842,47 @@
           });
         }
         createButtons(items);
+        if (lostSoul?.faded) setUpGreyChoices();
+      }
+
+      // On the grey screen one choice is always picked out: arrows, the mouse and the controller move it.
+      function setUpGreyChoices() {
+        const buttons = [...commandBox.querySelectorAll(":scope > .command")];
+        buttons.forEach((button, index) => {
+          button.addEventListener("focus", () => {
+            gamepadMenuIndex = index;
+            updateGamepadMenuSelection();
+          });
+          button.addEventListener("pointerenter", () => button.focus({ preventScroll: true }));
+          button.addEventListener("keydown", event => {
+            if (!event.key.startsWith("Arrow")) return;
+            event.preventDefault();
+            event.stopPropagation();
+            buttons[(index + 1) % buttons.length].focus({ preventScroll: true });
+          });
+        });
+        buttons[0]?.focus({ preventScroll: true });
+      }
+
+      // Plays the grey soul's ending for the chosen button, then does what the button says.
+      const retryFightKey = "nixRetryFight";
+      function leaveGreyGameOver(action) {
+        if (lostSoul.action) return;
+        lostSoul.action = action;
+        lostSoul.actionAt = performance.now();
+        commandBox.replaceChildren();
+        if (action === "run") {
+          setTimeout(() => skipChapter(chapter), runAwayTime);
+          return;
+        }
+        setTimeout(() => {
+          try {
+            sessionStorage.setItem(retryFightKey, "1");
+          } catch (error) {
+            console.warn("Could not remember the retry", error);
+          }
+          leaveBattle();
+        }, reviveTime);
       }
 
       // Where the current scythe swing is: which half, and how far through the warning or strike.
@@ -10959,7 +11288,14 @@
           document.getElementById(other).focus();
         }
       });
-      document.getElementById("skip-continue").addEventListener("click", () => skipChapter(chapter));
+      document.getElementById("skip-continue").addEventListener("click", () => {
+        if (phase !== "lost" || !lostSoul?.faded) {
+          skipChapter(chapter);
+          return;
+        }
+        showSkipWarning(false);
+        leaveGreyGameOver("run");
+      });
       document.getElementById("shop-back").addEventListener("click", closeShop);
       document.getElementById("shop-gear").addEventListener("click", () => {
         shopView = shopView === "gear" ? "main" : "gear";
@@ -11030,6 +11366,14 @@
         setLanguage(chosenLanguage);
         startShopBurn();
       } else showLanguageChoice(true);
+      // Try again on the grey soul goes straight back into the fight.
+      try {
+        const retry = sessionStorage.getItem(retryFightKey) === "1";
+        sessionStorage.removeItem(retryFightKey);
+        if (retry && chosenLanguage) startNixFight();
+      } catch (error) {
+        console.warn("Could not retry the fight", error);
+      }
       requestAnimationFrame(frame);
     })();
   </script>
