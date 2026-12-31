@@ -399,7 +399,7 @@
   <div id="overworld-wipe" aria-hidden="true" hidden></div>
   <div class="notice" id="notice" role="alert" hidden></div>
   <main class="title-screen" id="title-screen">
-    <p class="version" lang="en" dir="ltr">VERSION <span id="version-number">64</span></p>
+    <p class="version" lang="en" dir="ltr">VERSION <span id="version-number">65</span></p>
     <img id="title-friends" src="friends.png" alt="">
     <div class="title-card">
       <p class="soul-counter"><span class="soul-heart" aria-hidden="true">&#9829;</span>&#32;<span id="soul-label">DARK SOULS</span>: <strong id="soul-count">0</strong></p>
@@ -6917,8 +6917,8 @@
             const glowBody = () => {
               if (!darkness || chapter !== 5) return;
               ctx.shadowColor = "#ff1020";
-              ctx.shadowBlur = 14 + Math.sin(time / 300) * 3;
-              for (let pass = 0; pass < 3; pass++) drawNixBody();
+              ctx.shadowBlur = 8 + Math.sin(time / 300) * 2;
+              drawNixBody();
               ctx.shadowColor = "transparent";
             };
             const cycle = 900;
